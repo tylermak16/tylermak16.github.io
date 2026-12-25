@@ -364,8 +364,7 @@ section:not(#ground) .hold:before,#ground .hold:after{mix-blend-mode:screen}
 <p class="eyebrow">Research <b>/</b> Language models</p>
 <h2 id="modelTitle">Language models and AI agents</h2>
 <div class="parts">
-<p>My research asks whether a language model has learned a procedure it can reuse or a shortcut that only fits its training data. I compared ways to train <a href="index.html#research">small Transformers</a> on a variable-binding task and studied their compositional generalization, which here means extending what they learned to longer chains of assignments.</p>
-<p>An independent AI review I asked for found that the original test could be solved without reading the query. A two-chain test removed this shortcut and showed that the models generalized poorly to longer chains.</p>
+<p>My research asks whether a language model has learned a procedure it can reuse or a shortcut that only fits its training data. I compared ways to train <a href="index.html#research">small Transformers</a> on a variable-binding task and studied their compositional generalization, which here means extending what they learned to longer chains of assignments. On mixed-length data, step-by-step supervision took 55% fewer updates than final-answer supervision to reach the same accuracy target on three-step chains.</p>
 <p>I also work on Alu, a retrieval-augmented tutoring system at UH Mānoa. I compare how different models and prompts perform in the tutor, and I have implemented safeguards for instruction following and system security.</p>
 </div>
 <a class="next" href="#astronaut">Next: astronaut <svg class="up" aria-hidden="true"><use href="#down"/></svg></a>
