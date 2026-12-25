@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1822">
+<title>Under the sea floor — Tyler Mak</title>
+<meta name="description" content="Three ideas of Tyler Mak’s that didn’t hold up, and what he learned from testing them.">
+<style>
+/* Same type, spacing, marker and buttons as index.html. Only the colors are warmer. */
+*{box-sizing:border-box}
+:root{--ink:#fbf7f0;--muted:#d3cbc0;--ember:#f0b465;--aqua:#5bf4dc;--line:#e8cfa92e;--night:#0c0f13;--left:8vw;--head:clamp(70px,11vh,110px);color-scheme:dark}
+body{margin:0;background:var(--night);color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,sans-serif;overflow-wrap:break-word}
+[hidden],.mobile{display:none!important}
+a,button{color:inherit;text-decoration:none;cursor:pointer}
+button{background:none;border:0;padding:0;font:inherit}
+a:focus-visible,button:focus-visible{outline:3px solid #ffc475;outline-offset:4px}
+#intro:focus{outline:none}
+.skip{position:fixed;top:-100px;z-index:10;padding:10px 22px;background:#0c1218}.skip:focus{top:12px;left:12px}
+svg{fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+:is(a,button)>svg{width:1.28em;height:1.28em;stroke:currentColor;stroke-width:1.8}
+#earth{position:fixed;inset:0;z-index:-1;width:100%;height:100%;height:100lvh;pointer-events:none}
+header,nav,.eyebrow,.contactButton,.next,.actions,.actions a,#controls,#pause{display:flex;align-items:center}
+header{position:fixed;inset:0 0 auto;z-index:5;height:var(--head);padding:0 6vw;font-size:16px;font-weight:500;gap:clamp(30px,4vw,72px)}
+.scrolled header{background:#0a0d11fa;box-shadow:0 7px 24px #05070a66}
+.logo{display:flex;margin-right:auto}.logo svg{width:54px;height:42px}
+#mainNav{gap:clamp(24px,3vw,56px)}#mainNav a{padding:10px 0;text-shadow:0 1px 7px #05101a}
+#mainNav a:hover,.next:hover{color:var(--ember)}
+.contactButton{gap:13px;border-radius:40px;border:1px solid #fbf7f088;padding:10px 21px;background:#0b1d3826}.contactButton svg{width:17px;height:17px}.contactButton:hover{background:#fbf0dc25}
+#gauge{position:fixed;z-index:4;right:2.2vw;top:50%;transform:translateY(-50%);flex-direction:column;filter:drop-shadow(0 1px 4px #0a0605)}
+.depth,.eyebrow,dt,figcaption,.scale{font:600 13px/1.45 Consolas,"Courier New",monospace;letter-spacing:.12em;text-transform:uppercase}
+.depth{letter-spacing:.04em;text-transform:none;color:var(--ember);min-width:76px;text-align:center;font-size:15px}
+.scale{font-size:11px;font-weight:400;letter-spacing:0;text-transform:none;color:#d3cbc0c0;margin-bottom:10px}
+#gauge a{position:relative;display:grid;place-items:center;width:44px;height:clamp(32px,5.4vh,56px)}
+#gauge a:before{content:"";position:absolute;width:10px;height:100%;background:repeating-linear-gradient(0deg,transparent 0 calc(25% - 1px),#ffe9cb80 calc(25% - 1px) 25%);background-size:6px 100%;background-repeat:no-repeat;background-position:center}
+#gauge a:after{content:"";position:relative;width:7px;height:7px;border-radius:50%;background:#cfc3b2;border:2px solid #14110f}
+#gauge a[aria-current]:after,#gauge a:hover:after{background:var(--ember);box-shadow:0 0 0 1px var(--ember),0 0 14px #ffab4a;border:4px solid #1b130d}
+#gauge a.out:after{background:var(--aqua)}
+#gauge span{position:absolute;right:100%;white-space:nowrap;background:#0d1014;padding:6px 12px;border-radius:5px;opacity:0;pointer-events:none;font-size:14px}
+#gauge a:is(:focus-visible,:hover) span{opacity:1}
+section{position:relative;display:grid;min-height:100vh;min-height:100svh;margin-bottom:34vh;padding:calc(var(--head) + 14px) 8vw 80px var(--left);grid-template:"head fig" auto "body fig" auto/43vw minmax(0,1fr);column-gap:3vw;align-content:center}
+section:last-child{margin-bottom:0}
+.head{grid-area:head;align-self:end}.body{grid-area:body}.head,.body{max-width:640px}
+p{margin:0 0 1em;color:var(--muted);text-wrap:pretty}
+strong,h1,h2{color:var(--ink);font-weight:600}
+h1,h2{margin:0;text-wrap:balance}
+.eyebrow{color:var(--ember);gap:12px;letter-spacing:.13em;margin:0 0 16px}.eyebrow b{font-weight:400;opacity:.7}
+h1{font-size:min(7.6vw,132px);letter-spacing:-.053em;line-height:1.02;margin:0 0 27px -.052em;font-weight:650}h1 span{color:var(--ember)}
+h2{font-size:clamp(34px,min(3.7vw,6.2vh),66px);line-height:1.06;letter-spacing:-.036em;margin:0 0 24px -.035em}
+.lead{max-width:23em;font-size:clamp(19px,1.52vw,25px);line-height:1.52;letter-spacing:-.009em;color:#e9e0d3;margin:0}
+.actions{gap:14px 30px;margin-top:36px;font-size:16px;font-weight:600;flex-wrap:wrap}.actions a{gap:10px;min-height:48px}
+.actions .primary{border-radius:50px;gap:18px;padding:15px 25px;background:var(--ember);color:#1e1206;box-shadow:0 2px 25px #f0a34a1c}.primary:hover{background:#ffd394}
+.rise{width:fit-content;color:var(--ink)}.rise svg{color:var(--aqua)}.rise:hover{color:var(--aqua)}
+dl{margin:0}dl div{border-top:1px solid var(--line);padding:11px 0 12px}
+dt{color:#cdbda6;font-size:12px;font-weight:400;letter-spacing:.08em}dd{margin:2px 0 0;font-size:clamp(16px,1.16vw,19px);line-height:1.47;color:#ddd4c8;text-wrap:pretty}
+/* What was learned is the largest text after the title */
+dl .kept{padding:16px 0 18px}.kept dt{color:var(--ember);font-weight:600;font-size:13px}.kept dd{margin-top:5px;font-size:clamp(19px,min(1.46vw,2.5vh),25px);line-height:1.4;letter-spacing:-.009em;color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:4px 26px;border-top:1px solid var(--line);padding-top:10px}
+.links a{display:inline-flex;align-items:center;gap:9px;min-height:44px;font-size:16px;font-weight:600}
+.links a:hover{color:var(--ember)}.links a:not(.next) svg{width:17px;height:17px;stroke-width:1.5;color:var(--ember)}
+.links .next{color:var(--ember);gap:12px}
+.tag{width:fit-content;border:1px solid #f0b46577;border-radius:40px;padding:6px 16px;font:600 12.5px/1.45 Consolas,"Courier New",monospace;letter-spacing:.04em;color:var(--ember);margin-bottom:20px}
+#next .lead{max-width:27em}#next .actions{margin-top:26px}
+figure{grid-area:fig;margin:0;align-self:center;justify-self:center;width:min(100%,72vh)}
+.art{position:relative}.art canvas{position:absolute;pointer-events:none}
+.art svg{position:relative;display:block;width:100%;height:auto;overflow:visible}
+figcaption{font-size:12.5px;letter-spacing:0;text-transform:none;font-weight:400;color:#cfc4b5;margin:14px 0 0;text-align:center;text-wrap:balance}
+#controls{position:fixed;bottom:3.5vh;right:5vw;z-index:3}
+#pause{gap:10px;font-size:14px;min-height:44px;text-shadow:0 1px 5px #0a0605}#pause svg{width:35px;height:35px;border:1px solid #fbf0dc88;border-radius:50%;background:#0d0b0a66;padding:4px;stroke-width:2.3}#pause:hover svg{border-color:var(--ember)}
+/* Drawings */
+text{font:500 21px "Segoe UI",system-ui,sans-serif;fill:#e6dccd;stroke:none}
+.tick{font-size:19px;fill:#d3c9ba}.big{font-size:23px;font-weight:600;fill:var(--ink)}.num{font-size:34px;font-weight:650;letter-spacing:-.03em;fill:var(--ink)}.huge{font-size:72px}
+.mid{font-size:56px}.sand{fill:#f3e6d0}.slate{fill:#a9cdd2}.rust{fill:#f39a72}.ember{fill:#f2bd74}.dim{fill:#c9bead}
+.thin{stroke:#ead9bd;stroke-width:1.2;opacity:.55}.faint{stroke:#ead9bd;stroke-width:1;opacity:.17}
+@media(prefers-reduced-motion:no-preference){html:not(.still){scroll-behavior:smooth}@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.45s}}
+.phone{display:none}
+@media(min-width:801px) and (max-width:1080px){#gauge{right:0}#mainNav{gap:20px}text{font-size:25px}.tick{font-size:23px}.big{font-size:27px}.num{font-size:36px}.huge{font-size:72px}section{padding-right:86px;grid-template-columns:41vw minmax(0,1fr);column-gap:2vw}}
+@media(min-width:801px) and (max-height:800px){.eyebrow{margin-bottom:8px}h2{margin-bottom:12px}dl div{padding:6px 0 7px}dl .kept{padding:9px 0 10px}dd{font-size:16px;line-height:1.38}.kept dd{font-size:18px;line-height:1.36}.links{padding-top:4px}section{padding-bottom:56px;padding-top:calc(var(--head) + 4px)}figure{width:min(100%,66vh)}}
+@media(max-width:800px){
+:root{--left:6vw;--head:64px}
+body{font-size:16px}
+header{gap:18px;font-size:14px;background:linear-gradient(#090c10e0,transparent)}
+.logo svg{width:42px;height:34px}.contactButton{padding:7px 15px;gap:8px}.contactButton svg{width:15px}
+.mobile:not([hidden]){display:grid!important;place-items:center;width:44px;height:44px;margin:0 -10px}#menu svg{width:24px;height:24px}
+#mainNav{display:none;position:absolute;top:calc(100% - 2px);right:5vw;padding:13px 25px;background:#0d1014;border:1px solid var(--line);border-radius:12px;min-width:180px}#mainNav.show{display:grid;gap:0}
+#gauge{right:auto;left:4vw;top:auto;bottom:14px;transform:none;flex-direction:row}
+#gauge a{width:clamp(28px,9vw,44px);height:44px}#gauge a:before{height:10px;width:100%;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#ffe9cb80 calc(25% - 1px) 25%);background-size:100% 6px;background-repeat:no-repeat;background-position:center}
+#gauge a span{font-size:12px;bottom:105%;right:auto;left:0}
+.depth{font-size:14px;min-width:74px;text-align:left}.scale{display:none}.phone{display:block;font-size:14px;margin:18px 0 0;color:var(--muted)}
+#controls{bottom:14px;right:4vw}#pause span{display:none}
+body:after{content:"";position:fixed;pointer-events:none;z-index:2;inset:auto 0 0;height:96px;background:linear-gradient(transparent,#0b0b0de8 55%,#0b0b0d)}
+section{grid-template:"head" auto "fig" auto "body" auto/minmax(0,1fr);padding:86px var(--left) 104px;align-content:start;row-gap:20px;margin-bottom:20vh}
+#top{grid-template:"head" auto "body" auto/minmax(0,1fr);padding-top:46svh;row-gap:0}
+h1{font-size:clamp(46px,14vw,84px);margin-bottom:14px}h2{font-size:clamp(31px,8.6vw,46px);margin:0}
+.eyebrow{font-size:12px;gap:8px;margin-bottom:10px;letter-spacing:.08em}
+figure{width:100%;max-width:520px}
+text{font-size:25px}.tick{font-size:24px}.big{font-size:28px}.num{font-size:37px}.huge{font-size:76px}
+.actions{margin-top:22px}
+}
+@media(max-width:350px){.depth{display:none}}
+@media print{header,#controls,#gauge,#earth,.links,.actions{display:none!important}section{min-height:auto;padding:20px;margin:0;break-inside:avoid}*{color:black!important;background:white!important}text{fill:black!important}}
+</style>
+<noscript><style>.depth,.scale{display:none}#earth{display:none}#top{background:linear-gradient(#0a3a50,#17130f 30%)}#nemotron{background:#0c1a20}#dna{background:#1b1010}#transformers{background:linear-gradient(#170908,#34130a)}#next{background:#2a1a0d}section{margin-bottom:0}</style></noscript>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 21V4m-7 7 7-7 7 7"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="i-paper" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM9 12h6M9 16h6"/></symbol>
+<symbol id="i-slides" viewBox="0 0 24 24"><path d="M3 5h18v11H3zM12 16l-4 5M12 16l4 5"/></symbol>
+<symbol id="mark" viewBox="0 0 56 42"><path d="M2 6h25l11 13L49 6h3v24M14 6v24m12-13v10" stroke-width="4.3" stroke-linecap="square"/><path d="M2 38Q12 29 26 35T53 34" stroke="#f0b465" stroke-width="3"/></symbol>
+</svg>
+<a href="#intro" class="skip">Skip to content</a>
+<canvas id="earth" aria-hidden="true"></canvas>
+<header>
+<a class="logo" aria-label="Tyler Mak, home" href="index.html"><svg aria-hidden="true"><use href="#mark"/></svg></a>
+<nav id="mainNav" aria-label="Main"><a href="index.html#research">Research</a><a href="index.html#projects">Projects</a><a href="experience.html">Experience</a><a href="about.html">About</a></nav>
+<a class="contactButton" href="index.html#contact">Contact <svg aria-hidden="true"><use href="#out"/></svg></a>
+<button class="mobile" id="menu" hidden aria-label="Navigation" aria-expanded="false" aria-controls="mainNav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+</header>
+<nav id="gauge" aria-label="Depth below the sea floor">
+<div class="depth" aria-hidden="true">0 km</div><div class="scale" aria-hidden="true">not to scale</div>
+<a class="out" href="index.html#contact"><span>Back up to the sea floor</span></a>
+<a href="#top"><span>Under the sea floor</span></a>
+<a href="#nemotron"><span>Nemotron</span></a>
+<a href="#dna"><span>DNA model</span></a>
+<a href="#transformers"><span>Transformers</span></a>
+<a href="#next"><span>In the works</span></a>
+</nav>
+<main>
+<section id="top" aria-labelledby="intro">
+<div class="head"><h1 id="intro" tabindex="-1">Under the sea floor<span>.</span></h1></div>
+<div class="body"><p class="lead">Three ideas of mine that didn’t hold up, and what I learned from testing them.</p>
+<div class="actions"><a class="primary" href="#nemotron">Start digging <svg aria-hidden="true"><use href="#down"/></svg></a><a class="rise" href="index.html#contact"><svg aria-hidden="true"><use href="#up"/></svg>Back up to the sea floor</a></div>
+<p class="phone">The depths are real. The spacing isn’t to scale.</p></div>
+</section>
+<section id="nemotron" aria-labelledby="t1">
+<div class="head"><p class="eyebrow">Nemotron <b>/</b> team of two</p><h2 id="t1">Easy-to-hard training didn’t beat shuffling</h2></div>
+<figure><div class="art"><svg viewBox="0 0 640 554" role="img" aria-label="Two training orders, drawn as paths of dots. Easy to hard climbs steadily and scored 0.69. Shuffled jumps up and down and scored 0.70. On the full scale from 0 to 1 the two marks almost touch."><text x="34" y="28" class="big" text-anchor="start">Easy to hard</text><path d="M42 178.8L58.2 172.2L74.4 166.2L90.6 159.4L106.8 156L123 148.8L139.2 152.3L155.4 142.5L171.6 132.4L187.8 129.9L204 122L220.2 124.5L236.4 115.5L252.6 112.3L268.8 104L285 98.3L301.2 98.5L317.4 91L333.6 85L349.8 73.2L366 69.3L382.2 70L398.4 58.2L414.6 59.4" data-lit="slate slate slate slate slate slate slate slate slate ember ember ember ember ember ember ember ember rust rust rust rust rust rust" data-fall="202" data-run="0"/><path d="M42 178.8L58.2 172.2" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M58.2 172.2L74.4 166.2" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M74.4 166.2L90.6 159.4" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M90.6 159.4L106.8 156" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M106.8 156L123 148.8" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M123 148.8L139.2 152.3" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M139.2 152.3L155.4 142.5" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M155.4 142.5L171.6 132.4" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M171.6 132.4L187.8 129.9" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M187.8 129.9L204 122" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M204 122L220.2 124.5" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M220.2 124.5L236.4 115.5" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M236.4 115.5L252.6 112.3" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M252.6 112.3L268.8 104" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M268.8 104L285 98.3" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M285 98.3L301.2 98.5" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M301.2 98.5L317.4 91" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M317.4 91L333.6 85" stroke="#ee8156" stroke-width="1.3" opacity="0.75"/><path d="M333.6 85L349.8 73.2" stroke="#ee8156" stroke-width="1.3" opacity="0.75"/><path d="M349.8 73.2L366 69.3" stroke="#ee8156" stroke-width="1.3" opacity="0.75"/><path d="M366 69.3L382.2 70" stroke="#ee8156" stroke-width="1.3" opacity="0.75"/><path d="M382.2 70L398.4 58.2" stroke="#ee8156" stroke-width="1.3" opacity="0.75"/><path d="M398.4 58.2L414.6 59.4" stroke="#ee8156" stroke-width="1.3" opacity="0.75"/><circle cx="42" cy="178.8" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="58.2" cy="172.2" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="74.4" cy="166.2" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="90.6" cy="159.4" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="106.8" cy="156" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="123" cy="148.8" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="139.2" cy="152.3" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="155.4" cy="142.5" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="171.6" cy="132.4" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="187.8" cy="129.9" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="204" cy="122" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="220.2" cy="124.5" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="236.4" cy="115.5" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="252.6" cy="112.3" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="268.8" cy="104" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="285" cy="98.3" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="301.2" cy="98.5" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="317.4" cy="91" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="333.6" cy="85" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="349.8" cy="73.2" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="366" cy="69.3" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="382.2" cy="70" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="398.4" cy="58.2" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="414.6" cy="59.4" r="4.2" data-tone="rust" fill="#ee8156"/><text x="618" y="156" class="num huge sand" text-anchor="end" data-word="sand">0.69</text><text x="34" y="236" class="big" text-anchor="start">Shuffled</text><path d="M42 327.1L58.2 376.8L74.4 329.9L90.6 259L106.8 372.6L123 266.1L139.2 319.8L155.4 314.6L171.6 321.9L187.8 383.1L204 332.6L220.2 269.5L236.4 379.5L252.6 381.3L268.8 266.1L285 271.1L301.2 273.2L317.4 378.9L333.6 369.7L349.8 377.8L366 377.2L382.2 334.3L398.4 319.8L414.6 376.5" data-lit="slate ember rust slate rust ember ember ember slate ember rust slate slate rust rust rust slate slate slate slate ember ember slate" data-fall="410" data-run="0.5"/><path d="M42 327.1L58.2 376.8" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M58.2 376.8L74.4 329.9" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M74.4 329.9L90.6 259" stroke="#ee8156" stroke-width="1.3" opacity="0.75"/><path d="M90.6 259L106.8 372.6" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M106.8 372.6L123 266.1" stroke="#ee8156" stroke-width="1.3" opacity="0.75"/><path d="M123 266.1L139.2 319.8" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M139.2 319.8L155.4 314.6" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M155.4 314.6L171.6 321.9" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M171.6 321.9L187.8 383.1" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M187.8 383.1L204 332.6" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M204 332.6L220.2 269.5" stroke="#ee8156" stroke-width="1.3" opacity="0.75"/><path d="M220.2 269.5L236.4 379.5" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M236.4 379.5L252.6 381.3" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M252.6 381.3L268.8 266.1" stroke="#ee8156" stroke-width="1.3" opacity="0.75"/><path d="M268.8 266.1L285 271.1" stroke="#ee8156" stroke-width="1.3" opacity="0.75"/><path d="M285 271.1L301.2 273.2" stroke="#ee8156" stroke-width="1.3" opacity="0.75"/><path d="M301.2 273.2L317.4 378.9" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M317.4 378.9L333.6 369.7" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M333.6 369.7L349.8 377.8" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M349.8 377.8L366 377.2" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><path d="M366 377.2L382.2 334.3" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M382.2 334.3L398.4 319.8" stroke="#f2ad4c" stroke-width="1.3" opacity="0.75"/><path d="M398.4 319.8L414.6 376.5" stroke="#86b1b8" stroke-width="1.3" opacity="0.75"/><circle cx="42" cy="327.1" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="58.2" cy="376.8" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="74.4" cy="329.9" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="90.6" cy="259" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="106.8" cy="372.6" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="123" cy="266.1" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="139.2" cy="319.8" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="155.4" cy="314.6" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="171.6" cy="321.9" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="187.8" cy="383.1" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="204" cy="332.6" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="220.2" cy="269.5" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="236.4" cy="379.5" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="252.6" cy="381.3" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="268.8" cy="266.1" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="285" cy="271.1" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="301.2" cy="273.2" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="317.4" cy="378.9" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="333.6" cy="369.7" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="349.8" cy="377.8" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="366" cy="377.2" r="2" data-tone="slate" fill="#86b1b8"/><circle cx="382.2" cy="334.3" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="398.4" cy="319.8" r="3" data-tone="ember" fill="#f2ad4c"/><circle cx="414.6" cy="376.5" r="2" data-tone="slate" fill="#86b1b8"/><text x="618" y="364" class="num huge sand" text-anchor="end" data-word="sand">0.70</text><text x="34" y="472" class="dim" text-anchor="start">Both on the full scale, 0 to 1</text><path class="thin" d="M44 506H604M44 498v16M604 498v16"/><path d="M44 506L604 506" data-lit="sand" data-thick="0.45"/><text x="44" y="544" class="tick" text-anchor="middle">0</text><text x="604" y="544" class="tick" text-anchor="middle">1</text><path d="M430.4 491v30" stroke="#fff3dd" stroke-width="2"/><path d="M436 491v30" stroke="#fff3dd" stroke-width="2"/><text x="424.4" y="544" class="tick" text-anchor="end">0.69</text><text x="442" y="544" class="tick" text-anchor="start">0.70</text></svg></div><figcaption>Leaderboard scores. The dots are a sketch, not the real mix.</figcaption></figure>
+<div class="body"><dl><div><dt>What we believed</dt><dd>Training on easy puzzles first and hard ones last would help the model.</dd></div><div><dt>What broke it</dt><dd>It scored <strong>0.69</strong>. Shuffled training on our combined data scored <strong>0.70</strong>. That’s one run each, so it doesn’t show that the order hurt, only that it didn’t win.</dd></div><div class="kept"><dt>What we’d do now</dt><dd>Group puzzles by the kind of operation instead of difficulty, and fix our generated data, which was mostly easy puzzles.</dd></div></dl>
+<div class="links" role="group" aria-label="Links: Nemotron"><a href="papers/nemotron-reasoning-slides.pdf" target="_blank" rel="noopener noreferrer" aria-label="Slides: NVIDIA Nemotron Model Reasoning Challenge (PDF)"><svg aria-hidden="true"><use href="#i-slides"/></svg>Slides</a><a href="index.html#puzzles" aria-label="The project: NVIDIA Nemotron Model Reasoning Challenge"><svg aria-hidden="true"><use href="#up"/></svg>The project</a><a class="next" href="#dna">Next: DNA model <svg aria-hidden="true"><use href="#down"/></svg></a></div></div>
+</section>
+<section id="dna" aria-labelledby="t2">
+<div class="head"><p class="eyebrow">DNA model <b>/</b> course project</p><h2 id="t2">A big lead in my pilot turned out to be a small one</h2></div>
+<figure><div class="art"><svg viewBox="0 0 640 516" role="img" aria-label="Scores in the pilot and the full study on one scale. In the pilot the DNA model scored 0.970 and the simple baseline 0.857, a lead of 0.113. In the full study they scored 0.974 and 0.968, a lead of 0.006."><path class="faint" d="M92 407.4H532"/><text x="74" y="414.4" class="tick dim" text-anchor="end">0.85</text><path class="faint" d="M92 274.6H532"/><text x="74" y="281.6" class="tick dim" text-anchor="end">0.90</text><path class="faint" d="M92 141.7H532"/><text x="74" y="148.7" class="tick dim" text-anchor="end">0.95</text><path d="M186 89.4L448 77.4" data-lit="ember" data-fall="389.1 92.8" data-into="slate" data-thick="1.1" data-run="0"/><path d="M186 389.1L448 92.8" data-lit="slate" data-run="0.5"/><path d="M186 89.4L448 77.4" stroke="#f2ad4c" stroke-width="1.6" opacity="0.95"/><path d="M186 389.1L448 92.8" stroke="#86b1b8" stroke-width="1.6" opacity="0.95"/><path class="thin" style="opacity:.85" d="M162 89.4h-10V389.1h10M472 76.4h8V93.8h-8"/><circle cx="186" cy="89.4" r="5" data-tone="ember" fill="#f2ad4c"/><circle cx="186" cy="389.1" r="5" data-tone="slate" fill="#86b1b8"/><circle cx="448" cy="77.4" r="4.4" data-tone="ember" fill="#f2ad4c"/><circle cx="448" cy="92.8" r="4.4" data-tone="slate" fill="#86b1b8"/><text x="140" y="219.1" class="num" text-anchor="end">+0.113</text><text x="492" y="96.1" class="num" text-anchor="start">+0.006</text><text x="212" y="67.4" class="ember" text-anchor="start">DNA model</text><text x="224" y="419.1" class="slate" text-anchor="start">simple baseline</text><text x="186" y="480" class="" text-anchor="middle">Pilot</text><text x="186" y="507" class="dim" text-anchor="middle">500 pairs</text><text x="448" y="480" class="" text-anchor="middle">Full study</text><text x="448" y="507" class="dim" text-anchor="middle">100,000 pairs</text></svg></div><figcaption>Score (AUROC): 1 is perfect, 0.5 is guessing. The axis starts at 0.84.</figcaption></figure>
+<div class="body"><dl><div><dt>What I believed</dt><dd>A pilot with 500 pairs put the DNA model <strong>0.113</strong> ahead of a simple baseline.</dd></div><div><dt>What broke it</dt><dd>With 100,000 pairs, the baseline nearly caught up. The lead was <strong>0.006</strong>.</dd></div><div class="kept"><dt>What I changed</dt><dd>I call the lead small. It isn’t enough to show that the model learned more than simple sequence patterns.</dd></div></dl>
+<div class="links" role="group" aria-label="Links: DNA model"><a href="papers/splice-donor-probing.pdf" target="_blank" rel="noopener noreferrer" aria-label="Paper: splice site recognition in a DNA language model (PDF)"><svg aria-hidden="true"><use href="#i-paper"/></svg>Paper</a><a href="index.html#splice" aria-label="The project: splice site recognition in a DNA language model"><svg aria-hidden="true"><use href="#up"/></svg>The project</a><a class="next" href="#transformers">Next: Transformers <svg aria-hidden="true"><use href="#down"/></svg></a></div></div>
+</section>
+<section id="transformers" aria-labelledby="t3">
+<div class="head"><p class="eyebrow">Transformers <b>/</b> course project</p><h2 id="t3">You could pass my first test without reading the question</h2></div>
+<figure><div class="art"><svg viewBox="0 0 640 490" role="img" aria-label="Accuracy on the harder test by chain length, for models trained on one to three steps. Both kinds score 100 percent up to three steps. At eight steps, models trained step by step score 20 percent and models trained on the final answer score 37 percent. Skipping the question gets 50 percent at best."><path d="M30 240H606" stroke="#a9cdd2" stroke-width="1.3" stroke-dasharray="3 8" opacity=".8"/><text x="606" y="199" class="slate" text-anchor="end">50%: the most you get</text><text x="606" y="226" class="slate" text-anchor="end">if you skip the question</text><path d="M198 70.3L274 162.9L350 283.5L426 288L502 282.4L578 282.9" data-lit="sand" data-fall="410" data-thick="0.55"/><path d="M46 70L122 70L198 70.1L274 316.1L350 342.8L426 341.4L502 341.8L578 341.6" data-lit="ember ember rust" data-fall="410" data-run="0"/><path d="M198 70.3L274 162.9" stroke="#d8bf9b" stroke-width="1.3" opacity="0.65"/><path d="M274 162.9L350 283.5" stroke="#d8bf9b" stroke-width="1.3" opacity="0.65"/><path d="M350 283.5L426 288" stroke="#d8bf9b" stroke-width="1.3" opacity="0.65"/><path d="M426 288L502 282.4" stroke="#d8bf9b" stroke-width="1.3" opacity="0.65"/><path d="M502 282.4L578 282.9" stroke="#d8bf9b" stroke-width="1.3" opacity="0.65"/><path d="M46 70L122 70" stroke="#f2ad4c" stroke-width="1.6" opacity="0.95"/><path d="M122 70L198 70.1" stroke="#f2ad4c" stroke-width="1.6" opacity="0.95"/><path d="M198 70.1L274 316.1" stroke="#ee8156" stroke-width="1.6" opacity="0.95"/><path d="M274 316.1L350 342.8" stroke="#ee8156" stroke-width="1.6" opacity="0.95"/><path d="M350 342.8L426 341.4" stroke="#ee8156" stroke-width="1.6" opacity="0.95"/><path d="M426 341.4L502 341.8" stroke="#ee8156" stroke-width="1.6" opacity="0.95"/><path d="M502 341.8L578 341.6" stroke="#ee8156" stroke-width="1.6" opacity="0.95"/><circle cx="274" cy="162.9" r="2" data-tone="sand" fill="#d8bf9b"/><circle cx="350" cy="283.5" r="2" data-tone="sand" fill="#d8bf9b"/><circle cx="426" cy="288" r="2" data-tone="sand" fill="#d8bf9b"/><circle cx="502" cy="282.4" r="2" data-tone="sand" fill="#d8bf9b"/><circle cx="578" cy="282.9" r="2" data-tone="sand" fill="#d8bf9b"/><circle cx="46" cy="70" r="4.2" data-tone="ember" fill="#f2ad4c"/><circle cx="122" cy="70" r="4.2" data-tone="ember" fill="#f2ad4c"/><circle cx="198" cy="70.1" r="4.2" data-tone="ember" fill="#f2ad4c"/><circle cx="274" cy="316.1" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="350" cy="342.8" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="426" cy="341.4" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="502" cy="341.8" r="4.2" data-tone="rust" fill="#ee8156"/><circle cx="578" cy="341.6" r="4.2" data-tone="rust" fill="#ee8156"/><text x="218" y="62" class="num" text-anchor="start">100%</text><text x="606" y="315.8" class="dim" text-anchor="end">final answer: 37%</text><text x="606" y="382" class="big rust" text-anchor="end">step by step: 20%</text><path class="thin" d="M30 414H606"/><text x="46" y="444" class="tick" text-anchor="middle">1</text><text x="122" y="444" class="tick" text-anchor="middle">2</text><text x="198" y="444" class="tick" text-anchor="middle">3</text><text x="274" y="444" class="tick" text-anchor="middle">4</text><text x="350" y="444" class="tick" text-anchor="middle">5</text><text x="426" y="444" class="tick" text-anchor="middle">6</text><text x="502" y="444" class="tick" text-anchor="middle">7</text><text x="578" y="444" class="tick" text-anchor="middle">8</text><text x="34" y="480" class="dim" text-anchor="start">trained on 1 to 3</text><text x="606" y="480" class="dim" text-anchor="end">steps in the chain</text></svg></div><figcaption>Accuracy on the harder test, average of three runs</figcaption></figure>
+<div class="body"><dl><div><dt>What I believed</dt><dd>Feedback on every step would help a small Transformer learn a procedure it could reuse.</dd></div><div><dt>What broke it</dt><dd>An AI review I asked for showed that a rule which never reads the question scored <strong>100%</strong> on eight-step chains.</dd></div><div class="kept"><dt>What I changed</dt><dd>A harder test holds that rule to 50% at best. On it, step-by-step models fell from <strong>100%</strong> on three-step chains to <strong>20%</strong> on eight. Final-answer models fell to <strong>37%</strong>.</dd></div></dl>
+<p class="credit" style="margin:10px 0 8px;font-size:13.5px;line-height:1.4;color:var(--muted)">I set the question and the comparison. AI assistants wrote and ran the code.</p>
+<div class="links" role="group" aria-label="Links: Transformers"><a href="papers/compositional-generalization.pdf" target="_blank" rel="noopener noreferrer" aria-label="Paper: compositional generalization in Transformers (PDF)"><svg aria-hidden="true"><use href="#i-paper"/></svg>Paper</a><a href="index.html#research" aria-label="The project: compositional generalization in Transformers"><svg aria-hidden="true"><use href="#up"/></svg>The project</a><a class="next" href="#next">Next: in the works <svg aria-hidden="true"><use href="#down"/></svg></a></div></div>
+</section>
+<section id="next" aria-labelledby="t4">
+<div class="head"><p class="eyebrow">In the works</p><h2 id="t4">How much feedback does a network need to learn something it can reuse?</h2></div>
+<figure><div class="art"><svg viewBox="0 0 640 500" role="img" aria-label="A sketch of a small neural network in dashed lines, with feedback going back only part of the way and question marks where it isn’t known yet."><path d="M70 177.7L232 107.4" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M70 177.7L232 230.4" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M70 177.7L232 355" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M70 177.7L232 462.9" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M70 298L232 107.4" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M70 298L232 230.4" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M70 298L232 355" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M70 298L232 462.9" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M70 407.2L232 107.4" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M70 407.2L232 230.4" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M70 407.2L232 355" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M70 407.2L232 462.9" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M232 107.4L394 174.5" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M232 107.4L394 295.4" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M232 107.4L394 416.5" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M232 230.4L394 174.5" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M232 230.4L394 295.4" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M232 230.4L394 416.5" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M232 355L394 174.5" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M232 355L394 295.4" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M232 355L394 416.5" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M232 462.9L394 174.5" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M232 462.9L394 295.4" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M232 462.9L394 416.5" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M394 174.5L566 281.7" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M394 295.4L566 281.7" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M394 416.5L566 281.7" stroke="#d8bf9b" stroke-width="1.3" opacity="0.62" stroke-dasharray="2 8"/><path d="M562 265.7L549.1 235.3L534.2 209.9L517.6 189.4L499 173.8L478.6 163.1L456.2 157.3L432.1 156.4L406 160.5" data-lit="ember" data-thick="1" data-run="0"/><path d="M562 265.7Q514 134.5 406 160.5" stroke="#f2ad4c" stroke-width="1.8" opacity="0.95" stroke-dasharray="10 8"/><path d="M382 158.5L364.8 130.1L347.5 107.5L330.2 90.7L313 79.7L295.8 74.4L278.5 75L261.2 81.3L244 93.4" data-lit="ember" data-thick="0.6"/><path d="M382 158.5Q313 33.4 244 93.4" stroke="#f2ad4c" stroke-width="1.5" opacity="0.7" stroke-dasharray="5 10"/><text x="313" y="49.4" class="num huge ember" text-anchor="middle" data-word="ember">?</text><path d="M220 91.4L202.8 79.8L185.5 74.2L168.2 74.4L151 80.5L133.8 92.5L116.5 110.3L99.2 134.1L82 163.7" data-lit="ember" data-thick="0.3"/><path d="M220 91.4Q151 33.4 82 163.7" stroke="#f2ad4c" stroke-width="1.3" opacity="0.45" stroke-dasharray="2 12"/><text x="151" y="49.4" class="num mid ember" text-anchor="middle" data-word="ember">?</text><circle cx="70" cy="177.7" r="4.4" data-tone="sand" fill="#d8bf9b"/><circle cx="70" cy="298" r="4.4" data-tone="sand" fill="#d8bf9b"/><circle cx="70" cy="407.2" r="4.4" data-tone="sand" fill="#d8bf9b"/><circle cx="232" cy="107.4" r="4.4" data-tone="sand" fill="#d8bf9b"/><circle cx="232" cy="230.4" r="4.4" data-tone="sand" fill="#d8bf9b"/><circle cx="232" cy="355" r="4.4" data-tone="sand" fill="#d8bf9b"/><circle cx="232" cy="462.9" r="4.4" data-tone="sand" fill="#d8bf9b"/><circle cx="394" cy="174.5" r="4.4" data-tone="sand" fill="#d8bf9b"/><circle cx="394" cy="295.4" r="4.4" data-tone="sand" fill="#d8bf9b"/><circle cx="394" cy="416.5" r="4.4" data-tone="sand" fill="#d8bf9b"/><circle cx="566" cy="281.7" r="7" data-tone="ember" fill="#f2ad4c"/></svg></div><figcaption>Dashed because there are no results yet</figcaption></figure>
+<div class="body"><p class="tag">Proposed work, no results yet</p>
+<p class="lead">Neural networks usually learn from very detailed feedback. If less detailed feedback is enough, learning could take less computing. If it isn’t, I’d know what the detail is worth.</p>
+<div class="actions"><a class="rise" href="index.html#contact"><svg aria-hidden="true"><use href="#up"/></svg>Back up to the sea floor</a></div></div>
+</section>
+</main>
+<div id="controls" hidden><button id="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7v10m6-10v10"/></svg><span>Pause motion</span></button></div>
+<script>
+(()=>{
+"use strict";
+const root=document.documentElement,$=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+root.style.scrollBehavior='auto';addEventListener('load',()=>setTimeout(()=>root.style.scrollBehavior='',400)); // a direct link lands at once
+const {sin,cos,min,max,round,floor,abs,PI,sqrt,hypot,exp,pow}=Math,tau=2*PI;
+const earth=$('#earth'),g=earth.getContext('2d',{alpha:false}),sections=all('main section'),links=all('#gauge a:not(.out)');
+const clip=x=>max(0,min(1,x)),ease=x=>(x=clip(x),x*x*(3-2*x)),mix=(a,b,k)=>a+(b-a)*k;
+let seed=37;const rand=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296,between=(a,b)=>mix(a,b,rand());
+const KM=[0,535,1775,4020,6371]; // depth at each stop, in km. The last is the center of the Earth.
+
+/* ---------- Light. The same soft points and stars as the home page, in mineral and ember colors. ---------- */
+const TONE={
+ sea:['#0f5f86','#1784a8','#2fb3c9','#5fdcdc','#a6f3ea','#ecfffb'],
+ slate:['#25424d','#3a6470','#5b8a95','#86b1b8','#b6d5d8','#eaf5f3'],
+ sand:['#3d3125','#5f4c38','#8a7053','#b49672','#d8bf9b','#f5e8d1'],
+ ember:['#6a3009','#a55717','#dd8a2c','#f2ad4c','#fbd28a','#fff0cf'],
+ rust:['#571a0d','#8f311a','#cb5630','#ee8156','#f9b08d','#ffe4d3']};
+const tint=(p,k)=>TONE[p][round(clip(k)*5)];
+function glow(c,x,y,w,h,color){c.save();c.translate(x,y);c.scale(w,h);const r=c.createRadialGradient(0,0,0,0,0,1);r.addColorStop(0,color);r.addColorStop(1,color.slice(0,7)+'00');c.fillStyle=r;c.fillRect(-1,-1,2,2);c.restore()}
+const inks=Object.values(TONE).flat(),atlas=document.createElement('canvas'),tile={};atlas.width=32*inks.length;atlas.height=32;
+{const p=atlas.getContext('2d');inks.forEach((hex,i)=>{tile[hex]=32*i;const x=32*i+16;glow(p,x,16,16,16,hex+'24');glow(p,x,16,9,9,hex+'70');p.beginPath();p.fillStyle=hex;p.arc(x,16,4.4,0,tau);p.fill()})}
+const stars=document.createElement('canvas'),starAt={};stars.width=96*5;stars.height=96;
+{const p=stars.getContext('2d');Object.keys(TONE).forEach((k,i)=>{starAt[k]=96*i;const x=96*i+48,t=TONE[k];glow(p,x,48,47,47,t[2]+'80');glow(p,x,48,25,25,t[3]+'a8');glow(p,x,48,13,13,t[5]+'ff');glow(p,x,48,10,10,t[5]+'ff')})}
+const point=(c,ink,x,y,r)=>c.drawImage(atlas,tile[ink],0,32,32,x-r/2,y-r/2,r,r);
+const star=(c,tone,x,y,r)=>c.drawImage(stars,starAt[tone],0,96,96,x-r/2,y-r/2,r,r);
+
+/* ---------- The ground. Each layer is painted once, in short slices, as fine grains lying the way that layer lies. ---------- */
+let W,H,D,small,tops=[],line=[],end=0,layers=[],crack;
+// Quiet where the words are and behind each drawing; strongest at the right and between stops.
+const quiet=(x,y,cy)=>small?.36:mix(.2,1.5,ease((x/W-.42)/.2))*(cy===null?.86:1-.84*exp(-(((x-W*.727)/(W*.215))**4)-(((y-cy)/(H*.385))**4)))*(1-.8*exp(-(((x-W*.955)/(W*.032))**4)-(((y-(cy??H*.5))/(H*.3))**4)));
+const wash=(c,stops,h)=>{const a=c.createLinearGradient(0,0,0,h);for(const [v,k] of stops)a.addColorStop(v,k);c.fillStyle=a;c.fillRect(0,0,W,h)};
+const fold=x=>.5*sin(x*5.1+.6)+.3*sin(x*11.3+2)+.14*sin(x*23.7);
+// The crack: two walls that meet, in the shape of the one on the home page.
+function fissure(){
+ const x=W*(small?.6:.727),y=H*(small?.105:.205),u=H*(small?.33:.66)/238,v=small?u*1.1:min(u*.92,W*.00165);
+ const at=([a,b])=>[x+a*v,y+b*u],L=[[-64,-3],[-52,18],[-57,40],[-38,66],[-42,92],[-22,118],[-27,150],[-9,176],[-12,204],[-1,238]].map(at),R=[[46,-3],[38,24],[41,48],[25,70],[29,98],[13,122],[16,152],[5,180],[7,210],[-1,238]].map(at);
+ const arms=[[[-57,40],[-84,58],[-92,84],[-116,96],[-131,121]],[[41,48],[66,72],[70,96],[92,117]],[[-27,150],[-48,172],[-52,196],[-70,214]],[[16,152],[38,170],[60,176],[72,198]],[[-1,238],[-8,258],[3,276],[-3,296]]].map(p=>p.map(at));
+ const wall=(P,yy)=>{let i=1;while(i<P.length-1&&P[i][1]<yy)i++;const [a,b]=P[i-1],[c,d]=P[i];return mix(a,c,clip((yy-b)/(d-b)))};
+ return{x,y,u,v,L,R,arms,wall,bottom:y+238*u}
+}
+function* sediment(c,h){
+ crack=fissure();const F=crack,away=x=>ease((abs(x-F.x+9*F.v)-55*F.v)/(W*.16)),floorY=x=>F.y-3*F.u+away(x)*(H*.011*fold(x/W*1.3)+4*sin(x*.02));
+ wash(c,[[0,'#17130f'],[.32,'#1b1510'],[.62,'#15120f'],[1,'#0e1012']],h);
+ glow(c,F.x,F.y+H*.1,W*(small?.8:.36),H*.5,'#1b6a7450');glow(c,F.x,F.bottom,W*(small?.6:.24),H*.26,'#b9602424');
+ // Sea water above the floor
+ c.save();c.beginPath();c.moveTo(0,0);for(let x=0;x<=W+8;x+=8)c.lineTo(x,floorY(x));c.lineTo(W+8,0);c.closePath();c.clip();
+ {const a=c.createLinearGradient(0,0,0,F.y+12);a.addColorStop(0,'#042038');a.addColorStop(1,'#0a4a63');c.fillStyle=a;c.fillRect(0,0,W,F.y+20)}
+ glow(c,F.x,F.y,W*.42,H*.24,'#21b9bd66');for(let i=0;i<150;i++){c.globalAlpha=between(.1,.55);const r=between(.6,2);c.fillStyle='#9deaf2';c.fillRect(rand()*W,rand()*F.y,r,r)}c.restore();yield;
+ // Beds: loose, gently folded, in bundles, and broken where the crack runs through
+ let y=5,k=0;while(y<h-F.y){
+  const pack=.5+.5*sin(k*.73)+.35*sin(k*.31+1),strong=clip(.24+.62*pack),slip=x=>x>F.x?H*.016*clip(1.3-y/(H*.8)):0,amp=H*mix(.011,.034,clip(y/H));
+  for(let x=between(-3,0);x<W+3;x+=between(.8,3.4)){
+   const yy=F.y+y+amp*fold(x/W*1.3+y*.0004)+slip(x)+4*sin(x*.02)*clip(1-y/60)+between(-1,1)*(1+1.6*rand());
+   if(yy<F.bottom&&x>F.wall(F.L,yy)-2&&x<F.wall(F.R,yy)+2)continue;
+   const b=rand(),d=hypot((x-F.x)/(W*.17),(yy-F.y-H*.12)/(H*.3)),lit=exp(-d*d),a=(.05+.62*b**4)*strong*(small?mix(1,.32,ease((yy/H-.38)/.1)):quiet(x,yy,null))*(1+1.1*lit);if(a<.012)continue;
+   c.globalAlpha=min(.95,a);c.fillStyle=rand()<lit*.62?tint('sea',.25+b*.5):rand()<.05?tint('ember',.3+b*.4):tint('sand',.25+b*.6);const r=between(.6,1.5)+b*.6;c.fillRect(x,yy,r*1.7,r*.8)}
+  y+=pack>.62?between(3.4,6):between(7,14);if(!(++k%3))yield}
+ // The sea floor itself: a bright, thin shore of grains
+ for(let i=0;i<W*3.2;i++){const x=rand()*W;if(x>F.L[0][0]&&x<F.R[0][0])continue;const d=pow(rand(),3)*13,b=rand();c.globalAlpha=(.12+.75*b**2)*(small?.7:mix(.5,1,ease(x/W*1.6)))*(1-d/18);c.fillStyle=tint(rand()<.55?'sea':'sand',.35+b*.6);const r=between(.7,1.7);c.fillRect(x,floorY(x)+d,r*1.4,r*.9)}yield;
+ // Light inside the crack, cooling to an ember at the tip
+ c.globalAlpha=1;c.beginPath();[...F.L,...[...F.R].reverse()].forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();{const a=c.createLinearGradient(0,F.y,0,F.bottom);a.addColorStop(0,'#0d6f86d8');a.addColorStop(.38,'#0b3b4bcc');a.addColorStop(.72,'#140f0dd8');a.addColorStop(1,'#3a1608d8');c.fillStyle=a;c.fill()}
+ const hue=t=>t<.42?'sea':t<.6?(rand()<.5?'slate':'sea'):t<.74?(rand()<.5?'slate':'ember'):'ember',N=small?1500:3400,k2=small?.72:1;
+ for(let i=0;i<N;i++){const t=pow(rand(),1.25),yy=mix(F.y-3,F.bottom,t),a=F.wall(F.L,yy),b=F.wall(F.R,yy),q=i%5<3?(i%2?pow(rand(),3)*.3:1-pow(rand(),3)*.3):rand(),edge=max(abs(q*2-1),.2);
+  c.globalAlpha=between(.35,.95)*(.42+.58*edge);point(c,tint(hue(t),.2+.62*rand()*edge+.14),mix(a,b,q)+between(-1.5,1.5),yy,between(4.5,9.5)*k2);if(!(i%700))yield}
+ const net=(P,m,lit)=>{for(let i=1;i<P.length;i++){const [a,b]=P[i-1],[x2,y2]=P[i],t=clip((b-F.y)/(F.bottom-F.y)),tone=t<.5?'sea':t<.68?'slate':'ember',l=hypot(x2-a,y2-b);
+   c.globalAlpha=lit*(1-.35*i/P.length);c.strokeStyle=tint(tone,.62);c.lineWidth=small?.9:1.15;const s=min(.24,6/l);c.beginPath();c.moveTo(mix(a,x2,s),mix(b,y2,s));c.lineTo(mix(a,x2,1-s),mix(b,y2,1-s));c.stroke();
+   for(let n=l*(m>.9?.55:.4);n>0;n--){const q=rand();c.globalAlpha=lit*between(.15,.75);point(c,tint(tone,rand()*.75),mix(a,x2,q)+between(-3,3)*rand(),mix(b,y2,q)+between(-3,3)*rand(),between(2.6,6)*k2)}}
+  P.forEach(([a,b],i)=>{const t=clip((b-F.y)/(F.bottom-F.y));c.globalAlpha=lit;star(c,t<.5?'sea':t<.68?'slate':'ember',a,b,(i%2?15:22)*m*k2)})};
+ net(F.L,1,.95);net(F.R,1,.95);yield;for(const a of F.arms)net(a,.66,.6);c.globalAlpha=1
+}
+function* laminae(c,h,mid){ // pressed flat: tight, straight, thin lines, broken and slightly stepped
+ wash(c,[[0,'#0c161b'],[.3,'#0b1c23'],[.6,'#0a181e'],[1,'#110f10']],h);glow(c,W*(small?.5:.74),mid,W*(small?.8:.36),H*.62,'#2a7f8c36');yield;
+ const step=[.585,.835,.93].map(v=>v*W);let y=4,k=0;
+ while(y<h){const main=k%9===4,warm=main&&k%2,force=main?.95:between(.16,.5);
+  for(let x=between(-120,0);x<W;){const run=between(30,main?620:230),gap=main?between(2,14):between(8,120),lit=force*between(.45,1);
+   for(let u=x;u<min(W,x+run);u+=between(.8,main?2.2:3.2)){const yy=y+(u+y*.22>step[0]?5:0)+(u+y*.22>step[1]?-7:0)+(u-y*.1>step[2]?4:0)+between(-.7,.7),b=rand(),a=(.07+.7*b**3)*lit*quiet(u,yy,mid);if(a<.012)continue;c.globalAlpha=min(.9,a);c.fillStyle=tint(warm&&rand()<.7?'ember':rand()<.07?'sand':'slate',.2+b*.62);const r=between(.6,1.3)+(main?.3:0);c.fillRect(u,yy,r*2.1,r*.72)}
+   x+=run+gap}
+  y+=main?between(8,13):between(4.6,8.5);if(!(++k%4))yield}
+ c.globalAlpha=1
+}
+function* folds(c,h,mid){ // hot but solid: broad, slow folds that lean over
+ wash(c,[[0,'#120e10'],[.35,'#1a1011'],[.7,'#1d100e'],[1,'#1b0c09']],h);glow(c,W*(small?.5:.76),mid+H*.05,W*(small?.8:.4),H*.62,'#99452f30');yield;
+ const bend=(x,y)=>{const u=x/H,v=y/H;return H*(.125*sin(u*2.5+v*1.6+.5)+.06*sin(u*4.9-v*2.4+1)+.018*sin(u*11+v*5))};
+ let y=-H*.25,k=0;while(y<h+H*.25){const pack=.5+.5*sin(k*.52)*sin(k*.13+1),force=.14+.8*pack**2;
+  for(let x=between(-3,0);x<W+3;x+=between(.8,3.2)){const yy=y+bend(x,y)+between(-.9,.9);if(yy<0||yy>h)continue;const b=rand(),a=(.07+.72*b**2.4)*force*quiet(x,yy,mid);if(a<.012)continue;c.globalAlpha=min(.9,a);c.fillStyle=tint(rand()<.62?'rust':rand()<.6?'sand':'ember',.12+pack*.2+b*.42);const r=between(.6,1.4)+pack*.3;c.fillRect(x,yy,r*1.7,r*.85)}
+  y+=pack>.5?between(4,6.5):between(8,15);if(!(++k%4))yield}
+ c.globalAlpha=1
+}
+// Slow currents of liquid iron
+const current=(x,y)=>{const u=x/H,v=y/H;return 1.7*sin(u*1.9+.7)+1.25*sin(v*2.7+u*1.1+2)+.8*sin(u*3.7-v*2.3)+.35*sin(v*6.1+u*4.3)};
+const drift=(x,y)=>{const e=2,a=(current(x,y+e)-current(x,y-e)),b=-(current(x+e,y)-current(x-e,y)),l=hypot(a,b)||1;return[a/l,b/l]};
+function* currents(c,h,mid){
+ wash(c,[[0,'#150a08'],[.3,'#180907'],[.66,'#220c07'],[1,'#3d1508']],h);glow(c,W*(small?.5:.78),mid+H*.1,W*(small?.9:.46),H*.72,'#c2481a3d');glow(c,W*.86,h,W*.7,H*.55,'#ff8a3a3a');yield;
+ const n=small?420:1150;for(let i=0;i<n*1.25;i++){let x=rand()*W*1.05,y=rand()*h;const hot=pow(rand(),2.2),len=between(60,small?150:300),lit=mix(.16,.85,hot),d=rand()<.5?1:-1;
+  for(let s=0;s<len;s++){const [a,b]=drift(x,y);x+=a*2.1*d;y+=b*2.1*d;if(x<-9||x>W+9||y<0||y>h)break;const b2=rand(),e=sin(PI*s/len),al=(.08+.7*b2**2.4)*lit*e*quiet(x,y,mid)*1.15;if(al<.012)continue;c.globalAlpha=min(.9,al);c.fillStyle=tint(hot>.45&&rand()<.75?'ember':'rust',.12+hot*.4+b2*.34);const r=between(.6,1.4)+hot*.6;c.fillRect(x+between(-.8,.8),y+between(-.8,.8),r*1.2,r)}
+  if(!(i%14))yield}
+ c.globalAlpha=1
+}
+function* center(c,h,mid){ // the middle of the Earth: still, solid, every grain lying around one point
+ const X=W*(small?.5:.727);wash(c,[[0,'#2c1008'],[.3,'#210e08'],[1,'#160b07']],h);glow(c,X,mid,W*(small?1:.52),H*.86,small?'#e8641f30':'#e8641f40');glow(c,X,mid,W*(small?.7:.3),H*.5,small?'#ff9a381c':'#ff9a3830');glow(c,X,mid,W*(small?.4:.15),H*.25,small?'#ffd08a14':'#ffd08a22');yield;
+ let r0=H*.1,k=0;const far=hypot(W,h);while(r0<far){const main=k%6===2,force=main?1:between(.14,.45);let a0=rand()*tau;const stop=a0+tau;
+  while(a0<stop){const run=between(.12,main?1.6:.6),gap=main?between(.01,.08):between(.05,.35),lit=force*between(.45,1);
+   for(let a=a0;a<min(stop,a0+run);a+=between(.8,3)/r0){const rr=r0+between(-.8,.8),x=X+rr*cos(a),y=mid+rr*sin(a);if(x<0||x>W||y<0||y>h)continue;const b=rand(),al=(.06+.66*b**3)*lit*quiet(x,y,mid)*mix(1.15,.55,clip(r0/far*1.4));if(al<.012)continue;c.globalAlpha=min(.9,al);c.fillStyle=tint(rand()<.62?'sand':'ember',.3+b*.6);const q=between(.7,1.5)+(main?.2:0);c.fillRect(x,y,q*1.3,q)}
+   a0+=run+gap}
+  r0+=main?between(9,14):between(6,11);if(!(++k%3))yield}
+ c.globalAlpha=1
+}
+const PAINT=[sediment,laminae,folds,currents,center],FLAT=['#15120f','#0b181e','#1a1010','#200c07','#210e08'],LIP=70;
+const ridge=(i,x)=>i===1?H*.012*fold(x/W*.8+.3):i===2?H*.009*fold(x/W*1.1+2):-H*(i===3?.03:.045)*sin(PI*x/W);
+function* horizon(c,i){ // where one layer meets the next: clean, thin, and lit from below toward the core
+ c.save();c.globalCompositeOperation='destination-out';c.globalAlpha=1;c.beginPath();c.moveTo(-9,-9);for(let x=-9;x<=W+12;x+=6)c.lineTo(x,LIP+ridge(i,x));c.lineTo(W+12,-9);c.closePath();c.fill();c.restore();
+ const tone=['','slate','rust','ember','sand'][i],deep=i<3?22:46;c.lineWidth=1;c.strokeStyle=tint(tone,.5);c.globalAlpha=.4;c.beginPath();for(let x=-9;x<=W+12;x+=6)c.lineTo(x,LIP+ridge(i,x));c.stroke();
+ for(let n=0;n<W*3;n++){const x=rand()*W,d=pow(rand(),3.2)*deep,b=rand();c.globalAlpha=(.1+.8*b*b)*mix(.35,1,ease(x/W*1.5))*(1-d/50);c.fillStyle=tint(tone,.25+b*.7);const r=between(.7,1.7);c.fillRect(x,LIP+ridge(i,x)+d,r*1.4,r*.85);if(!(n%1500))yield}c.globalAlpha=1
+}
+let job=0;
+function layout(){
+ const w=innerWidth,h=earth.clientHeight||innerHeight,same=w===W&&h===H;
+ W=w;H=h;small=W<=800;D=min(devicePixelRatio||1,1.5,sqrt(3600000/(W*H)));if(!same){earth.width=round(W*D);earth.height=round(H*D)}
+ tops=sections.map(s=>s.offsetTop);const e=root.scrollHeight,l=[0,...tops.slice(1).map(y=>y-innerHeight*(small?.1:.17))];
+ if(same&&e===end&&l.join()===line.join())return;line=l;end=e;const N=line.length;
+ layers=line.map((y,i)=>{const top=y-(i?LIP:0),h=(line[i+1]??end+H*.2)-top+(i<N-1?LIP*2:0),el=document.createElement('canvas');el.width=round(W*D);el.height=round(h*D);const c=el.getContext('2d');c.scale(D,D);const mid=tops[i]-top+innerHeight*(small?.42:.5);
+  c.fillStyle=FLAT[i];c.fillRect(0,i?LIP:0,W,h);
+  return{el,top,h,mid,go:function*(){seed=[41,77,53,29,91][i];c.clearRect(0,0,W,h);yield* PAINT[i](c,h,mid);if(i)yield* horizon(c,i)}()}});
+ clearTimeout(job);job=setTimeout(work,0)
+}
+const seen=l=>l.top<scrollY+H+60&&l.top+l.h>scrollY-60;
+function work(){const l=layers.find(l=>l.go&&seen(l))||layers.find(l=>l.go);if(!l){const a=arts.find(a=>!a.k);if(a){fire(a);job=setTimeout(work,60)}return}const now=seen(l),stop=performance.now()+(now?12:6);let q;do q=l.go.next();while(!q.done&&performance.now()<stop);if(q.done)l.go=null;if(now)update();job=setTimeout(work,now?0:20)}
+
+/* ---------- Drawings. The SVG holds the lines and numbers; this adds the points of light along them. ---------- */
+const PAD=46,arts=all('.art').map(el=>{
+ const svg=el.querySelector('svg'),[, ,vw,vh]=svg.getAttribute('viewBox').split(' ').map(Number),cv=document.createElement('canvas');el.prepend(cv);cv.setAttribute('aria-hidden','true');
+ cv.style.cssText=`left:${-PAD/vw*100}%;top:${-PAD/vh*100}%;width:${100+2*PAD/vw*100}%;height:${100+2*PAD/vh*100}%`;
+ // data-lit: a color for each piece. data-fall: where the grains under the line come to rest (one height, or one per corner). data-run: a light that travels along it.
+ const lines=[...svg.querySelectorAll('[data-lit]')].map(p=>{const v=p.getAttribute('d').match(/-?[\d.]+/g).map(Number),P=[],d=p.dataset;for(let i=0;i<v.length;i+=2)P.push([v[i],v[i+1]]);const fall=d.fall&&d.fall.split(' ').map(Number);return{P,tones:d.lit.split(' '),fall:fall&&P.map((_,i)=>fall[min(i,fall.length-1)]),into:d.into,run:d.run,thick:+d.thick||1}});
+ const dots=[...svg.querySelectorAll('circle')].map((d,i)=>({x:+d.getAttribute('cx'),y:+d.getAttribute('cy'),m:+d.getAttribute('r'),tone:d.dataset.tone,ph:i*2.4}));
+ const words=[...svg.querySelectorAll('[data-word]')].map(o=>{o.style.fillOpacity=0;return{o}});
+ return{el,cv,c:cv.getContext('2d'),vw,vh,lines,dots,words,base:document.createElement('canvas')}});
+function fire(a){ // the still part
+ const k=a.el.getBoundingClientRect().width/a.vw*D;if(!k||a.k===k)return;a.k=k;for(const el of [a.cv,a.base]){el.width=round((a.vw+2*PAD)*k);el.height=round((a.vh+2*PAD)*k)}
+ const c=a.base.getContext('2d');c.setTransform(k,0,0,k,PAD*k,PAD*k);const keep=seed;seed=61;const s=small?1.25:1;
+ for(const l of a.lines)l.P.slice(1).forEach((q,i)=>{const p=l.P[i],tone=l.tones[min(i,l.tones.length-1)],len=hypot(q[0]-p[0],q[1]-p[1]);
+  if(l.fall)for(let n=abs(q[0]-p[0])*(small?4:6.4)*l.thick;n>0;n--){const t=rand(),x=mix(p[0],q[0],t),y=mix(p[1],q[1],t),b=rand(),to=mix(l.fall[i],l.fall[i+1],t);
+   if(l.into){const v=rand();c.globalAlpha=(.16+.62*b)*(.42+.58*abs(2*v-1));point(c,tint(rand()<v?l.into:tone,.1+.6*b),x,mix(y,to,v),between(4,9)*s)}
+   else{const v=pow(rand(),1.9);c.globalAlpha=(.22+.7*b)*(1-v)**.95;point(c,tint(tone,.05+.62*(1-v)*b+.12),x+between(-2,2),y+(to-y)*v,between(4,9.5)*s)}}
+  for(let n=len*1.15*l.thick;n>0;n--){const t=rand(),b=rand();c.globalAlpha=.16+.7*b*b;point(c,tint(tone,.15+b*.68),mix(p[0],q[0],t)+(rand()+rand()-1)*5*l.thick,mix(p[1],q[1],t)+(rand()+rand()-1)*5*l.thick,between(4,8.6)*s)}});
+ // Large numbers and question marks are written in points of light, like the letters on the home page
+ for(const n of a.words){const o=n.o,g2=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),f=parseFloat(getComputedStyle(o).fontSize);g2.canvas.width=a.vw;g2.canvas.height=a.vh;g2.font='800 '+f+'px "Segoe UI",system-ui,sans-serif';g2.letterSpacing=-.01*f+'px';g2.textAlign={end:'right',middle:'center'}[o.getAttribute('text-anchor')]||'left';g2.fillText(o.textContent,+o.getAttribute('x'),+o.getAttribute('y'));
+  const d=g2.getImageData(0,0,a.vw,a.vh).data,on=[];for(let i=3;i<d.length;i+=4)if(d[i]>130)on.push(i>>2);const N=on.length*(small?.46:.62);for(let i=0;i<N;i++){const q=on[floor(Math.random()*on.length)],b=rand();c.globalAlpha=.55+.45*b;point(c,tint(o.dataset.word,.62+b*.38),q%a.vw+rand(),floor(q/a.vw)+rand(),between(3.2,5.8)*s)}}
+ c.globalAlpha=1;seed=keep
+}
+function burn(a,t){
+ const {c,k}=a;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,a.cv.width,a.cv.height);c.drawImage(a.base,0,0);c.setTransform(k,0,0,k,PAD*k,PAD*k);
+ for(const d of a.dots){const e=(13+d.m*4)*(.94+.06*sin(t*1.5+d.ph))*(small?1.12:1);star(c,d.tone,d.x,d.y,e)}
+ if(!paused)for(const l of a.lines)if(l.run){ // one light runs along the path in order
+  const len=l.P.length-1,q=(t*.09+(+l.run))%1.25*len;if(q<len){const i=floor(q),f=ease(q-i);c.globalAlpha=.9*min(1,q*2,(len-q)*2);star(c,'sand',mix(l.P[i][0],l.P[i+1][0],f),mix(l.P[i][1],l.P[i+1][1],f),40);c.globalAlpha=1}}
+}
+
+/* ---------- Loose grains drifting in each layer ---------- */
+const motes=Array.from({length:innerWidth<=800?70:190},()=>[rand(),rand(),rand(),rand()*tau]);
+const AIR=[['sea','sand'],['slate','ember'],['sand','rust'],['ember','rust'],['sand','ember']];
+function float(t){
+ const p=place(),i=round(p);
+ for(const [x,y,r,a] of motes){
+  const u=x*W+sin(a+t*.2)*9,v=((y-t*.0035*(1+r)*(p<.6?-1:1)-scrollY/H*.12*(1+r))%1+1)%1*H,side=small?.55:mix(.3,1,ease((x-.4)/.2));
+  g.globalAlpha=(.12+.4*r*r)*side*(.75+.25*sin(t*1.2+a*3));point(g,tint(AIR[i][a>4?1:0],.3+r*.5),u,v,3+r*4.5)}
+ // On the first screen, a few lights sink out of the crack
+ const F=crack;if(F&&scrollY<H)for(let n=0;n<14;n++){const q=((t*.028+n/14)%1),y=mix(F.y,F.bottom,q),x=(F.wall(F.L,y)+F.wall(F.R,y))/2+sin(t*.6+n*2)*(1-q)*F.v*18;g.globalAlpha=sin(PI*q)*.85;star(g,q<.5?'sea':q<.7?'slate':'ember',x,y-scrollY,(small?12:17)+3*sin(t*2+n))}
+ // In the liquid core, embers ride the currents
+ const l=layers[3];if(seen(l))for(let n=0;n<(small?14:46);n++){const q=(t*.05+n*.37)%1;let x=((n*.618)%1*(small?1:.55)+(small?0:.45))*W,y=(n*.381)%1*l.h;for(let s=0;s<q*34;s++){const [a,b]=drift(x,y);x+=a*6;y+=b*6}const v=y+l.top-scrollY;if(y<LIP+ridge(3,x)||y>l.h-LIP*1.5||v<-20||v>H+20)continue;g.globalAlpha=sin(PI*q)*min(.7,.75*quiet(x,y,l.mid)+.05);star(g,n%3?'ember':'rust',x,v,9+n%5*2.4)}
+ g.globalAlpha=1
+}
+const mode=matchMedia('(prefers-reduced-motion: reduce)');let paused=mode.matches,loop=0,last=0,clock=3,dirty=true,stale=true;
+const say=k=>String(round(k)).replace(/(\d)(\d{3})$/,'$1,$2')+' km';
+function place(){const y=scrollY,n=tops.length-1;let i=0;while(i<n&&tops[i+1]<=y+1)i++;return i===n?i:i+clip((y-tops[i])/(tops[i+1]-tops[i]))}
+function gauge(){
+ const p=place(),i=min(KM.length-2,floor(p)),m=say(mix(KM[i],KM[i+1],ease(p-i)));document.body.classList.toggle('scrolled',scrollY>16);
+ if($('.depth').textContent!==m)$('.depth').textContent=m;const now=round(p);links.forEach((a,j)=>j===now?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
+}
+function draw(t){
+ g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.fillStyle='#0c0f13';g.fillRect(0,0,W,H);
+ for(const l of layers){if(!seen(l))continue;const a=max(0,scrollY-l.top),h=min(l.h-a,H);if(h>0)g.drawImage(l.el,0,a*D,l.el.width,h*D,0,l.top+a-scrollY,W,h)}
+ float(t);for(const a of arts){const r=a.el.getBoundingClientRect();if(r.bottom>-80&&r.top<innerHeight+80){fire(a);burn(a,t)}}
+}
+function tick(time){
+ loop=0;if(document.hidden)return;if(!dirty&&!paused&&time-last<31){ask();return}
+ const dt=min(60,time-last);last=time;if(stale){layout();stale=false}if(dirty){gauge();dirty=false}
+ if(!paused)clock+=dt*.001;draw(clock);if(!paused)ask()
+}
+function ask(){if(!loop&&!document.hidden)loop=requestAnimationFrame(tick)}
+const update=()=>{dirty=true;ask()},reflow=()=>{stale=true;update()};
+addEventListener('scroll',update,{passive:true});addEventListener('resize',reflow);new ResizeObserver(reflow).observe($('main'));document.addEventListener('visibilitychange',()=>{last=performance.now();update()});
+function motion(){const s=$('#pause span');s.textContent=paused?'Play motion':'Pause motion';$('#pause').setAttribute('aria-label',s.textContent);$('#pause path').setAttribute('d',paused?'M8 6l10 6-10 6Z':'M9 7v10m6-10v10');root.classList.toggle('still',paused);update()}
+$('#controls').hidden=false;$('#pause').onclick=()=>{paused=!paused;motion()};mode.onchange=()=>{paused=mode.matches;motion()};motion();
+const menu=$('#menu'),nav=$('#mainNav');menu.hidden=false;
+const openMenu=on=>{menu.setAttribute('aria-expanded',String(on));nav.classList.toggle('show',on)};
+menu.onclick=()=>{const on=!nav.classList.contains('show');openMenu(on);if(on)nav.querySelector('a').focus({preventScroll:true})};
+document.addEventListener('focusin',e=>{if(!nav.contains(e.target)&&e.target!==menu)openMenu(false)});
+document.addEventListener('click',e=>{if(!menu.contains(e.target))openMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('show')){openMenu(false);menu.focus()}});
+})();
+</script>
+</body>
+</html>
