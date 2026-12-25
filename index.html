@@ -425,7 +425,7 @@ figure i{width:calc(100% - 150px)}
 <div class="copy">
 <p class="eyebrow location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C8 17 4 13 4 9a8 8 0 1 1 16 0c0 4-4 8-8 13Z"/><circle cx="12" cy="9" r="2.8"/></svg>Honolulu, Hawaiʻi</p>
 <h1 id="intro" tabindex="-1">Tyler Mak<span>.</span></h1>
-<p class="lead">I’m a computer science master’s student at the <strong>University of Hawaiʻi at Mānoa</strong>. I study how models learn and when they take shortcuts.</p>
+<p class="lead">I’m a computer science master’s student at the <strong>University of Hawaiʻi at Mānoa</strong>. I study how language models learn and generalize.</p>
 <div class="actions"><a class="primary" href="#research">Dive into my work <svg aria-hidden="true"><use href="#down"/></svg></a>
 <a href="#overview" id="quick"><svg aria-hidden="true"><use href="#list"/></svg>Quick view</a></div>
 <p class="available">Looking for summer 2027 internships</p>
@@ -442,7 +442,7 @@ figure i{width:calc(100% - 150px)}
 <figcaption>Training updates to the same accuracy</figcaption>
 <div>Final answer<i></i></div><div>Step by step<i></i></div>
 </figure>
-<p>Try three puzzles against one of the models.</p>
+<p>On a harder two-chain test, models given step-by-step supervision fell from <strong>100%</strong> accuracy on three-step chains to <strong>20%</strong> on eight-step chains, so faster learning did not mean better generalization. Try three puzzles against one of the study’s models.</p>
 <div class="links" role="group" aria-label="Links: compositional generalization in Transformers"><a href="https://github.com/tylermak16/ICS-691C-Final-Project" target="_blank" rel="noopener noreferrer" aria-label="Code: compositional generalization in Transformers, on GitHub"><svg aria-hidden="true"><use href="#i-code"/></svg>Code</a><a href="papers/compositional-generalization.pdf" target="_blank" rel="noopener noreferrer" aria-label="Paper: compositional generalization in Transformers (PDF)"><svg aria-hidden="true"><use href="#i-paper"/></svg>Paper</a><a href="papers/compositional-generalization-slides.pdf" target="_blank" rel="noopener noreferrer" aria-label="Slides: compositional generalization in Transformers (PDF)"><svg aria-hidden="true"><use href="#i-slides"/></svg>Slides</a></div>
 <a class="next" href="#splice">Next: splice site recognition <svg aria-hidden="true"><use href="#down"/></svg></a>
 </div>
@@ -452,7 +452,7 @@ figure i{width:calc(100% - 150px)}
 </div>
 </div></section>
 <dialog id="game" aria-labelledby="gameTitle">
- <div class="gameBar"><span id="gameTitle">You vs. my model</span><span id="round"></span><button id="shut" aria-label="Close puzzle">Close <span aria-hidden="true">×</span></button></div>
+ <div class="gameBar"><span id="gameTitle">You vs. the model</span><span id="round"></span><button id="shut" aria-label="Close puzzle">Close <span aria-hidden="true">×</span></button></div>
  <p id="loadNote" role="status" tabindex="-1"></p>
  <div id="playArea" hidden>
   <div id="clue">
@@ -470,22 +470,22 @@ figure i{width:calc(100% - 150px)}
  </div>
  <div id="summary" hidden>
   <h2 id="finding" tabindex="-1" aria-describedby="explain why">Same length, different test</h2>
-  <p id="explain">You saw why counting letters stops helping when both paths are equally long and either start is equally likely.</p>
+  <p id="explain">Counting letters stops working when both paths are equally long and either start is equally likely.</p>
   <div id="studyScores">
-   <strong>My model on eight-step puzzles</strong>
-   <div>First test <span><i style="width:96.8%"></i></span><b>96.8%</b></div>
+   <strong>Model accuracy on eight-step puzzles</strong>
+   <div>Original test <span><i style="width:96.8%"></i></span><b>96.8%</b></div>
    <div>Equal paths <span><i style="width:49.4%"></i></span><b>49.4%</b></div>
    <small>1,024 puzzles per test · 50% for a coin flip between two paths</small>
   </div>
-  <p id="why">The drop to coin-flip accuracy shows why a high score alone can’t tell us whether a model learned to follow longer paths.</p>
+  <p id="why">The drop to chance accuracy shows that a high score alone does not establish that a model learned to follow longer paths.</p>
   <button id="again" class="go">Play again</button>
  </div>
  <div class="gameFoot">
   <button id="shufflePuzzle" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>New random puzzle</button>
   <details id="sampling"><summary>How it works</summary>
-   <p>I draw random puzzles with 16 links and two to five numbers. To fit the screen, I keep up to seven starting points and paths up to five steps in round one or eight after that. I never filter by the model’s answer.</p>
-   <p>You see the links drawn out. My model gets the same links in shuffled order and the same question. It answers here on your device. I trained it by grading only its final answer.</p>
-   <p>Counting letters is a simple rule: pick the number with the most letters leading to it. It can work when one path is longer than the other. When both are equally long, it can only guess.</p>
+   <p>Puzzles are generated at random with 16 links and two to five numbers. To fit the screen, each has at most seven starting points and paths of at most five steps in round one or eight in later rounds. Puzzles are never filtered by the model’s answer.</p>
+   <p>You see the links as a drawing. The model receives the same links in shuffled order, with the same question, and runs on your device. It was trained with feedback on its final answer only.</p>
+   <p>The original test had a shortcut: a rule that only counts letters could score highly. Whether the model relies on that rule is still an open question.</p>
   </details>
  </div>
 </dialog>
@@ -493,7 +493,7 @@ figure i{width:calc(100% - 150px)}
 <div class="copy">
 <p class="eyebrow">Course project <b>/</b> Fall 2026</p>
 <h2 id="dna">Splice site recognition in a DNA language model</h2>
-<p>I tested how well different layers of Caduceus-Ph, a DNA language model, distinguish similar sequences. I matched <strong>100,000 annotated splice donors</strong> with decoys from the same introns and trained logistic regression probes on the frozen layers.</p>
+<p>I measured how well different layers of Caduceus-Ph, a DNA language model, separate real splice donors, where introns begin, from similar sequences. I matched <strong>100,000 annotated splice donors</strong> with decoys from the same introns and trained logistic regression probes on the frozen layers.</p>
 <p>The first-layer probe distinguished donors from decoys slightly better than a one-hot sequence baseline on every held-out chromosome.</p>
 <div class="links" role="group" aria-label="Links: splice site recognition in a DNA language model"><a href="https://github.com/tylermak16/ICS-691G-Final-Project" target="_blank" rel="noopener noreferrer" aria-label="Code: splice site recognition in a DNA language model, on GitHub"><svg aria-hidden="true"><use href="#i-code"/></svg>Code</a><a href="papers/splice-donor-probing.pdf" target="_blank" rel="noopener noreferrer" aria-label="Paper: splice site recognition in a DNA language model (PDF)"><svg aria-hidden="true"><use href="#i-paper"/></svg>Paper</a><a href="papers/splice-donor-slides.pdf" target="_blank" rel="noopener noreferrer" aria-label="Slides: splice site recognition in a DNA language model (PDF)"><svg aria-hidden="true"><use href="#i-slides"/></svg>Slides</a></div>
 <a class="next" href="#topics">Next: NLP research trends <svg aria-hidden="true"><use href="#down"/></svg></a>
@@ -503,7 +503,7 @@ figure i{width:calc(100% - 150px)}
 <div class="copy">
 <p class="eyebrow">NLP research assistant <b>/</b> Fall 2025</p>
 <h2 id="acl">Research trends in natural language processing</h2>
-<p>This was a paid, one-semester Undergraduate Research Assistant position in the CORE Program under Change(HI). I crawled ACL Anthology archives into structured JSON, tracked topics with LDA and KeyBERT, and visualized clusters of papers with t-SNE.</p>
+<p>As a paid Undergraduate Research Assistant in the CORE Program under Change(HI), I crawled ACL Anthology archives into structured JSON, tracked topics with LDA and KeyBERT, and visualized clusters of papers with t-SNE.</p>
 <p>“Machine translation” was the top keyword through 2021, and “language models” led from <strong>2022</strong>. I presented the work at the Hawaiʻi Data Science Institute student showcase.</p>
 <div class="timeline"><span class="eyebrow">Top keyword by year</span>
 <div><p>2017 – 2021<strong>Machine translation</strong></p><p>2022 – 2025<strong>Language models</strong></p></div></div>
@@ -515,8 +515,8 @@ figure i{width:calc(100% - 150px)}
 <div class="copy">
 <p class="eyebrow">Farm Robotics Challenge <b>/</b> 2025</p>
 <h2 id="fruit">3D pineapple reconstruction from rover video</h2>
-<p>I developed a computer vision pipeline that segments pineapples in farm‑ng Amiga rover footage with Segment Anything and reconstructs them in 3D with PI3. The competition version used COLMAP; I rebuilt it with these models afterwards. The goal was to estimate fruit size as a guide to ripeness for harvest. On average, the neural network reconstruction takes minutes, where COLMAP, a standard reconstruction method, takes hours. Our team worked with Dole Plantation.</p>
-<div class="award"><strong>$10,000</strong><span>Our team won the Excellence in Productivity (Air) award. I helped pitch it at FIRA 2025 in Sacramento.</span></div>
+<p>I developed a computer vision pipeline that reconstructs pineapples in 3D from farm‑ng Amiga rover video, with the goal of estimating fruit size as a guide to ripeness at harvest. The competition version used COLMAP, a standard photogrammetry tool. I later rebuilt it with Segment Anything for segmentation and PI3 for reconstruction, which cut average reconstruction time from hours to minutes. Our team worked with Dole Plantation.</p>
+<div class="award"><strong>$10,000</strong><span>Our team won the Excellence in Productivity (Air) award. I helped present the system at FIRA 2025 in Sacramento.</span></div>
 <div class="links" role="group" aria-label="Links: 3D pineapple reconstruction"><a href="https://www.hawaii.edu/news/2025/05/13/farm-robotics-challenge-2025-winner/" target="_blank" rel="noopener noreferrer" aria-label="Award: University of Hawaiʻi News on the Farm Robotics Challenge 2025 win"><svg aria-hidden="true"><use href="#i-award"/></svg>Award</a><!-- pineapple slides link goes here --></div>
 <a class="next" href="#puzzles">Next: Nemotron challenge <svg aria-hidden="true"><use href="#down"/></svg></a>
 </div>
@@ -525,7 +525,7 @@ figure i{width:calc(100% - 150px)}
 <div class="copy">
 <p class="eyebrow">Kaggle <b>/</b> Apr – May 2026</p>
 <h2 id="puzzleTitle">NVIDIA Nemotron Model Reasoning Challenge</h2>
-<p>With one teammate, I built a pipeline that generates bit-manipulation and equation-transformation puzzles for LoRA fine-tuning of NVIDIA’s Nemotron model. We checked model-written solutions against known answers and kept only the correct ones.</p>
+<p>With one teammate, I built a pipeline that generates bit-manipulation and equation-transformation puzzles for LoRA fine-tuning of NVIDIA’s Nemotron model. We verified solutions written by GPT-4.1 against known answers and retained only the correct ones.</p>
 <p>The figure shows a bit-manipulation puzzle whose rule inverts every bit.</p>
 <div class="links" role="group" aria-label="Links: NVIDIA Nemotron Model Reasoning Challenge"><a href="papers/nemotron-reasoning-slides.pdf" target="_blank" rel="noopener noreferrer" aria-label="Slides: NVIDIA Nemotron Model Reasoning Challenge (PDF)"><svg aria-hidden="true"><use href="#i-slides"/></svg>Slides</a></div>
 <a class="next" href="#palm">Next: Mecanum wheel control <svg aria-hidden="true"><use href="#down"/></svg></a>
@@ -535,7 +535,7 @@ figure i{width:calc(100% - 150px)}
 <div class="copy">
 <p class="eyebrow">Farm Robotics Challenge <b>/</b> 2026</p>
 <h2 id="palmTitle">Mecanum wheel control for a palm‑climbing robot</h2>
-<p>Our team worked with Michigan on a robot designed to climb palm trees and deal with the coconut rhinoceros beetle, so that people don’t have to climb them. I helped program an Arduino to control translation and rotation with Mecanum wheels, using ROS 2 and micro‑ROS to communicate with an ODrive S1 motor controller and encoder.</p>
+<p>Our team worked with Michigan on a robot designed to climb palm trees and help control the coconut rhinoceros beetle, reducing the need for people to climb. I helped program an Arduino to control translation and rotation with Mecanum wheels, using ROS 2 and micro‑ROS to communicate with an ODrive S1 motor controller and encoder.</p>
 <p>Presented the project, Piʻi Palm, at the <a href="https://www.eng.hawaii.edu/wp-content/uploads/2026/04/B26-virtual-program-final-final.pdf" target="_blank" rel="noopener noreferrer">2026 UH Engineering Banquet</a>.</p>
 <a class="next" href="#crime">Next: Philadelphia crime map <svg aria-hidden="true"><use href="#down"/></svg></a>
 </div>
@@ -544,7 +544,7 @@ figure i{width:calc(100% - 150px)}
 <div class="copy">
 <p class="eyebrow">Team project <b>/</b> Fall 2025</p>
 <h2 id="crimeTitle">Crime mapping in Philadelphia</h2>
-<p>In a team of three, we charted nearly 3.5 million crime records from Philadelphia. I pulled the data and built the first version of the map by police district, which covers about 195,000 records from 2024 and 2025.</p>
+<p>Our team of three visualized 3.47 million Philadelphia crime records from 2006 to 2025. I retrieved the data and built the initial map by police district, which covers 195,249 records from 2024 and 2025.</p>
 <div class="links" role="group" aria-label="Links: crime mapping in Philadelphia"><a href="https://github.com/mlee-uhm/ics-484" target="_blank" rel="noopener noreferrer" aria-label="Code: crime mapping in Philadelphia, on GitHub"><svg aria-hidden="true"><use href="#i-code"/></svg>Code</a></div>
 <a class="next" href="#squat">Next: squat depth classification <svg aria-hidden="true"><use href="#down"/></svg></a>
 </div>
@@ -553,7 +553,7 @@ figure i{width:calc(100% - 150px)}
 <div class="copy">
 <p class="eyebrow">Team class project <b>/</b> Fall 2024</p>
 <h2 id="squatTitle">Squat depth classification with computer vision</h2>
-<p>In powerlifting, a squat counts only if the hip crease drops below the top of the knee. In a team of three, I trained two models to classify squat depth: a neural network on MediaPipe pose landmarks and a convolutional network on video frames.</p>
+<p>In powerlifting, a valid squat requires the hip crease to drop below the top of the knee. In a team of three, I trained two models to classify squat depth: a neural network on MediaPipe pose landmarks and a convolutional network on video frames.</p>
 <p>The dashed line in the figure marks knee height.</p>
 <a class="next" href="#contact">Next: contact <svg aria-hidden="true"><use href="#down"/></svg></a>
 </div>
@@ -585,7 +585,7 @@ figure i{width:calc(100% - 150px)}
 <p>I’m a computer science master’s student at UH Mānoa looking for summer 2027 research and machine learning internships and paid research or teaching work at UH.</p>
 <a href="#research"><strong>Compositional generalization in Transformers</strong>Step-by-step supervision took 55% fewer updates than final-answer supervision to reach the same accuracy target on three-step variable binding chains.</a>
 <a href="#splice"><strong>Splice site recognition in a DNA language model</strong>I trained logistic regression probes on frozen Caduceus-Ph layers to separate 100,000 annotated splice donors from matched decoys.</a>
-<a href="#projects"><strong>3D pineapple reconstruction from rover video</strong>I built the segmentation and 3D reconstruction pipeline. Our team won a $10,000 award at the Farm Robotics Challenge 2025.</a>
+<a href="#projects"><strong>3D pineapple reconstruction from rover video</strong>I built a video-to-3D pipeline to estimate fruit size and later rebuilt it with Segment Anything and PI3. Our team won a $10,000 award at the Farm Robotics Challenge 2025.</a>
 <a href="experience.html"><strong>Work and education</strong>NASA Office of STEM Engagement, NLP research assistant and Alu at UH Mānoa, and my degrees.</a>
 <a href="about.html"><strong>About me</strong>My goals in robotics, language models and space.</a>
 <div class="actions"><a class="primary" href="https://www.linkedin.com/in/tylermak-hi">LinkedIn <svg aria-hidden="true"><use href="#out"/></svg></a><a class="cv" href="Tyler-Mak-Resume.pdf" target="_blank" rel="noopener noreferrer" aria-label="Résumé (PDF)">Résumé</a><a href="#contact">All contact links</a></div>
@@ -1505,7 +1505,7 @@ function setRound(n){
  $('#round').textContent='Round '+(n+1)+' of 3';
  $('#ask').textContent='Where does '+name+' lead?';
  $('#rule').textContent=[
-  'Follow the line down from '+name+' and pick the number it reaches. I trained my model on three-step puzzles like this.',
+  'Follow the line down from '+name+' and pick the number it reaches. The model was trained on three-step puzzles like this.',
   'Now follow '+name+' down eight steps. Can the same model keep up?',
   'Two eight-step paths, two different numbers. A coin flip picked the starting letter. Follow '+name+' down.'
  ][n];
@@ -1544,8 +1544,8 @@ function choose(id){
  const shortcut=leaders.length>1?'The biggest groups tie here.':
   best+' letters lead to '+label(leaders[0])+'. Picking the biggest group '+(leaders[0]===answer?'works':'fails')+' here.';
  const said=[
-  'The answer is '+label(answer)+'. On my first three-step test, this model got 95.6% right.',
-  shortcut+' Counting letters never looks at the question.',
+  'The answer is '+label(answer)+'. On the original three-step test, this model scored 95.6%.',
+  shortcut+' On the original eight-step test, this rule scored 100% without reading the question.',
   'Each number has eight letters, so counting can only guess. The model '+(hit?'got this one right.':'missed this one.')
  ][turn];
  $('#said').textContent=said;$('#said').hidden=false;
@@ -1577,7 +1577,7 @@ function launch(){
  if(game.open)return;
  playing=true;over=false;
  $('#playArea').hidden=$('#summary').hidden=shufflePuzzle.hidden=true;
- $('#round').textContent='You vs. my model';
+ $('#round').textContent='You vs. the model';
  $('#loadNote').hidden=false;$('#loadNote').textContent='Opening the model…';
  game.showModal();
  if(window.chainPredict){startPuzzle();return}
@@ -1643,7 +1643,7 @@ board.hidden=false;
   [['viper_a',.55,.91,2.2,.85,.22,-.02,80],['lantern4',.57,.15,1.5,.9,.22,.0,75],['dumbo_a',.925,.5,1.5,.8,.0,.07,45],['squid',.42,.92,1.5,1,-.24,-.01,85]],
   [['gulper_a',.79,.92,2.2,.9,-.2,.0,75],['hatchet2_b',.55,.16,1.5,.9,.13,.01,60],['angler_b',.12,.18,1.5,1,.2,.0,85],['lantern3',.1,.92,1.5,1,.28,-.02,85]],
   [['angler_a',.57,.91,2.2,.8,.22,-.01,85],['hatchet2_b',.9,.165,1.5,.9,-.22,.03,75],['jelly_c',.54,.26,1.5,.7,.01,-.06,38],['viper_c',.12,.92,1.5,1,.25,-.01,85]],
-  [['dumbo_b',.12,.925,1.5,.95,.2,-.01,70],['crab',.13,0,2,.9,.16,0,34],['isopod',.62,0,2,.9,.12,0,42],['tripod',.95,0,2,.9,-.03,0,30]]];
+  [['dumbo_b',.12,.925,1.5,.95,.2,-.01,70],['crab',.07,0,1.2,.5,.14,0,44],['isopod',.77,0,1.2,.5,.09,0,52],['tripod',.95,0,1.2,.5,-.03,0,30]]];
  // Phones: one or two, in the open water around the drawing.
  const PHONE=[
   [['small2',.15,.14,1.35,.8,.13,.02,38],['turtle_b',.89,.3,1.35,.8,-.16,.01,45]],
@@ -1654,7 +1654,7 @@ board.hidden=false;
   [['viper_b',.14,.285,1.35,.85,.12,-.02,40],['dumbo_a',.91,.31,1.35,.8,.0,-.07,36]],
   [['hatchet2_b',.13,.31,1.35,.95,.12,-.02,40],['gulper_b',.18,.118,1.35,.9,.24,.0,55]],
   [['angler_b',.13,.12,1.35,.85,.2,.02,50],['lantern2_b',.87,.32,1.35,.95,-.14,-.01,40]],
-  [['crab',.08,0,1.6,.9,.2,0,34],['isopod',.68,0,1.6,.9,.18,0,45]]];
+  [['crab',.08,0,1,.5,.18,0,46],['isopod',.74,0,1,.5,.16,0,56]]];
  const world=document.getElementById('world'),stops=[...document.querySelectorAll('main section')].slice(1),crack=document.getElementById('crack');
  if(!world||!stops.length)return;
  const sea=make('div');sea.id='sealife';sea.setAttribute('aria-hidden','true');
@@ -1694,8 +1694,8 @@ board.hidden=false;
   const small=phone(),W=innerWidth,H=innerHeight;group=sea.appendChild(make('div'));
   (small?PHONE:WIDE)[i].forEach((c,j)=>{
    if(!FLOOR.test(c[0])){const one=creature(c,W,H,j);cast.push(one);return group.append(one.el)}
-   // Crabs and the like walk on the drawn sea floor, so they live with it.
-   if(crack){const w=crack.clientWidth,one=creature(c,w,0,j),e=one.el;cast.push(one);e.style.top=snap(w*.068)+'px';e.style.marginTop=-parseFloat(e.style.height)+'px';e.setAttribute('aria-hidden','true');crabs.push(e);crack.prepend(e)}
+   // Crabs and the like walk on the sand just in front of the sea floor line, small and faint, clear of the logo above it.
+   if(crack){const w=crack.clientWidth,one=creature(c,w,0,j),e=one.el;cast.push(one);e.style.top=snap(w*(small?.16:.145))+'px';e.style.marginTop=-parseFloat(e.style.height)+'px';e.setAttribute('aria-hidden','true');crabs.push(e);crack.prepend(e)}
   });
   group.offsetWidth;group.classList.add('in');if(!ticker){last=performance.now();ticker=setInterval(tick,100)}
  }

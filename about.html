@@ -354,7 +354,7 @@ section:not(#ground) .hold:before,#ground .hold:after{mix-blend-mode:screen}
 <p class="eyebrow">Research <b>/</b> Robotics</p>
 <h2 id="robotTitle">Robotic perception and control</h2>
 <div class="parts">
-<p>I am working toward a research career in AI, and my projects so far cover perception and control. For the 2025 Farm Robotics Challenge, my team worked with Dole Plantation. I developed <a href="index.html#projects">a computer vision pipeline</a> that segments pineapples in rover video with Segment Anything and reconstructs them in 3D with PI3. The goal was to estimate fruit size as a guide to ripeness for harvest. The competition version used COLMAP; I rebuilt it with these models afterwards.</p>
+<p>I am working toward a research career in AI, and my projects so far cover perception and control. For the 2025 Farm Robotics Challenge, my team worked with Dole Plantation. I developed <a href="index.html#projects">a computer vision pipeline</a> that reconstructs pineapples in 3D from rover video, with the goal of estimating fruit size as a guide to ripeness at harvest. The competition version used COLMAP. I later rebuilt it with Segment Anything for segmentation and PI3 for reconstruction.</p>
 <p>In 2026, I helped program the Mecanum wheels of <a href="index.html#palm">a robot designed to climb palm trees</a>, using ROS 2 and micro‑ROS to communicate with its motor controller. The pineapple project also taught me to design a robotic system around the needs of the growers who will use it.</p>
 </div>
 <a class="next" href="#models">Next: language models <svg class="up" aria-hidden="true"><use href="#down"/></svg></a>
@@ -364,8 +364,8 @@ section:not(#ground) .hold:before,#ground .hold:after{mix-blend-mode:screen}
 <p class="eyebrow">Research <b>/</b> Language models</p>
 <h2 id="modelTitle">Language models and AI agents</h2>
 <div class="parts">
-<p>My research asks whether a language model has learned a procedure it can reuse or a shortcut that only fits its training data. I compared ways to train <a href="index.html#research">small Transformers</a> on a variable-binding task and studied their compositional generalization, which here means extending what they learned to longer chains of assignments. On mixed-length data, step-by-step supervision took 55% fewer updates than final-answer supervision to reach the same accuracy target on three-step chains.</p>
-<p>I also work on Alu, a retrieval-augmented tutoring system at UH Mānoa. I compare how different models and prompts perform in the tutor, and I have implemented safeguards for instruction following and system security.</p>
+<p>My research asks whether a language model has learned a procedure it can reuse or a shortcut that only fits its training data. I compared ways to train <a href="index.html#research">small Transformers</a> on a variable-binding task and studied their compositional generalization, which here means extending what they learned to longer chains of assignments. Step-by-step supervision led to faster learning, but on a harder two-chain test those models fell from 100% accuracy on three-step chains to 20% on eight-step chains. Faster learning did not mean better generalization.</p>
+<p>I also work on Alu, a retrieval-augmented tutoring system at UH Mānoa. I evaluate how the tutor performs with different models and prompts, and I have assessed the risks of user-customizable AI agents and implemented a safeguard.</p>
 </div>
 <a class="next" href="#astronaut">Next: astronaut <svg class="up" aria-hidden="true"><use href="#down"/></svg></a>
 </div></div></section>
@@ -375,7 +375,7 @@ section:not(#ground) .hold:before,#ground .hold:after{mix-blend-mode:screen}
 <h2 id="spaceTitle">Becoming an astronaut</h2>
 <div class="parts">
 <p>My long-term goal is to become an astronaut. One way to qualify as a NASA astronaut candidate is to hold a master’s degree in a STEM field, such as computer science, and complete at least three years of related professional experience afterward. My graduate degree is the first step on that path, and I intend to build the experience through research.</p>
-<p>In summer 2026, I was an Artificial Intelligence Intern at NASA’s Office of STEM Engagement in Houston. I revised the Space Grant data schemas that track award recipients’ outcomes over time, built dashboards in Power BI and HTML, and co-hosted two AI roundtables.</p>
+<p>In summer 2026, I was an Artificial Intelligence Intern at NASA’s Office of STEM Engagement in Houston. I redesigned the Space Grant program’s template for tracking award recipients, built dashboards in Power BI and HTML, and designed and led AI literacy sessions.</p>
 </div>
 <a class="next" href="#contact">Next: contact <svg class="up" aria-hidden="true"><use href="#down"/></svg></a>
 </div></div></section>
