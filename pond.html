@@ -1,0 +1,2168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pond | Tyler Mak</title>
+<meta name="description" content="A small game about overfitting: shape the water so that each fish sits in its own color, then see where new fish land.">
+<meta name="theme-color" content="#0a4654"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="game-frame.css">
+<style>
+:root{--rose:#ff7d9b}
+body{display:grid;grid-template:auto auto auto auto auto/minmax(0,1fr);justify-items:center;align-content:start;padding:max(4px,env(safe-area-inset-top)) 0 12px;gap:8px}
+.gh,#top,#pond-wrap,#net-wrap,#bottom{position:relative;width:min(100% - 20px,460px)}
+#goal{font-size:15.5px;line-height:1.32;color:#e4f1fa}
+#status{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:28px;font-variant-numeric:tabular-nums}
+#sc-train{font-size:15px;color:var(--muted)}
+#sc-train b{font-size:21px;font-weight:650;color:var(--ink)}
+#sc-train.perfect b{color:var(--gold)}
+.legend{display:flex;gap:13px;font-size:14px;color:var(--muted)}
+.leg,.ek{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.leg svg{width:20px;height:12px}
+.ek i{width:18px;height:0;border-top:2.4px solid #f2fffd}
+.ek.dash i{border-top:2.4px dashed var(--gold)}
+.ek.dash-w i{border-top:2.4px dashed #f2fffdcc}
+.ek.gd i{border-top-color:var(--rose)}
+.ek.best i{border-top-color:var(--gold)}
+#edge-legend{display:none}
+.done #edge-legend{display:flex}
+.done #fish-legend,.done #goal{display:none}
+
+#pond-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+#pond-box{position:relative;border-radius:22px;overflow:hidden;border:1px solid #a3d5e04d;background:#031222;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pond{display:block;width:100%;height:100%}
+#pond-tools{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px}
+.done #pond-tools{display:none}
+#nudge-line{display:none;text-align:center;font-size:15.5px;font-weight:600;color:#d8fff9;padding:2px 0}
+#nudge-line.show{display:block}
+#pond-bar{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+#pond-bar .pill{padding:0 16px}
+#pond-bar small{font-size:13px;font-weight:400;color:var(--muted)}
+#add-bend.lit{background:var(--aqua);border-color:var(--aqua);color:#031931;animation:bendPulse 1.5s ease-in-out infinite}
+#add-bend.lit small{color:#031931}
+#add-bend.soft{border-color:var(--aqua);animation:bendPulse 1.8s ease-in-out 3}
+@keyframes bendPulse{0%,100%{box-shadow:0 0 0 2px #5bf4dc33,0 0 14px #5bf4dc55}50%{box-shadow:0 0 0 5px #5bf4dc55,0 0 26px #5bf4dc99}}
+#one-bend{display:flex;align-items:center;gap:16px;font-size:14.5px;color:var(--muted)}
+#one-bend b{color:var(--ink);font-weight:600}
+
+#net-wrap{border:1px solid #a3d5e028;border-radius:16px;background:#04162966;padding:4px 10px 6px}
+.net-top{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;color:var(--muted)}
+#weights-btn{min-height:32px;padding:0 6px;color:var(--muted)}
+#weights-btn.on{color:var(--aqua)}
+#net-box{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+#net{display:block;width:100%}
+.done #net-wrap{display:none}
+
+#acts{justify-content:center}
+#test-btn{flex:1 1 auto;max-width:300px;min-height:48px;font-size:16px}
+#end{display:none}
+.done #end{display:block}
+.done #acts{display:none}
+#rnew{color:var(--gold)}
+#hint-edge{font-size:14px;color:var(--muted);margin:8px 0 5px}
+#compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
+.cmp{border:1px solid #a3d5e03d;border-radius:16px;background:#04162988;padding:8px 10px 9px;text-align:left;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;justify-content:flex-end}
+.cmp:hover{border-color:#a3d5e088}
+.cmp[aria-pressed=true]{border-color:var(--aqua);background:#0c455388}
+.cmp .lbl{display:block;font-size:13px;line-height:1.2;color:var(--muted)}
+.cmp .big{display:block;font-size:22px;font-weight:650;line-height:1.25}
+.cmp .sub{display:block;font-size:12.5px;color:#c9dbe8;line-height:1.3}
+.cmp.best .big{color:var(--gold)}
+
+@media (min-width:900px){
+  body{grid-template:1fr auto auto auto auto 1fr/372px auto;column-gap:clamp(28px,4.5vw,72px);row-gap:14px;justify-content:center;justify-items:start;align-content:center;padding:14px 24px}
+  .gh,#top,#net-wrap,#bottom{width:372px}
+  .gh{grid-area:2/1}#top{grid-area:3/1}#bottom{grid-area:4/1}#net-wrap{grid-area:5/1}
+  #goal{font-size:17px}
+  #acts{justify-content:flex-start}#test-btn{flex:0 0 auto}
+  #pond-wrap{grid-area:1/2/7/3;width:auto;align-self:center}
+  #pond-tools{min-height:96px}
+}
+@media (max-width:899px) and (max-height:690px){
+  body{gap:5px}#pond-wrap{gap:4px}#goal{font-size:14.5px}#pond-bar .pill{min-height:40px}#test-btn{min-height:44px}#one-bend .link{min-height:36px}
+  #hint-edge{margin:3px 0}.cmp{padding:5px 8px 6px}#compare{margin-bottom:6px}
+}
+</style>
+</head>
+<body data-place="surface">
+<div class="rays"></div>
+<header class="gh">
+  <nav class="gnav"><a class="back" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Games</a><button class="gbtn" id="helpBtn" type="button">Help</button></nav>
+  <h1>Pond<span>.</span></h1>
+  <div class="seg" role="group" aria-label="Which pond"><button type="button" id="segToday" aria-pressed="false">Today</button><button type="button" id="segPrac" aria-pressed="false">Practice</button></div>
+</header>
+
+<section id="top">
+  <p id="goal"></p>
+  <p class="sr" id="said" aria-live="polite"></p>
+</section>
+
+<div id="pond-wrap">
+  <div id="status">
+    <span id="sc-train"></span>
+    <div class="legend" id="fish-legend">
+      <span class="leg"><svg viewBox="0 0 22 12" aria-hidden="true"><path d="M20 6 C15 1.5 8 2 4 6 C8 10 15 10.5 20 6 Z M4 6 L0.5 2.2 L2 6 L0.5 9.8 Z" fill="#5bf4dc"/></svg>Dart</span>
+      <span class="leg"><svg viewBox="0 0 22 12" aria-hidden="true"><path d="M18 6 C15 0.6 7 0.6 4.5 6 C7 11.4 15 11.4 18 6 Z M4.5 6 L1 3 L1 9 Z" fill="#ffcf70"/></svg>Sunfish</span>
+    </div>
+    <div class="legend" id="edge-legend"></div>
+  </div>
+  <div id="pond-box">
+    <canvas id="pond" tabindex="0" role="application" aria-label="Pond with two colors of water. Drag a numbered bead to slide an edge and its arrow to turn it. Keyboard: arrows slide, Q and E turn, A adds a bend, S swaps colors, Enter lets new fish in."></canvas>
+  </div>
+  <div id="pond-tools">
+    <p id="nudge-line" role="status" aria-live="polite"></p>
+    <div id="pond-bar">
+      <button class="pill" id="add-bend" type="button"></button>
+      <button class="pill" id="swap-all" type="button">Swap colors</button>
+    </div>
+    <div id="one-bend" hidden><b id="one-name"></b><button class="link" id="flip-one" type="button">Flip</button><button class="link" id="rm-bend" type="button">Remove</button></div>
+  </div>
+</div>
+
+<section id="bottom">
+  <div class="acts" id="acts">
+    <button class="pill" id="undo" type="button" hidden>Undo</button>
+    <button class="pill go" id="test-btn" type="button">Let new fish in</button>
+  </div>
+  <div id="end">
+    <div class="rhead"><div class="rbig" id="rnew"></div><div class="rsub" id="rsub"></div></div>
+    <p id="hint-edge">See each edge</p>
+    <div id="compare" role="group" aria-label="Compare edges">
+      <button class="cmp" data-view="user" aria-pressed="true" type="button"><span class="lbl">You</span><span class="big" id="c-user-new"></span><span class="sub" id="c-user-sub"></span></button>
+      <button class="cmp best" data-view="best" aria-pressed="false" type="button"><span class="lbl">Best edge</span><span class="big" id="c-best-new"></span><span class="sub" id="c-best-sub"></span></button>
+      <button class="cmp" data-view="gd" aria-pressed="false" type="button"><span class="lbl">Gradient descent</span><span class="big" id="c-gd-new"></span><span class="sub" id="c-gd-sub"></span></button>
+    </div>
+    <div class="acts">
+      <button class="pill go" id="next-btn" type="button">Next pond</button>
+      <button class="pill" id="copy" type="button">Copy result</button>
+      <button class="link" id="retry-btn" type="button">Try again</button>
+    </div>
+  </div>
+</section>
+
+<section id="net-wrap" aria-label="Your network">
+  <div class="net-top"><span>Each node makes one bend</span><button id="weights-btn" aria-pressed="false" type="button">Weights</button></div>
+  <div id="net-box"><canvas id="net"></canvas></div>
+</section>
+
+<dialog id="helpDlg" tabindex="-1" aria-labelledby="slideTitle">
+  <div class="dlg-top">
+    <h2 id="slideTitle"></h2>
+    <button class="xbtn" id="helpClose" type="button" aria-label="Close help">&times;</button>
+  </div>
+  <div id="slideWrap"><canvas id="slideCv" width="440" height="228"></canvas></div>
+  <p id="slideText"></p>
+  <div class="dlg-foot">
+    <button class="pill" id="slideBack" type="button">Back</button>
+    <div id="dots" role="group" aria-label="Help slides"></div>
+    <button class="pill go" id="slideNext" type="button">Next</button>
+  </div>
+  <p class="dlg-alt"><button class="link" id="first-btn" type="button">Play the two learning ponds again</button></p>
+</dialog>
+
+<script src="game-frame.js"></script>
+<script>
+'use strict';
+
+// ===== Utilities & Constants =====
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const outC = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const TAU = Math.PI * 2;
+const sound = GameFrame.sound;
+const AQUA = '#5bf4dc', GOLD = '#ffcf70', VIOLET = '#a79bff', ROSE = '#ff7d9b';
+const FONT = '"Segoe UI",system-ui,-apple-system,sans-serif';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const D = new Date();
+const dayStr = [D.getFullYear(), D.getMonth()+1, D.getDate()].map(v => String(v).padStart(2,'0')).join('-');
+const dayNum = Math.floor(Date.UTC(D.getFullYear(), D.getMonth(), D.getDate()) / 864e5);
+const Q = new URLSearchParams(location.search);
+const SEEN_HELP = 'pond:seen-help';
+const SEEN_DAILY_NUDGE = 'pond:daily-nudge';
+const FIRST_KEY = 'pond:first';
+const TODAY_KEY = 'pond:' + dayStr;
+
+const mem = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch{ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
+};
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// ===== Real 2 -> K (ReLU) -> 1 Neural Network =====
+function forward(net, x, y) {
+  let out = net.b0;
+  const ns = net.nodes;
+  for (let k = 0; k < ns.length; k++) {
+    const n = ns[k];
+    const z = n.wx * x + n.wy * y + n.b;
+    if (z > 0) out += n.v * z;
+  }
+  return out;
+}
+
+function cloneNet(net) {
+  return { b0: net.b0, nodes: net.nodes.map(n => ({ wx: n.wx, wy: n.wy, b: n.b, v: n.v, t: n.t || 0 })) };
+}
+
+function scoreFish(net, list) {
+  let ok = 0;
+  for (let i = 0; i < list.length; i++) {
+    if ((forward(net, list[i].x, list[i].y) >= 0 ? 1 : 0) === list[i].c) ok++;
+  }
+  return ok;
+}
+
+// ===== Geometry Bridge Between Real Weights (wx,wy,b,v) and Pond Handles =====
+function nodeGeom(net, n) {
+  const m = Math.hypot(n.wx, n.wy);
+  const nx = m > 1e-4 ? n.wx / m : 1, ny = m > 1e-4 ? n.wy / m : 0;
+  const tx = -ny, ty = nx;
+  const mSafe = Math.max(m, 0.2);
+  let d;
+  if (n.v * net.b0 < -1e-4 && Math.abs(n.v) > 0.08) {
+    d = (-net.b0 / n.v - n.b) / mSafe;
+  } else {
+    d = -n.b / mSafe;
+  }
+  const dVis = clamp(d, -0.84, 0.84);
+  const t = clamp(n.t || 0, -0.78, 0.78);
+  const cx = clamp(dVis * nx + t * tx, -0.86, 0.86);
+  const cy = clamp(dVis * ny + t * ty, -0.86, 0.86);
+  const stem = 0.16 + 0.052 * clamp(m, 0.4, 3.6);
+  const qx = clamp(cx + nx * stem, -0.94, 0.94);
+  const qy = clamp(cy + ny * stem, -0.94, 0.94);
+  return { cx, cy, qx, qy, nx, ny, tx, ty, m, d, stem };
+}
+
+function setNodePos(net, n, px, py) {
+  const rawM = Math.hypot(n.wx, n.wy);
+  const m = Math.max(rawM, 0.25);
+  const nx = rawM > 1e-4 ? n.wx / rawM : 1;
+  const ny = rawM > 1e-4 ? n.wy / rawM : 0;
+  const tx = -ny, ty = nx;
+  const x = clamp(px, -0.86, 0.86), y = clamp(py, -0.86, 0.86);
+  n.t = clamp(x * tx + y * ty, -0.78, 0.78);
+  const dNew = x * nx + y * ny;
+  if (n.v * net.b0 < -1e-4 && Math.abs(n.v) > 0.08) {
+    n.b = clamp(-net.b0 / n.v - m * dNew, -4.5, 4.5);
+  } else {
+    n.b = clamp(-m * dNew, -4.5, 4.5);
+  }
+}
+
+function setNodeAim(net, n, cx, cy, px, py) {
+  const dx = px - cx, dy = py - cy;
+  const r = Math.hypot(dx, dy);
+  if (r < 0.03) return;
+  const nx = dx / r, ny = dy / r;
+  const m = clamp((r - 0.16) / 0.052, 0.5, 3.6);
+  n.wx = nx * m;
+  n.wy = ny * m;
+  const tx = -ny, ty = nx;
+  n.t = clamp(cx * tx + cy * ty, -0.78, 0.78);
+  const d = cx * nx + cy * ny;
+  if (n.v * net.b0 < -1e-4 && Math.abs(n.v) > 0.08) {
+    n.b = clamp(-net.b0 / n.v - m * d, -4.5, 4.5);
+  } else {
+    n.b = clamp(-m * d, -4.5, 4.5);
+  }
+}
+
+// ===== Real Gradient Descent & Robust Multi-Start Solver =====
+function randomNet(K, rng, sameSign, forcedSign, smallV = false) {
+  const nodes = [];
+  const baseSign = forcedSign || (rng() < 0.5 ? 1 : -1);
+  for (let k = 0; k < K; k++) {
+    const a = (k / K) * TAU + (rng() - 0.5) * 0.5;
+    const m = 1.5 + rng() * 0.6;
+    const sgn = sameSign ? baseSign : (k % 2 === 0 ? baseSign : -baseSign);
+    const vMag = smallV ? (0.35 + rng() * 0.25) : (1.0 + rng() * 0.5);
+    nodes.push({ wx: Math.cos(a)*m, wy: Math.sin(a)*m, b: 0.18 + (rng()-0.5)*0.36, v: sgn * vMag, t: 0 });
+  }
+  return { b0: sameSign ? -baseSign*(0.55 + rng()*0.35) : (rng()-0.5)*0.2, nodes };
+}
+
+function trainGD(fish, K, opts) {
+  const rng = mulberry32(opts.seed || 42);
+  const steps = opts.steps || 260, lr = opts.lr || 0.09, l2 = opts.l2 || 0, robust = !!opts.robust;
+  const beta0 = opts.beta0 || 1.5, beta1 = opts.beta1 || 3.4, warm = opts.warm ?? 20;
+  const net = opts.init ? cloneNet(opts.init) : randomNet(K, rng, opts.sameSign, opts.forcedSign, opts.smallV);
+  const P = 1 + 4 * K, m = new Float64Array(P), v = new Float64Array(P), g = new Float64Array(P);
+  let bestNet = null, bestObj = 1e9, bestScore = -1;
+
+  for (let step = 1; step <= steps; step++) {
+    g.fill(0); let loss = 0; const invN = 1 / fish.length;
+    const prog = clamp((step - warm) / Math.max(1, steps - warm), 0, 1);
+    const beta = beta0 + (beta1 - beta0) * prog;
+    for (let i = 0; i < fish.length; i++) {
+      const f = fish[i];
+      let out = net.b0;
+      for (let k = 0; k < K; k++) {
+        const nd = net.nodes[k], z = nd.wx * f.x + nd.wy * f.y + nd.b;
+        if (z > 0) out += nd.v * z;
+      }
+      let dOut;
+      if (robust && step > warm) {
+        const s = f.c ? 1 : -1;
+        const pErr = 1 / (1 + Math.exp(clamp(s * out * beta, -20, 20)));
+        loss += pErr * invN;
+        dOut = -s * beta * pErr * (1 - pErr) * invN;
+      } else {
+        const sig = 1 / (1 + Math.exp(-clamp(out, -20, 20)));
+        loss += -(f.c * Math.log(sig + 1e-9) + (1 - f.c) * Math.log(1 - sig + 1e-9)) * invN;
+        dOut = (sig - f.c) * invN;
+      }
+      g[0] += dOut;
+      for (let k = 0; k < K; k++) {
+        const nd = net.nodes[k], z = nd.wx * f.x + nd.wy * f.y + nd.b;
+        if (z > 0) {
+          const base = 1 + 4 * k;
+          g[base + 3] += dOut * z;
+          const dz = dOut * nd.v;
+          g[base] += dz * f.x; g[base + 1] += dz * f.y; g[base + 2] += dz;
+        }
+      }
+    }
+    if (l2 > 0) {
+      for (let k = 0; k < K; k++) {
+        const nd = net.nodes[k], base = 1 + 4 * k;
+        g[base] += l2 * nd.wx; g[base + 1] += l2 * nd.wy; g[base + 2] += l2 * 0.25 * nd.b; g[base + 3] += l2 * nd.v;
+        loss += 0.5 * l2 * (nd.wx*nd.wx + nd.wy*nd.wy + 0.25*nd.b*nd.b + nd.v*nd.v);
+      }
+    }
+    const b1t = 1 - Math.pow(0.9, step), b2t = 1 - Math.pow(0.999, step);
+    const upd = (idx, val) => {
+      m[idx] = 0.9 * m[idx] + 0.1 * g[idx];
+      v[idx] = 0.999 * v[idx] + 0.001 * g[idx] * g[idx];
+      return val - lr * (m[idx] / b1t) / (Math.sqrt(v[idx] / b2t) + 1e-8);
+    };
+    net.b0 = clamp(upd(0, net.b0), -4.5, 4.5);
+    for (let k = 0; k < K; k++) {
+      const nd = net.nodes[k], base = 1 + 4 * k;
+      nd.wx = clamp(upd(base, nd.wx), -4.5, 4.5);
+      nd.wy = clamp(upd(base + 1, nd.wy), -4.5, 4.5);
+      nd.b = clamp(upd(base + 2, nd.b), -4.5, 4.5);
+      nd.v = clamp(upd(base + 3, nd.v), -4.5, 4.5);
+    }
+    if (step > Math.max(warm + 30, 80) && (step % 25 === 0 || step === steps)) {
+      const sc = scoreFish(net, fish);
+      let evalObj = loss;
+      if (robust) {
+        evalObj = 0;
+        for (let i = 0; i < fish.length; i++) {
+          const f = fish[i], s = f.c ? 1 : -1;
+          evalObj += 1 / (1 + Math.exp(clamp(s * forward(net, f.x, f.y) * beta1, -20, 20)));
+        }
+        evalObj /= fish.length;
+        for (let k = 0; k < K; k++) {
+          const nd = net.nodes[k];
+          evalObj += 0.5 * l2 * (nd.wx*nd.wx + nd.wy*nd.wy + 0.25*nd.b*nd.b + nd.v*nd.v);
+        }
+      }
+      if (robust ? evalObj < bestObj : (sc > bestScore || (sc === bestScore && loss < bestObj))) {
+        bestObj = evalObj; bestScore = sc; bestNet = cloneNet(net);
+      }
+    }
+  }
+  return { net: bestNet || net, loss: bestObj };
+}
+
+function solveBenchmarks(pond) {
+  let bestNet = null, bestObj = 1e9;
+  const Kbest = pond.recNodes;
+  for (let r = 0; r < 12; r++) {
+    const res = trainGD(pond.train, Kbest, {
+      seed: pond.seed * 313 + r * 17 + 1,
+      steps: 260, lr: 0.09, l2: 0.004, robust: true, beta0: 1.5, beta1: 3.4, warm: 20,
+      sameSign: true, forcedSign: r % 2 === 0 ? 1 : -1
+    });
+    if (res.loss < bestObj) { bestObj = res.loss; bestNet = res.net; }
+  }
+  // Single-start real gradient descent with mild L2 weight decay & Xavier-like output init
+  const gdRes = trainGD(pond.train, pond.maxNodes, {
+    seed: pond.seed * 521 + 7, steps: 300, lr: 0.09, l2: 0.016, robust: false, sameSign: false, smallV: true
+  });
+  return { best: bestNet, gd: gdRes.net };
+}
+
+// ===== Redesigned Pond Generator (Euclidean Signed Distance + Deep Odd Fish + 48 New Fish) =====
+function buildSignedDist(trueFn) {
+  const G = 80, N = G + 1, step = 2 / G;
+  const sgn = new Int8Array(N * N);
+  for (let j = 0; j <= G; j++) {
+    const y = -1 + j * step;
+    for (let i = 0; i <= G; i++) {
+      sgn[j * N + i] = trueFn(-1 + i * step, y) >= 0 ? 1 : -1;
+    }
+  }
+  const bPts = [];
+  for (let j = 0; j < G; j++) {
+    for (let i = 0; i < G; i++) {
+      const s00 = sgn[j*N+i], s10 = sgn[j*N+i+1], s01 = sgn[(j+1)*N+i], s11 = sgn[(j+1)*N+i+1];
+      if (s00 !== s10 || s00 !== s01 || s00 !== s11) {
+        bPts.push([-1 + (i + 0.5)*step, -1 + (j + 0.5)*step]);
+      }
+    }
+  }
+  return function signedDist(x, y) {
+    const cls = trueFn(x, y) >= 0 ? 1 : -1;
+    let best2 = 1e9;
+    for (let k = 0; k < bPts.length; k++) {
+      const dx = x - bPts[k][0], dy = y - bPts[k][1];
+      const d2 = dx*dx + dy*dy;
+      if (d2 < best2) best2 = d2;
+    }
+    return cls * Math.sqrt(best2);
+  };
+}
+
+function sampleByDist(sdist, rng, nTotal, nOdd, minDist, existing = [], opts = {}) {
+  const rand = (a, b) => a + (b - a) * rng();
+  const pts = [];
+  const target0 = Math.floor(nTotal / 2), target1 = nTotal - target0;
+  const wantOdd0 = Math.floor(nOdd / 2), wantOdd1 = nOdd - wantOdd0;
+  const need0 = target0 - wantOdd0, need1 = target1 - wantOdd1;
+  const margin = opts.margin ?? 0.105;
+  const oddMin = opts.oddMin ?? 0.36;
+  const oddMax = opts.oddMax ?? 0.80;
+  const box = opts.box ?? 0.85;
+  const oddBox = opts.oddBox ?? 0.60;
+
+  let odd0 = 0, odd1 = 0, tries = 0;
+  while ((odd0 < wantOdd0 || odd1 < wantOdd1) && tries < 10000) {
+    tries++;
+    const om = tries > 5000 ? oddMin * 0.78 : oddMin;
+    const x = rand(-oddBox, oddBox), y = rand(-oddBox, oddBox);
+    const sd = sdist(x, y);
+    if (Math.abs(sd) < om || Math.abs(sd) > oddMax) continue;
+    const oddCls = sd > 0 ? 0 : 1;
+    if (oddCls === 0 && odd0 >= wantOdd0) continue;
+    if (oddCls === 1 && odd1 >= wantOdd1) continue;
+    if (pts.some(p => Math.hypot(p.x - x, p.y - y) < 0.45)) continue;
+    if (existing.some(p => Math.hypot(p.x - x, p.y - y) < minDist)) continue;
+    pts.push({ x, y, c: oddCls, odd: true });
+    if (oddCls === 0) odd0++; else odd1++;
+  }
+
+  let c0 = 0, c1 = 0; tries = 0;
+  while ((c0 < need0 || c1 < need1) && tries < 22000) {
+    tries++;
+    const md = tries > 11000 ? minDist * 0.78 : minDist;
+    const x = rand(-box, box), y = rand(-box, box);
+    const sd = sdist(x, y);
+    if (Math.abs(sd) < margin) continue;
+    if (opts.pinBoundary && (c0 < 6 || c1 < 6) && tries < 6000 && Math.abs(sd) > 0.25) continue;
+    const cls = sd > 0 ? 1 : 0;
+    if (cls === 0 && c0 >= need0) continue;
+    if (cls === 1 && c1 >= need1) continue;
+    if (existing.some(p => Math.hypot(p.x - x, p.y - y) < md)) continue;
+    if (pts.some(p => Math.hypot(p.x - x, p.y - y) < md)) continue;
+    pts.push({ x, y, c: cls, odd: false });
+    if (cls === 0) c0++; else c1++;
+  }
+  return pts;
+}
+
+function decorateFish(pts, rng, isNew) {
+  return pts.map((p, idx) => ({
+    x: p.x, y: p.y, c: p.c, odd: !!p.odd, isNew: !!isNew,
+    ang: (rng() - 0.5) * TAU,
+    phase: rng() * TAU,
+    spd: 2.8 + rng() * 1.4,
+    sz: (isNew ? 0.86 : 0.96) + rng() * 0.12,
+    sx: p.x * 1.65 + (p.x >= 0 ? 0.35 : -0.35),
+    sy: p.y * 1.65 + (p.y >= 0 ? 0.35 : -0.35),
+    delay: (idx / Math.max(1, pts.length)) * 0.38,
+    prevOk: null,
+  }));
+}
+
+function makeTutorialPond(idx) {
+  if (idx === 0) {
+    const rng = mulberry32(7001);
+    const trueFn = (x, y) => (0.85 * x - 0.52 * y + 0.06) * 2.2;
+    const sdist = buildSignedDist(trueFn);
+    const rawTr = sampleByDist(sdist, rng, 16, 0, 0.20, [], { margin: 0.13, box: 0.83 });
+    const rawTe = sampleByDist(sdist, rng, 20, 0, 0.16, rawTr, { margin: 0.10, box: 0.86 });
+    const startNet = { b0: -0.55, nodes: [{ wx: 1.55, wy: 0.72, b: 0.28, v: 1.5, t: 0 }] };
+    return {
+      seed: 7001, mode: 'first', level: 0, maxNodes: 1, recNodes: 1,
+      goal: 'Darts belong in blue water, Sunfish in amber. Slide and turn the edge.',
+      train: decorateFish(rawTr, rng, false),
+      test: decorateFish(rawTe, rng, true),
+      startNet
+    };
+  }
+  const rng = mulberry32(7002);
+  const ideal = {
+    b0: -0.38,
+    nodes: [
+      { wx: 2.2, wy: -0.55, b: 0.26, v: 1.45, t: 0 },
+      { wx: -0.5, wy: 2.2, b: 0.26, v: 1.45, t: 0 }
+    ]
+  };
+  const trueFn = (x, y) => forward(ideal, x, y);
+  const sdist = buildSignedDist(trueFn);
+  const rawTr = sampleByDist(sdist, rng, 20, 0, 0.18, [], { margin: 0.12, box: 0.84, pinBoundary: true });
+  const rawTe = sampleByDist(sdist, rng, 28, 0, 0.145, rawTr, { margin: 0.09, box: 0.86 });
+  const startNet = { b0: -0.55, nodes: [{ wx: 1.65, wy: 1.0, b: 0.2, v: 1.5, t: 0 }] };
+  return {
+    seed: 7002, mode: 'first', level: 1, maxNodes: 2, recNodes: 2,
+    goal: 'Now the fish go around a corner.',
+    train: decorateFish(rawTr, rng, false),
+    test: decorateFish(rawTe, rng, true),
+    startNet
+  };
+}
+
+function makeDailyPond(seed, mode) {
+  const rng = mulberry32((seed * 2654435761 + 1013904223) >>> 0);
+  const rand = (a, b) => a + (b - a) * rng();
+  const types = ['corner', 'channel', 'bend', 'arch', 'island'];
+  const type = types[Math.abs(seed) % types.length];
+  const flip = rng() < 0.5 ? 1 : -1;
+  let ideal, recNodes;
+
+  if (type === 'corner') {
+    recNodes = 2;
+    const ang = rand(0, TAU), sp = rand(1.48, 1.66);
+    const cx = -Math.cos(ang) * rand(0.14, 0.24), cy = -Math.sin(ang) * rand(0.14, 0.24);
+    const a1 = ang - sp / 2, a2 = ang + sp / 2;
+    ideal = { b0: -0.42 * flip, nodes: [
+      { wx: Math.cos(a1)*2.4, wy: Math.sin(a1)*2.4, b: -(Math.cos(a1)*cx + Math.sin(a1)*cy)*2.4, v: flip * 1.4 },
+      { wx: Math.cos(a2)*2.4, wy: Math.sin(a2)*2.4, b: -(Math.cos(a2)*cx + Math.sin(a2)*cy)*2.4, v: flip * 1.4 }
+    ]};
+  } else if (type === 'channel') {
+    recNodes = 2;
+    const ang = rand(0, Math.PI), nx = Math.cos(ang), ny = Math.sin(ang);
+    const off = rand(-0.08, 0.08), halfW = rand(0.42, 0.48);
+    ideal = { b0: -halfW * 2.4 * flip, nodes: [
+      { wx: nx*2.4, wy: ny*2.4, b: -off*2.4, v: flip * 1.05 },
+      { wx: -nx*2.4, wy: -ny*2.4, b: off*2.4, v: flip * 1.05 }
+    ]};
+  } else if (type === 'bend') {
+    recNodes = 2;
+    const ang = rand(0, TAU), sp = rand(1.22, 1.44);
+    const cx = -Math.cos(ang) * rand(0.24, 0.34), cy = -Math.sin(ang) * rand(0.24, 0.34);
+    const a1 = ang - sp / 2, a2 = ang + sp / 2;
+    ideal = { b0: -0.38 * flip, nodes: [
+      { wx: Math.cos(a1)*2.4, wy: Math.sin(a1)*2.4, b: -(Math.cos(a1)*cx + Math.sin(a1)*cy)*2.4, v: flip * 1.4 },
+      { wx: Math.cos(a2)*2.4, wy: Math.sin(a2)*2.4, b: -(Math.cos(a2)*cx + Math.sin(a2)*cy)*2.4, v: flip * 1.4 }
+    ]};
+  } else if (type === 'arch') {
+    recNodes = 3;
+    const ang = rand(0, TAU);
+    const cx = Math.cos(ang) * rand(0.06, 0.16), cy = Math.sin(ang) * rand(0.06, 0.16);
+    const angles = [ang - 1.08, ang, ang + 1.08];
+    ideal = { b0: -0.88 * flip, nodes: angles.map((a, idx) => {
+      const nx = Math.cos(a), ny = Math.sin(a);
+      return { wx: nx*2.3, wy: ny*2.3, b: -(nx*cx + ny*cy - (idx===1?0.06:0))*2.3, v: flip * 1.2 };
+    })};
+  } else {
+    recNodes = 3;
+    const cx = rand(-0.05, 0.05), cy = rand(-0.05, 0.05), rad = rand(0.58, 0.63), rot = rand(0, TAU);
+    ideal = { b0: -rad * 2.3 * 1.12 * flip, nodes: [0, 1, 2].map(i => {
+      const a = rot + i * TAU / 3 + rand(-0.05, 0.05);
+      const nx = Math.cos(a), ny = Math.sin(a);
+      return { wx: nx*2.3, wy: ny*2.3, b: -(nx*cx + ny*cy)*2.3, v: flip * 1.25 };
+    })};
+  }
+
+  const trueFn = (x, y) => forward(ideal, x, y);
+  const sdist = buildSignedDist(trueFn);
+  const rawTr = sampleByDist(sdist, rng, 24, 2, 0.16, [], {
+    margin: 0.105, oddMin: 0.36, oddMax: 0.80, box: 0.85, oddBox: 0.60, pinBoundary: true
+  });
+  const rawTe = sampleByDist(sdist, rng, 48, 0, 0.125, rawTr, {
+    margin: 0.075, box: 0.88
+  });
+  const startAng = rand(0, TAU);
+  const startNet = {
+    b0: -0.55,
+    nodes: [{ wx: Math.cos(startAng)*1.8, wy: Math.sin(startAng)*1.8, b: 0.36, v: 1.5, t: 0 }]
+  };
+  return {
+    seed, mode, type, maxNodes: 4, recNodes,
+    goal: 'Sort these fish, then let NEW new ones in. The new ones are your score.',
+    train: decorateFish(rawTr, rng, false),
+    test: decorateFish(rawTe, rng, true),
+    startNet
+  };
+}
+
+// ===== State =====
+const pondCv = $('pond'), pg = pondCv.getContext('2d');
+const netCv = $('net'), ng = netCv.getContext('2d');
+
+let pond = null, net = null, hist = [], sel = 0; // sel: 0..K-1 or 'b0'
+let phase = 'play'; // 'play' | 'arriving' | 'done'
+let viewMode = 'user'; // 'user' | 'best' | 'gd'
+let bench = null, userSnap = null;
+let showWeights = false, tries = 1;
+let arriveT = 0, freezeEl = null, ripples = [];
+let fieldDirty = true;
+
+// Guidance & affordance state (Pond 1 micro-labels, Pond 2 bend gate, 1st daily pond single nudge, new-bend entrance wiggle)
+let hasDraggedEver = false;
+let p2Moved = 0, p2Nudged = false;
+let dailyDrags = 0, dailyNudgeActive = false;
+let bendIntro = null; // { k, t0, bx, by, nx, ny, tx, ty }
+
+// Offscreen water bitmap + Marching Squares contour caches
+const GRID = 144, CG = 72;
+const waterCv = document.createElement('canvas');
+waterCv.width = waterCv.height = GRID;
+const wg = waterCv.getContext('2d');
+const waterImg = wg.createImageData(GRID, GRID);
+const cVals = new Float32Array((CG + 1) * (CG + 1));
+let contourSegs = [];
+let overlaySegs = [];
+
+// Canvas geometry
+let PW = 500, PH = 500, Ppx = 1;
+let NW = 362, NH = 112, Npx = 1;
+let netGeo = null;
+let pondDrag = null, netDrag = null, hoverPond = null, hoverNet = null;
+
+// ===== Field & Marching Squares Computation =====
+const MS_CASES = [
+  [], [[3,2]], [[2,1]], [[3,1]], [[0,1]], [[0,3],[1,2]], [[0,2]], [[0,3]],
+  [[0,3]], [[0,2]], [[0,1],[3,2]], [[0,1]], [[3,1]], [[2,1]], [[3,2]], []
+];
+
+function activeNet() {
+  if (phase === 'done' && bench) {
+    if (viewMode === 'best') return bench.best;
+    if (viewMode === 'gd') return bench.gd;
+    return userSnap || net;
+  }
+  return net;
+}
+
+function overlayNet() {
+  if (phase !== 'done' || !bench) return null;
+  if (viewMode === 'user') return bench.best;
+  if (viewMode === 'best') return userSnap || net;
+  return bench.best;
+}
+
+function computeContour(netObj) {
+  const stride = CG + 1;
+  for (let j = 0; j <= CG; j++) {
+    const y = -1 + 2 * j / CG;
+    for (let i = 0; i <= CG; i++) {
+      cVals[j * stride + i] = forward(netObj, -1 + 2 * i / CG, y);
+    }
+  }
+  const segs = [];
+  const invG = 2 / CG;
+  const edgePt = (e, i, j, v00, v10, v11, v01) => {
+    const x0 = -1 + i * invG, y0 = -1 + j * invG;
+    if (e === 0) return [x0 + invG * (v00 / (v00 - v10)), y0];
+    if (e === 1) return [x0 + invG, y0 + invG * (v10 / (v10 - v11))];
+    if (e === 2) return [x0 + invG * (v01 / (v01 - v11)), y0 + invG];
+    return [x0, y0 + invG * (v00 / (v00 - v01))];
+  };
+  for (let j = 0; j < CG; j++) {
+    const row = j * stride, row1 = row + stride;
+    for (let i = 0; i < CG; i++) {
+      const v00 = cVals[row + i], v10 = cVals[row + i + 1], v11 = cVals[row1 + i + 1], v01 = cVals[row1 + i];
+      const idx = (v00 >= 0 ? 8 : 0) | (v10 >= 0 ? 4 : 0) | (v11 >= 0 ? 2 : 0) | (v01 >= 0 ? 1 : 0);
+      if (idx === 0 || idx === 15) continue;
+      let pairs = MS_CASES[idx];
+      if (idx === 5 || idx === 10) {
+        const vc = forward(netObj, -1 + (i + 0.5) * invG, -1 + (j + 0.5) * invG);
+        if ((idx === 5 && vc < 0) || (idx === 10 && vc >= 0)) {
+          pairs = idx === 5 ? [[0,1],[3,2]] : [[0,3],[1,2]];
+        }
+      }
+      for (let p = 0; p < pairs.length; p++) {
+        const a = edgePt(pairs[p][0], i, j, v00, v10, v11, v01);
+        const b = edgePt(pairs[p][1], i, j, v00, v10, v11, v01);
+        segs.push(a[0], a[1], b[0], b[1]);
+      }
+    }
+  }
+  return segs;
+}
+
+function paintWaterBitmap(netObj, cvTarget, imgTarget) {
+  const gT = cvTarget.getContext('2d');
+  const d = imgTarget.data;
+  const Wg = cvTarget.width, Hg = cvTarget.height;
+  const ns = netObj.nodes, K = ns.length, b0 = netObj.b0;
+  let ptr = 0;
+  for (let iy = 0; iy < Hg; iy++) {
+    const y = -1 + 2 * (iy + 0.5) / Hg, y2 = y * y;
+    for (let ix = 0; ix < Wg; ix++) {
+      const x = -1 + 2 * (ix + 0.5) / Wg;
+      let out = b0;
+      for (let k = 0; k < K; k++) {
+        const n = ns[k], z = n.wx * x + n.wy * y + n.b;
+        if (z > 0) out += n.v * z;
+      }
+      const t = 0.5 + 0.5 * Math.tanh(out * 3.8);
+      const mag = Math.min(1, Math.abs(out) * 0.55);
+      const vig = 1 - 0.24 * Math.min(1, (x * x + y2) * 0.52);
+      let tex = 0;
+      if (t > 0.55) tex = Math.sin(iy * 0.52 + ix * 0.08) * 3.8 * (t - 0.5) * 2;
+      else if (t < 0.45) {
+        const st = ((ix & 3) === 0 && (iy & 3) === 0) ? 7.5 : (((ix + 2) & 3) === 0 && ((iy + 2) & 3) === 0 ? 4.5 : 0);
+        tex = st * (0.5 - t) * 2;
+      }
+      const aR = 11 + mag * 15, aG = 68 + mag * 60, aB = 84 + mag * 58;
+      const bR = 88 + mag * 76, bG = 54 + mag * 46, bB = 18 + mag * 14;
+      const rim = Math.exp(-out * out * 24) * 22;
+      d[ptr++] = clamp((bR + (aR - bR) * t) * vig + tex + rim, 0, 255);
+      d[ptr++] = clamp((bG + (aG - bG) * t) * vig + tex + rim * 1.1, 0, 255);
+      d[ptr++] = clamp((bB + (aB - bB) * t) * vig + tex + rim * 1.05, 0, 255);
+      d[ptr++] = 255;
+    }
+  }
+  gT.putImageData(imgTarget, 0, 0);
+}
+
+function rebuildField() {
+  const cur = activeNet();
+  paintWaterBitmap(cur, waterCv, waterImg);
+  contourSegs = computeContour(cur);
+  const ov = overlayNet();
+  overlaySegs = ov ? computeContour(ov) : [];
+  fieldDirty = false;
+}
+
+// ===== Coordinate Helpers & Glow Sprites =====
+const toPX = x => (x + 1) * 0.5 * PW;
+const toPY = y => (y + 1) * 0.5 * PH;
+const fromPX = px => (px / PW) * 2 - 1;
+const fromPY = py => (py / PH) * 2 - 1;
+
+const sprites = {};
+function drawGlow(ctx, x, y, r, col, a = 1) {
+  let s = sprites[col];
+  if (!s) {
+    s = sprites[col] = document.createElement('canvas');
+    s.width = s.height = 64;
+    const k = s.getContext('2d'), G = k.createRadialGradient(32, 32, 0, 32, 32, 32);
+    G.addColorStop(0, col + 'cc'); G.addColorStop(0.36, col + '4c'); G.addColorStop(1, col + '00');
+    k.fillStyle = G; k.fillRect(0, 0, 64, 64);
+  }
+  ctx.save();
+  ctx.globalAlpha *= a;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(s, x - r, y - r, 2 * r, 2 * r);
+  ctx.restore();
+}
+
+// ===== Fish Drawing (Top-Down Pond View, Highlighted Lost New Fish at End) =====
+function drawFish(ctx, x, y, ang, species, sorted, isNew, scale, wiggle, opts = {}) {
+  const dim = opts.dim || 1;
+  const lostByTwist = !!opts.lostByTwist;
+  const pulse = opts.pulse || 0;
+
+  // Missed new fish spotlight backdrop (makes lost new fish unmistakably stand out!)
+  if (isNew && !sorted) {
+    ctx.save();
+    drawGlow(ctx, x, y, (26 + pulse * 5) * scale, ROSE, lostByTwist ? 0.85 : 0.62);
+    ctx.beginPath();
+    ctx.arc(x, y, 14.5 * scale, 0, TAU);
+    ctx.fillStyle = '#2d081688';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.globalAlpha *= dim;
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.scale(scale, scale);
+
+  if (species === 1) {
+    if (sorted) drawGlow(ctx, 0, 0, 21, AQUA, isNew ? 0.56 : 0.40);
+    const tail = wiggle * 3.2;
+    ctx.fillStyle = sorted ? '#5bf4dcbb' : '#58909c99';
+    ctx.beginPath();
+    ctx.moveTo(3, -3); ctx.quadraticCurveTo(-2, -10.5, -5.5, -7.5); ctx.lineTo(-2, -3);
+    ctx.moveTo(3, 3); ctx.quadraticCurveTo(-2, 10.5, -5.5, 7.5); ctx.lineTo(-2, 3);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-7.5, 0);
+    ctx.quadraticCurveTo(-12.5, -6.5 + tail * 0.6, -15.5, -5.5 + tail);
+    ctx.quadraticCurveTo(-11.5, tail * 0.5, -15.5, 5.5 + tail);
+    ctx.quadraticCurveTo(-12.5, 6.5 + tail * 0.6, -7.5, 0);
+    ctx.fillStyle = sorted ? '#7efce8' : (isNew ? '#70d8cf' : '#4fb9bd');
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(12.5, 0);
+    ctx.bezierCurveTo(8, -4.6, -2, -4.8, -8.5, 0);
+    ctx.bezierCurveTo(-2, 4.8, 8, 4.6, 12.5, 0);
+    ctx.fillStyle = sorted ? '#6ffae4' : (isNew ? '#54d0c4' : '#1f7f8b');
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = sorted ? '#eafffa' : (isNew ? '#ffffffdd' : '#9ff3ea');
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(7.5, 0); ctx.lineTo(-4.5, 0);
+    ctx.strokeStyle = sorted ? '#ffffffcc' : '#b4f0f588';
+    ctx.lineWidth = 1.3; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.fillStyle = '#031d29';
+    ctx.beginPath(); ctx.arc(8.2, -1.7, 1.0, 0, TAU); ctx.arc(8.2, 1.7, 1.0, 0, TAU); ctx.fill();
+  } else {
+    if (sorted) drawGlow(ctx, 0, 0, 21, GOLD, isNew ? 0.56 : 0.40);
+    const tail = wiggle * 2.6;
+    ctx.fillStyle = sorted ? '#ffcf70bb' : '#9c7c5499';
+    ctx.beginPath();
+    ctx.ellipse(0.5, -7.2, 3.8, 2.2, -0.45, 0, TAU);
+    ctx.ellipse(0.5, 7.2, 3.8, 2.2, 0.45, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-7.2, 0);
+    ctx.quadraticCurveTo(-13.5, -5.8 + tail, -13.8, tail);
+    ctx.quadraticCurveTo(-13.5, 5.8 + tail, -7.2, 0);
+    ctx.fillStyle = sorted ? '#ffd989' : (isNew ? '#f2bd6b' : '#c08f45');
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(10.2, 0);
+    ctx.bezierCurveTo(7.5, -7.8, -3.5, -7.8, -8.2, 0);
+    ctx.bezierCurveTo(-3.5, 7.8, 7.5, 7.8, 10.2, 0);
+    ctx.fillStyle = sorted ? '#ffcb66' : (isNew ? '#e6ac52' : '#94692a');
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = sorted ? '#fff5dc' : (isNew ? '#ffffffdd' : '#ffdf9c');
+    ctx.stroke();
+    ctx.strokeStyle = sorted ? '#fff4d4cc' : '#e0c49a88';
+    ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(2.2, -3.2); ctx.lineTo(2.2, 3.2); ctx.moveTo(-2.2, -2.5); ctx.lineTo(-2.2, 2.5); ctx.stroke();
+    ctx.fillStyle = '#291704';
+    ctx.beginPath(); ctx.arc(6.6, -2.4, 1.05, 0, TAU); ctx.arc(6.6, 2.4, 1.05, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+
+  // Ring markers
+  if (isNew && !sorted) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, 14.5 * scale, 0, TAU);
+    ctx.lineWidth = 3.8;
+    ctx.strokeStyle = '#041222cc';
+    ctx.stroke();
+    ctx.lineWidth = 2.3;
+    ctx.strokeStyle = ROSE;
+    ctx.stroke();
+    if (lostByTwist) {
+      ctx.beginPath();
+      ctx.arc(x, y, (18.5 + pulse * 2.2) * scale, 0, TAU);
+      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = '#ff9db0aa';
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (isNew && sorted) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, 12.2 * scale, 0, TAU);
+    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = '#ffffff66';
+    ctx.stroke();
+    ctx.restore();
+  } else if (!sorted) {
+    ctx.save();
+    ctx.globalAlpha *= dim;
+    ctx.beginPath();
+    ctx.arc(x, y, 12.2 * scale, 0, TAU);
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = '#ffb3c2cc';
+    ctx.setLineDash([2.5, 3.5]);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ===== Draw a Contour Polyline Helper =====
+function strokeContour(ctx, segs, xMap, yMap, mainCol, mainW, haloCol, haloW, dash = null) {
+  if (!segs.length) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < segs.length; i += 4) {
+    ctx.moveTo(xMap(segs[i]), yMap(segs[i + 1]));
+    ctx.lineTo(xMap(segs[i + 2]), yMap(segs[i + 3]));
+  }
+  if (haloCol) {
+    ctx.strokeStyle = haloCol;
+    ctx.lineWidth = haloW;
+    ctx.stroke();
+  }
+  if (dash) ctx.setLineDash(dash);
+  ctx.strokeStyle = mainCol;
+  ctx.lineWidth = mainW;
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ===== Pond Handle Drawing (Reusable in Main Game & Help Slides) =====
+function drawHandleOn(ctx, cx, cy, qx, qy, hr, num, col, isActive, showLabels = false) {
+  ctx.save();
+  const a = Math.atan2(qy - cy, qx - cx);
+
+  // Subtle curved turn arc behind the arrow knob when active/hovered
+  if (isActive) {
+    const rArc = Math.hypot(qx - cx, qy - cy);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, rArc, a - 0.42, a + 0.42);
+    ctx.strokeStyle = col + '66';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 4]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Stem connecting slide pearl to turn knob
+  ctx.strokeStyle = isActive ? '#ffffffdd' : col + 'cc';
+  ctx.lineWidth = isActive ? 2.6 : 2.1;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(qx, qy); ctx.stroke();
+
+  // Turn knob (arrow pearl)
+  const qR = hr * (isActive ? 0.66 : 0.58);
+  if (isActive) drawGlow(ctx, qx, qy, qR * 3.0, col, 0.7);
+  ctx.beginPath(); ctx.arc(qx, qy, qR, 0, TAU);
+  ctx.fillStyle = col; ctx.fill();
+  ctx.lineWidth = 1.7; ctx.strokeStyle = '#ffffffdd'; ctx.stroke();
+  ctx.save(); ctx.translate(qx, qy); ctx.rotate(a);
+  ctx.beginPath(); ctx.moveTo(3.6, 0); ctx.lineTo(-2.5, -3.0); ctx.lineTo(-2.5, 3.0); ctx.closePath();
+  ctx.fillStyle = col === AQUA ? '#03202a' : '#301a03'; ctx.fill();
+  ctx.restore();
+
+  // Slide pearl (numbered puck with subtle 4-way grip ticks)
+  if (isActive) drawGlow(ctx, cx, cy, hr * 2.5, col, 0.55);
+  ctx.beginPath(); ctx.arc(cx, cy, hr, 0, TAU);
+  ctx.fillStyle = '#052034ee'; ctx.fill();
+  ctx.lineWidth = isActive ? 2.6 : 2.0;
+  ctx.strokeStyle = isActive ? '#ffffff' : col;
+  ctx.stroke();
+
+  // Tiny 4-point move ticks on the rim
+  ctx.strokeStyle = isActive ? '#ffffffbb' : col + '88';
+  ctx.lineWidth = 1.3;
+  for (let d = 0; d < 4; d++) {
+    const u = d * Math.PI * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(u) * (hr + 2), cy + Math.sin(u) * (hr + 2));
+    ctx.lineTo(cx + Math.cos(u) * (hr + 5.2), cy + Math.sin(u) * (hr + 5.2));
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#f5fbff';
+  ctx.font = `700 ${Math.round(hr * 0.92)}px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(num), cx, cy + 0.5);
+
+  // Subtle first-visit affordance tags on Pond 1 before first drag
+  if (showLabels) {
+    const putTag = (txt, tx, ty) => {
+      ctx.font = `600 11.5px ${FONT}`;
+      const w = ctx.measureText(txt).width + 12;
+      ctx.fillStyle = '#04192ce0';
+      ctx.strokeStyle = '#a3d5e066';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(tx - w / 2, ty - 10, w, 20, 99); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8f7ff';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, tx, ty + 0.5);
+    };
+    const ux = Math.cos(a), uy = Math.sin(a);
+    putTag('Slide', cx - ux * (hr + 24), cy - uy * (hr + 24));
+    putTag('Turn', qx + ux * (qR + 24), qy + uy * (qR + 24));
+  }
+  ctx.restore();
+}
+
+// ===== Pond Rendering =====
+function renderPond(now) {
+  // New bend short entrance motion showing it can be dragged
+  if (bendIntro && phase === 'play' && !pondDrag) {
+    const u = (now - bendIntro.t0) / 760;
+    if (u >= 1 || calm) {
+      if (net.nodes[bendIntro.k]) {
+        setNodePos(net, net.nodes[bendIntro.k], bendIntro.bx, bendIntro.by);
+        fieldDirty = true;
+      }
+      bendIntro = null;
+    } else {
+      const nd = net.nodes[bendIntro.k];
+      if (nd) {
+        const amp = Math.sin(u * Math.PI * 2) * (1 - u) * 0.085;
+        setNodePos(net, nd, bendIntro.bx + bendIntro.nx * amp, bendIntro.by + bendIntro.ny * amp);
+        fieldDirty = true;
+      }
+    }
+  }
+
+  if (fieldDirty) rebuildField();
+  const cur = activeNet();
+  pg.setTransform(Ppx, 0, 0, Ppx, 0, 0);
+  pg.clearRect(0, 0, PW, PH);
+
+  // 1) Water bitmap
+  pg.imageSmoothingEnabled = true;
+  pg.drawImage(waterCv, 0, 0, PW, PH);
+
+  // 2) Active f(x,y)=0 edge
+  if (phase === 'done') {
+    const mainCol = viewMode === 'best' ? GOLD : viewMode === 'gd' ? ROSE : '#f2fffde8';
+    strokeContour(pg, contourSegs, toPX, toPY, mainCol, 2.4, '#03122288', 6.5);
+    // Overlaid comparison edge right on top so the difference is immediately visible!
+    if (overlaySegs.length) {
+      const ovCol = viewMode === 'best' ? '#f2fffddd' : GOLD;
+      strokeContour(pg, overlaySegs, toPX, toPY, ovCol, 2.3, '#031222aa', 5.2, [7, 6]);
+    }
+  } else {
+    strokeContour(pg, contourSegs, toPX, toPY, '#f2fffdcc', 2.1, '#d9fff82e', 7.5);
+  }
+
+  // 3) Subtle ReLU crease line for hovered/dragged/selected node during play
+  const showCreaseIdx = phase === 'play' ? (pondDrag ? pondDrag.k : (hoverPond ? hoverPond.k : (typeof sel === 'number' ? sel : -1))) : -1;
+  if (showCreaseIdx >= 0 && showCreaseIdx < cur.nodes.length) {
+    const n = cur.nodes[showCreaseIdx];
+    const g = nodeGeom(cur, n);
+    pg.save();
+    pg.strokeStyle = n.v >= 0 ? '#5bf4dc48' : '#ffcf7048';
+    pg.lineWidth = 1.25;
+    pg.setLineDash([5, 6]);
+    pg.beginPath();
+    pg.moveTo(toPX(g.cx - g.tx * 2.5), toPY(g.cy - g.ty * 2.5));
+    pg.lineTo(toPX(g.cx + g.tx * 2.5), toPY(g.cy + g.ty * 2.5));
+    pg.stroke();
+    pg.restore();
+  }
+
+  // 4) Expanding water ripples
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const rp = ripples[i];
+    const age = (now - rp.t0) / rp.dur;
+    if (age < 0) continue;
+    if (age >= 1 || calm) { ripples.splice(i, 1); continue; }
+    const rad = Math.max(0.5, rp.r0 + (rp.r1 - rp.r0) * age);
+    pg.save();
+    pg.beginPath();
+    pg.arc(toPX(rp.x), toPY(rp.y), rad, 0, TAU);
+    pg.strokeStyle = rp.col;
+    pg.globalAlpha = (1 - age) * 0.7;
+    pg.lineWidth = 1.8 * (1 - age * 0.45);
+    pg.stroke();
+    pg.restore();
+  }
+
+  // 5) Draw fish (first fish dimmed slightly at end so new & lost fish stand out!)
+  const fScale = clamp(PW / 495, 0.74, 1.12);
+  const tSec = now * 0.001;
+  const pulse = calm ? 0.5 : 0.5 + 0.5 * Math.sin(tSec * 4.2);
+
+  for (let i = 0; i < pond.train.length; i++) {
+    const f = pond.train[i];
+    const ok = (forward(cur, f.x, f.y) >= 0 ? 1 : 0) === f.c;
+    if (phase === 'play' && f.prevOk !== null && f.prevOk !== ok && ok && !calm) {
+      ripples.push({ x: f.x, y: f.y, t0: now, dur: 520, r0: 8, r1: 30, col: f.c ? AQUA : GOLD });
+    }
+    if (phase === 'play' && ok && f.prevOk === false && pondDrag) sound('pond_sorted');
+    f.prevOk = ok;
+    const driftX = calm ? 0 : Math.cos(tSec * 0.9 + f.phase) * 2.1;
+    const driftY = calm ? 0 : Math.sin(tSec * 1.15 + f.phase * 1.3) * 2.1;
+    const wig = calm ? 0 : Math.sin(tSec * (ok ? f.spd : f.spd * 1.6) + f.phase);
+    const swimAng = f.ang + (calm ? 0 : Math.sin(tSec * 0.7 + f.phase) * 0.13);
+    const dim = phase === 'done' ? (ok ? 0.44 : 0.4) : 1;
+    drawFish(pg, toPX(f.x) + driftX, toPY(f.y) + driftY, swimAng, f.c, ok, false, fScale * f.sz, wig, { dim });
+  }
+
+  if (phase === 'arriving' || phase === 'done') {
+    const el = (phase === 'done' || calm) ? 10 : (freezeEl !== null ? freezeEl : (now - arriveT) / 950);
+    // Draw sorted new fish first, then missed new fish on top so missed fish never get occluded
+    const missedNew = [];
+    for (let i = 0; i < pond.test.length; i++) {
+      const f = pond.test[i];
+      const u = phase === 'done' ? 1 : clamp((el - f.delay) / 0.62, 0, 1);
+      if (u <= 0) continue;
+      const e = 1 - Math.pow(1 - u, 3);
+      const fx = f.sx + (f.x - f.sx) * e, fy = f.sy + (f.y - f.sy) * e;
+      const ok = (forward(cur, f.x, f.y) >= 0 ? 1 : 0) === f.c;
+      const moveAng = u < 0.96 ? Math.atan2(f.y - f.sy, f.x - f.sx) : f.ang + (calm ? 0 : Math.sin(tSec * 0.8 + f.phase) * 0.11);
+      const driftX = u < 1 || calm ? 0 : Math.cos(tSec * 0.95 + f.phase) * 1.8;
+      const driftY = u < 1 || calm ? 0 : Math.sin(tSec * 1.1 + f.phase * 1.2) * 1.8;
+      const wig = calm ? 0 : Math.sin(tSec * (u < 1 ? 11 : f.spd) + f.phase);
+      if (u < 0.95 && !calm) {
+        const prevE = 1 - Math.pow(1 - Math.max(0, u - 0.16), 3);
+        const tx0 = toPX(f.sx + (f.x - f.sx) * prevE), ty0 = toPY(f.sy + (f.y - f.sy) * prevE);
+        const tx1 = toPX(fx), ty1 = toPY(fy);
+        pg.save();
+        const wg2 = pg.createLinearGradient(tx0, ty0, tx1, ty1);
+        wg2.addColorStop(0, '#ffffff00');
+        wg2.addColorStop(1, (f.c ? AQUA : GOLD) + '66');
+        pg.strokeStyle = wg2; pg.lineWidth = 2.2 * fScale; pg.lineCap = 'round';
+        pg.beginPath(); pg.moveTo(tx0, ty0); pg.lineTo(tx1, ty1); pg.stroke();
+        pg.restore();
+      }
+      if (u >= 1 && f.prevOk === null && !calm) {
+        f.prevOk = ok;
+        ripples.push({ x: f.x, y: f.y, t0: now, dur: 650, r0: 6, r1: 30, col: ok ? (f.c ? AQUA : GOLD) : ROSE });
+      }
+      const bestOk = bench ? ((forward(bench.best, f.x, f.y) >= 0 ? 1 : 0) === f.c) : false;
+      const lostByTwist = phase === 'done' && !ok && bestOk;
+      const item = { x: toPX(fx) + driftX, y: toPY(fy) + driftY, ang: moveAng, c: f.c, ok, sz: f.sz, wig, lostByTwist };
+      if (!ok) missedNew.push(item);
+      else drawFish(pg, item.x, item.y, item.ang, item.c, true, true, fScale * item.sz, item.wig, { dim: phase === 'done' ? 0.85 : 1 });
+    }
+    for (const item of missedNew) {
+      drawFish(pg, item.x, item.y, item.ang, item.c, false, true, fScale * item.sz * 1.08, item.wig, { dim: 1, lostByTwist: item.lostByTwist, pulse });
+    }
+    if (phase === 'arriving' && freezeEl === null && el >= 1.12) finishArrival();
+  }
+
+  // 6) Direct Tactile Node Handles (visible during play)
+  if (phase === 'play') {
+    const hr = clamp(PW * 0.032, 13, 17);
+    const showHintTags = pond.mode === 'first' && pond.level === 0 && !hasDraggedEver && !helpDlg.open;
+    for (let k = 0; k < cur.nodes.length; k++) {
+      const n = cur.nodes[k];
+      const g = nodeGeom(cur, n);
+      const col = n.v >= 0 ? AQUA : GOLD;
+      const isActive = sel === k || (pondDrag && pondDrag.k === k) || (hoverPond && hoverPond.k === k) || (bendIntro && bendIntro.k === k);
+      drawHandleOn(pg, toPX(g.cx), toPY(g.cy), toPX(g.qx), toPY(g.qy), hr, k + 1, col, isActive, showHintTags && k === 0);
+    }
+  }
+}
+
+// ===== Calm Neural Network Canvas =====
+function layoutNet() {
+  const cur = activeNet();
+  const K = cur.nodes.length;
+  const topPad = showWeights ? 22 : 4, botPad = showWeights ? 16 : 4;
+  const usableH = Math.max(46, NH - topPad - botPad);
+  const r = clamp(Math.min(NW * 0.034, usableH / (Math.max(K, 2) * 2.55)), 8, 12.5);
+  const xIn = NW * 0.11;
+  const xMid = showWeights ? NW * 0.48 : NW * 0.52;
+  const xOut = showWeights ? NW * 0.80 : NW * 0.89;
+  const inp = [
+    { x: xIn, y: topPad + usableH * 0.28, r, label: 'x' },
+    { x: xIn, y: topPad + usableH * 0.72, r, label: 'y' }
+  ];
+  const mid = [];
+  for (let k = 0; k < K; k++) {
+    const y = K === 1 ? topPad + usableH * 0.5 : topPad + r + 1 + (usableH - 2 * r - 2) * (k / (K - 1));
+    mid.push({ x: xMid, y, r: r * 1.02 });
+  }
+  const out = { x: xOut, y: topPad + usableH * 0.5, r: r * 1.1 };
+  const tide = showWeights ? { x: Math.min(NW - 16, xOut + r * 2.6), y0: topPad + 4, y1: NH - botPad - 4 } : null;
+  netGeo = { inp, mid, out, tide, r, K };
+}
+
+function beadOnWire(a, b, val, maxVal = 3.6) {
+  const u = 0.24 + 0.52 * (0.5 + 0.5 * clamp(val / maxVal, -1, 1));
+  return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, u };
+}
+
+function renderNet() {
+  if (!netGeo) layoutNet();
+  const cur = activeNet();
+  const { inp, mid, out, tide, r, K } = netGeo;
+  ng.setTransform(Npx, 0, 0, Npx, 0, 0);
+  ng.clearRect(0, 0, NW, NH);
+
+  // Quiet column headers
+  ng.fillStyle = '#8aa5bb88';
+  ng.font = `500 10.5px ${FONT}`;
+  ng.textAlign = 'center'; ng.textBaseline = 'top';
+  if (showWeights) {
+  ng.fillText('Position', inp[0].x, 2);
+  ng.fillText('Nodes', mid[0].x, 2);
+  ng.fillText('Water', out.x, 2);
+  }
+
+  // Active drag highlights the corresponding node strongly; idle stays calm
+  const draggingK = pondDrag ? pondDrag.k : (netDrag && typeof netDrag.k === 'number' ? netDrag.k : (bendIntro ? bendIntro.k : -1));
+
+  for (let k = 0; k < K; k++) {
+    const n = cur.nodes[k], m = mid[k];
+    const lit = draggingK === k;
+    const focused = lit || sel === k || (hoverPond && hoverPond.k === k);
+    const wires = [
+      { a: inp[0], b: m, w: n.wx, kind: 'wx' },
+      { a: inp[1], b: m, w: n.wy, kind: 'wy' },
+      { a: m, b: out, w: n.v, kind: 'v' }
+    ];
+    for (const wr of wires) {
+      const isOut = wr.kind === 'v';
+      const col = isOut ? (wr.w >= 0 ? AQUA : GOLD) : (wr.w >= 0 ? AQUA : VIOLET);
+      const mag = Math.min(1, Math.abs(wr.w) / 3.2);
+      ng.save();
+      ng.beginPath(); ng.moveTo(wr.a.x, wr.a.y); ng.lineTo(wr.b.x, wr.b.y);
+      ng.strokeStyle = col + (lit ? 'ee' : focused ? '88' : '3d');
+      ng.lineWidth = (lit ? 2.1 : focused ? 1.3 : 0.9) + mag * (lit ? 2.1 : 1.5);
+      ng.stroke();
+
+      const bp = beadOnWire(wr.a, wr.b, wr.w);
+      const isThis = (netDrag && netDrag.k === k && netDrag.kind === wr.kind) || (hoverNet && hoverNet.k === k && hoverNet.kind === wr.kind);
+      const br = clamp(r * (isThis ? 0.56 : lit ? 0.46 : 0.36), 4, 7.2);
+      if (isThis || lit) drawGlow(ng, bp.x, bp.y, br * 2.5, col, isThis ? 0.8 : 0.45);
+      ng.beginPath(); ng.arc(bp.x, bp.y, br, 0, TAU);
+      ng.fillStyle = col;
+      ng.globalAlpha = isThis || lit ? 1 : (focused ? 0.85 : 0.55);
+      ng.fill();
+      if (isThis || lit) { ng.lineWidth = 1.4; ng.strokeStyle = '#ffffffdd'; ng.stroke(); }
+
+      if (showWeights) {
+        ng.globalAlpha = 1;
+        const s = (wr.w >= 0 ? '' : '−') + Math.abs(wr.w).toFixed(1);
+        ng.font = `600 9.5px ${FONT}`;
+        const tw = ng.measureText(s).width + 6;
+        ng.fillStyle = '#04192ce8';
+        ng.beginPath(); ng.roundRect(bp.x - tw / 2, bp.y - br - 12.5, tw, 11.5, 5); ng.fill();
+        ng.fillStyle = col; ng.textAlign = 'center'; ng.textBaseline = 'middle';
+        ng.fillText(s, bp.x, bp.y - br - 6.5);
+      }
+      ng.restore();
+    }
+  }
+
+  // Input circles
+  for (const p of inp) {
+    ng.beginPath(); ng.arc(p.x, p.y, p.r, 0, TAU);
+    ng.fillStyle = '#062233'; ng.fill();
+    ng.lineWidth = 1.2; ng.strokeStyle = '#92d2cf66'; ng.stroke();
+    ng.fillStyle = '#d8edf5'; ng.font = `600 ${Math.round(p.r * 0.96)}px ${FONT}`;
+    ng.textAlign = 'center'; ng.textBaseline = 'middle';
+    ng.fillText(p.label, p.x, p.y + 0.5);
+  }
+
+  // Middle ReLU circles (light up when corresponding bend is dragged!)
+  for (let k = 0; k < K; k++) {
+    const p = mid[k], n = cur.nodes[k], col = n.v >= 0 ? AQUA : GOLD;
+    const lit = draggingK === k;
+    const focused = lit || sel === k || (hoverPond && hoverPond.k === k);
+    if (lit) drawGlow(ng, p.x, p.y, p.r * 2.8, col, 0.85);
+    else if (focused) drawGlow(ng, p.x, p.y, p.r * 1.9, col, 0.35);
+    ng.beginPath(); ng.arc(p.x, p.y, p.r, 0, TAU);
+    ng.fillStyle = lit ? (n.v >= 0 ? '#167582' : '#85581d') : (n.v >= 0 ? '#0b3c47' : '#4a3212');
+    ng.fill();
+    ng.lineWidth = lit ? 2.4 : focused ? 1.8 : 1.2;
+    ng.strokeStyle = lit ? '#ffffff' : focused ? col : col + '77';
+    ng.stroke();
+    ng.fillStyle = lit || focused ? '#f5fbff' : '#c2d8e6';
+    ng.font = `700 ${Math.round(p.r * 0.92)}px ${FONT}`;
+    ng.textAlign = 'center'; ng.textBaseline = 'middle';
+    ng.fillText(String(k + 1), p.x, p.y + 0.5);
+  }
+
+  // Output circle
+  const oCol = cur.b0 >= 0 ? AQUA : GOLD;
+  ng.beginPath(); ng.arc(out.x, out.y, out.r, 0, TAU);
+  ng.fillStyle = cur.b0 >= 0 ? '#0c4852' : '#573b14'; ng.fill();
+  ng.lineWidth = sel === 'b0' ? 2.2 : 1.4;
+  ng.strokeStyle = sel === 'b0' ? '#fff' : oCol + '99'; ng.stroke();
+  ng.fillStyle = '#e4f4fa'; ng.font = `600 ${Math.round(out.r * 0.72)}px ${FONT}`;
+  ng.textAlign = 'center'; ng.textBaseline = 'middle';
+  ng.fillText('out', out.x, out.y + 0.5);
+
+  // Tide bias (b0) track — hidden unless Weights switch is ON
+  if (showWeights && tide) {
+    ng.save();
+    const grd = ng.createLinearGradient(0, tide.y0, 0, tide.y1);
+    grd.addColorStop(0, AQUA); grd.addColorStop(0.5, '#a3d5e055'); grd.addColorStop(1, GOLD);
+    ng.beginPath(); ng.moveTo(tide.x, tide.y0); ng.lineTo(tide.x, tide.y1);
+    ng.strokeStyle = grd; ng.lineWidth = 3.2; ng.lineCap = 'round'; ng.stroke();
+    const ty = tide.y0 + (tide.y1 - tide.y0) * (0.5 - 0.5 * clamp(cur.b0 / 3.2, -1, 1));
+    const isTide = (netDrag && netDrag.kind === 'b0') || (hoverNet && hoverNet.kind === 'b0') || sel === 'b0';
+    if (isTide) drawGlow(ng, tide.x, ty, 14, oCol, 0.7);
+    ng.beginPath(); ng.arc(tide.x, ty, isTide ? 6.8 : 5.6, 0, TAU);
+    ng.fillStyle = oCol; ng.fill();
+    ng.lineWidth = 1.5; ng.strokeStyle = '#ffffffdd'; ng.stroke();
+    ng.fillStyle = '#9db7ca'; ng.font = `500 9.5px ${FONT}`;
+    ng.textAlign = 'center'; ng.textBaseline = 'top';
+    ng.fillText('tide ' + cur.b0.toFixed(1), tide.x - 4, tide.y1 + 4);
+    ng.restore();
+  }
+}
+
+// ===== Main Animation Loop =====
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (document.hidden || !pond) return;
+  renderPond(now);
+  renderNet();
+}
+
+// ===== UI & State Management =====
+function pushHist() {
+  hist.push(cloneNet(net));
+  if (hist.length > 80) hist.shift();
+}
+
+function saveToday() {
+  if (pond && pond.mode === 'today') {
+    mem.set(TODAY_KEY, { net, phase, userSnap, tries });
+  }
+}
+
+function updatePondControls() {
+  const K = net.nodes.length, left = pond.maxNodes - K;
+  const selIdx = typeof sel === 'number' && sel < K ? sel : 0;
+  const addBtn = $('add-bend'), nudgeEl = $('nudge-line');
+  addBtn.hidden = left <= 0;
+  addBtn.innerHTML = `Add a bend <small>${left} left</small>`;
+  const nudge = phase === 'play' && pond.mode === 'first' && pond.level === 1 && K < 2 && p2Nudged;
+  addBtn.classList.toggle('lit', nudge);
+  addBtn.classList.toggle('soft', phase === 'play' && !nudge && dailyNudgeActive && K === 1);
+  nudgeEl.textContent = nudge ? "A straight edge can't turn this corner. Add a bend." : '';
+  nudgeEl.classList.toggle('show', nudge);
+  $('one-bend').hidden = K <= 1;
+  $('one-name').textContent = `Bend ${selIdx + 1}`;
+  for (const id of ['add-bend', 'swap-all', 'flip-one', 'rm-bend']) $(id).disabled = phase !== 'play';
+}
+
+function updateEdgeLegend() {
+  const el = $('edge-legend');
+  if (phase !== 'done') { el.innerHTML = ''; return; }
+  if (viewMode === 'user') {
+    el.innerHTML = '<span class="ek"><i></i>Yours</span><span class="ek dash"><i></i>Best edge</span>';
+  } else if (viewMode === 'best') {
+    el.innerHTML = '<span class="ek best"><i></i>Best edge</span><span class="ek dash-w"><i></i>Yours</span>';
+  } else {
+    el.innerHTML = '<span class="ek gd"><i></i>Gradient descent</span><span class="ek dash"><i></i>Best edge</span>';
+  }
+}
+
+function updateUI() {
+  document.body.classList.toggle('done', phase === 'done');
+  const cur = activeNet();
+  const trSc = scoreFish(cur, pond.train), trN = pond.train.length, teN = pond.test.length;
+  $('segToday').setAttribute('aria-pressed', pond.mode === 'today');
+  $('segPrac').setAttribute('aria-pressed', pond.mode === 'practice');
+  $('sc-train').classList.toggle('perfect', phase !== 'done' && trSc === trN);
+  $('sc-train').innerHTML = phase === 'done' ? `${teN - scoreFish(cur, pond.test)} missed` : phase === 'arriving' ? 'New fish swimming in' : `<b>${trSc}</b> of ${trN} sorted`;
+  $('undo').hidden = !hist.length || phase !== 'play';
+  // Pond 2 goes on only once the player has added the bend
+  $('test-btn').disabled = phase !== 'play' || (pond.mode === 'first' && pond.level === 1 && net.nodes.length < 2);
+  $('goal').textContent = (pond.mode === 'first' ? `Learning pond ${pond.level + 1} of 2. ` : '') + pond.goal.replace('NEW', teN);
+
+  if (phase === 'done' && bench) {
+    const bends = n => `${n} ${n === 1 ? 'bend' : 'bends'}`;
+    const uTe = scoreFish(userSnap, pond.test);
+    $('rnew').textContent = uTe;
+    $('rsub').innerHTML = `of ${teN} new fish<br>${bends(userSnap.nodes.length)}${tries > 1 ? `, try ${tries}` : ''}`;
+    $('said').textContent = `${uTe} of ${teN} new fish landed in their own color. Best edge ${scoreFish(bench.best, pond.test)}, gradient descent ${scoreFish(bench.gd, pond.test)}.`;
+    for (const [id, o] of [['c-user', userSnap], ['c-best', bench.best], ['c-gd', bench.gd]]) {
+      $(`${id}-new`).textContent = scoreFish(o, pond.test);
+      $(`${id}-sub`).innerHTML = `${scoreFish(o, pond.train)}/${trN} first fish<br>${bends(o.nodes.length)}`;
+    }
+    $('compare').querySelectorAll('.cmp').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === viewMode));
+    $('next-btn').textContent = pond.mode === 'first' ? (pond.level === 0 ? 'Next pond' : "Today's pond") : pond.mode === 'today' ? 'Practice pond' : 'Another pond';
+    $('copy').hidden = pond.mode === 'first';
+  }
+
+  updatePondControls();
+  updateEdgeLegend();
+  layoutNet();
+  saveToday();
+}
+
+function markChanged() {
+  fieldDirty = true;
+  updateUI();
+}
+
+// Find a visible point directly on the current water edge (away from existing pearls) for a new bend
+function pickPointOnEdge() {
+  if (fieldDirty) rebuildField();
+  let bestPt = null, bestScore = -1e9;
+  const existing = net.nodes.map(n => nodeGeom(net, n));
+  for (let i = 0; i < contourSegs.length; i += 4) {
+    const mx = 0.5 * (contourSegs[i] + contourSegs[i + 2]);
+    const my = 0.5 * (contourSegs[i + 1] + contourSegs[i + 3]);
+    if (Math.abs(mx) > 0.72 || Math.abs(my) > 0.72) continue;
+    let minD = 9;
+    for (const g of existing) minD = Math.min(minD, Math.hypot(mx - g.cx, my - g.cy));
+    // Prefer near center of view, well separated from existing pearls
+    const sc = Math.min(minD, 0.55) * 2.2 - Math.hypot(mx, my) * 0.75;
+    if (sc > bestScore) { bestScore = sc; bestPt = { x: mx, y: my }; }
+  }
+  if (bestPt) return bestPt;
+  const g0 = existing[0] || { cx: 0, cy: 0, tx: 0, ty: 1 };
+  return { x: clamp(g0.cx + g0.tx * 0.25, -0.65, 0.65), y: clamp(g0.cy + g0.ty * 0.25, -0.65, 0.65) };
+}
+
+// Place a node's t parameter cleanly on its visible segment along the contour (used when loading trained/demo nets)
+function snapHandlesToContour(netObj) {
+  const segs = computeContour(netObj);
+  if (!segs.length) return;
+  for (let k = 0; k < netObj.nodes.length; k++) {
+    const n = netObj.nodes[k];
+    const g = nodeGeom(netObj, n);
+    let bestT = n.t || 0, bestScore = -1e9;
+    for (let i = 0; i < segs.length; i += 4) {
+      const mx = 0.5 * (segs[i] + segs[i + 2]), my = 0.5 * (segs[i + 1] + segs[i + 3]);
+      if (Math.abs(mx) > 0.88 || Math.abs(my) > 0.88) continue;
+      // Distance from this contour point to node k's own effective line
+      const distLine = Math.abs((mx - g.d * g.nx) * g.nx + (my - g.d * g.ny) * g.ny);
+      if (distLine > 0.10) continue;
+      const tCand = mx * g.tx + my * g.ty;
+      let minOther = 1.0;
+      for (let j = 0; j < k; j++) {
+        const gj = nodeGeom(netObj, netObj.nodes[j]);
+        minOther = Math.min(minOther, Math.hypot(mx - gj.cx, my - gj.cy));
+      }
+      const sc = Math.min(minOther, 0.55) * 2.0 - distLine * 10 - Math.hypot(mx, my) * 0.25;
+      if (sc > bestScore) { bestScore = sc; bestT = clamp(tCand, -0.78, 0.78); }
+    }
+    n.t = bestT;
+  }
+}
+
+function addNode() {
+  if (phase !== 'play' || net.nodes.length >= pond.maxNodes) return;
+  pushHist();
+  const k = net.nodes.length;
+  const pt = pickPointOnEdge();
+  const baseAng = net.nodes.length ? Math.atan2(net.nodes[0].wy, net.nodes[0].wx) : 0;
+  const m = 1.95;
+  const vSign = net.b0 <= 0 ? 1 : -1;
+  let nd = null, kept = -99;
+  for (const turn of [0.34, -0.34, 0.52, -0.52, 0.75, -0.75, 1]) {
+    const ang = baseAng + turn * Math.PI;
+    const c = { wx: Math.cos(ang)*m, wy: Math.sin(ang)*m, b: 0.2, v: vSign * 1.45, t: 0 };
+    setNodePos(net, c, pt.x, pt.y);
+    const next = { b0: net.b0, nodes: [...net.nodes, c] };
+    // Fish still in place, minus a lot for each older bead that would no longer sit on the edge
+    const off = net.nodes.filter(o => { const g = nodeGeom(net, o); return Math.abs(forward(next, g.cx, g.cy) - forward(net, g.cx, g.cy)) > 0.15; }).length;
+    const n = scoreFish(next, pond.train) - 6 * off;
+    if (n > kept) { kept = n; nd = c; }
+  }
+  net.nodes.push(nd);
+  sel = net.nodes.length - 1;
+  dailyNudgeActive = false;
+
+  const g = nodeGeom(net, nd);
+  if (!calm) {
+    bendIntro = { k: sel, t0: performance.now(), bx: g.cx, by: g.cy, nx: g.nx, ny: g.ny, tx: g.tx, ty: g.ty };
+    ripples.push({ x: g.cx, y: g.cy, t0: performance.now(), dur: 650, r0: 10, r1: 52, col: AQUA });
+    ripples.push({ x: g.cx, y: g.cy, t0: performance.now() + 140, dur: 650, r0: 10, r1: 44, col: '#ffffff' });
+  }
+  sound('pond_bend'); markChanged();
+  $('said').textContent = `Added bend ${sel + 1}. Drag bead ${sel + 1} to slide it, or its arrow to turn it.`;
+}
+
+function removeNode(k) {
+  if (phase !== 'play' || net.nodes.length <= 1) return;
+  bendIntro = null;
+  pushHist();
+  net.nodes.splice(k, 1);
+  if (typeof sel === 'number') sel = Math.min(sel, net.nodes.length - 1);
+  markChanged();
+}
+
+function flipNode(k) {
+  if (phase !== 'play' || k < 0 || k >= net.nodes.length) return;
+  bendIntro = null;
+  pushHist();
+  const n = net.nodes[k];
+  const g = nodeGeom(net, n);
+  n.v = -n.v;
+  setNodePos(net, n, g.cx, g.cy);
+  markChanged();
+}
+
+function flipAll() {
+  if (phase !== 'play') return;
+  bendIntro = null;
+  pushHist();
+  net.b0 = -net.b0;
+  for (const n of net.nodes) n.v = -n.v;
+  markChanged();
+}
+
+function startTest() {
+  if (phase !== 'play') return;
+  if (pond.mode === 'first' && pond.level === 1 && net.nodes.length < 2) {
+    p2Nudged = true;
+    updateUI();
+    return;
+  }
+  bendIntro = null;
+  userSnap = cloneNet(net);
+  bench = solveBenchmarks(pond);
+  pond.test.forEach(f => { f.prevOk = null; });
+  phase = 'arriving'; sound('pond_swim');
+  arriveT = performance.now();
+  viewMode = 'user';
+  fieldDirty = true;
+  updateUI();
+  if (calm) finishArrival();
+}
+
+function finishArrival() {
+  if (phase === 'done') return;
+  phase = 'done';
+  if (pond.mode === 'today') GameFrame.today('pond', `${scoreFish(userSnap, pond.test)} of ${pond.test.length} fish`);
+  if (pond.test.length - scoreFish(userSnap, pond.test) >= 3) sound('pond_lost');
+  if (pond.mode === 'first') {
+    mem.set(FIRST_KEY, Math.max(pond.level + 1, mem.get(FIRST_KEY) || 0));
+  }
+  fieldDirty = true;
+  updateUI();
+  size();
+}
+
+function loadPond(mode, param) {
+  phase = 'play'; viewMode = 'user'; bench = null; userSnap = null;
+  hist = []; ripples = []; sel = 0; tries = 1; pondDrag = netDrag = hoverPond = hoverNet = null;
+  bendIntro = null; p2Moved = 0; p2Nudged = false; dailyDrags = 0; dailyNudgeActive = false;
+
+  if (mode === 'first') {
+    pond = makeTutorialPond(param || 0);
+  } else if (mode === 'today') {
+    pond = makeDailyPond(dayNum, 'today');
+  } else {
+    const seed = param || 1000 + Math.floor(Math.random() * 900000);
+    pond = makeDailyPond(seed, 'practice');
+  }
+
+  net = cloneNet(pond.startNet);
+  if (mode === 'today' && !Q.has('fresh')) {
+    const old = mem.get(TODAY_KEY);
+    if (old && old.net && old.net.nodes && old.net.nodes.length) {
+      net = cloneNet(old.net); tries = old.tries || 1;
+      if (old.phase === 'done' && old.userSnap) {
+        userSnap = cloneNet(old.userSnap);
+        bench = solveBenchmarks(pond);
+        phase = 'done';
+        pond.test.forEach(f => { f.prevOk = true; });
+      }
+    }
+  }
+  pond.train.forEach(f => { f.prevOk = (forward(net, f.x, f.y) >= 0 ? 1 : 0) === f.c; });
+  fieldDirty = true;
+  updateUI();
+  size(true);
+}
+
+// ===== Responsive Sizing =====
+function size(force) {
+  const vw = Math.min(innerWidth, document.documentElement.clientWidth || innerWidth);
+  const vh = innerHeight;
+  const wide = vw >= 900;
+  let pw, nw, nh;
+  if (wide) {
+    const availW = vw - 386 - clamp(vw * 0.045, 28, 72) - 64;
+    const availH = vh - 176;
+    pw = Math.round(clamp(Math.min(availW, availH), 340, 580));
+    nw = 350;
+    nh = showWeights ? 132 : 92;
+  } else {
+    const maxW = Math.min(vw - 20, 460);
+    const availH = vh - (phase === 'done' ? (vh <= 690 ? 376 : 392) : vh <= 690 ? 278 : 318);
+    pw = Math.round(clamp(Math.min(maxW, availH), 230, 420));
+    nw = Math.round(maxW - 22);
+    nh = showWeights ? 104 : 72;
+  }
+  if (!force && pw === PW && nw === NW && nh === NH) return;
+  PW = PH = pw;
+  NW = nw; NH = nh;
+  Ppx = Npx = Math.min(devicePixelRatio || 1, 3);
+
+  const pb = $('pond-box');
+  pb.style.width = PW + 'px'; pb.style.height = PH + 'px';
+  pondCv.width = Math.round(PW * Ppx); pondCv.height = Math.round(PH * Ppx);
+
+  const nb = $('net-box');
+  nb.style.width = NW + 'px'; nb.style.height = NH + 'px';
+  netCv.width = Math.round(NW * Npx); netCv.height = Math.round(NH * Npx);
+
+  layoutNet();
+}
+
+// ===== Pond Pointer Interaction =====
+function pondAt(e) {
+  const r = pondCv.getBoundingClientRect();
+  return { px: e.clientX - r.left, py: e.clientY - r.top, x: fromPX(e.clientX - r.left), y: fromPY(e.clientY - r.top) };
+}
+
+function hitPond(pt) {
+  if (phase !== 'play') return null;
+  const hitR = clamp(PW * 0.072, 26, 38);
+  let best = null, bd = hitR;
+  for (let k = 0; k < net.nodes.length; k++) {
+    const g = nodeGeom(net, net.nodes[k]);
+    const dq = Math.hypot(toPX(g.qx) - pt.px, toPY(g.qy) - pt.py);
+    if (dq < bd) { bd = dq; best = { k, part: 'aim', g }; }
+  }
+  if (best) return best;
+  bd = hitR;
+  for (let k = 0; k < net.nodes.length; k++) {
+    const g = nodeGeom(net, net.nodes[k]);
+    const dc = Math.hypot(toPX(g.cx) - pt.px, toPY(g.cy) - pt.py);
+    if (dc < bd) { bd = dc; best = { k, part: 'center', g }; }
+  }
+  if (best) return best;
+  let lineBest = null, ld = 26;
+  for (let k = 0; k < net.nodes.length; k++) {
+    const g = nodeGeom(net, net.nodes[k]);
+    const distNorm = Math.abs((pt.x - g.cx) * g.nx + (pt.y - g.cy) * g.ny) * (PW * 0.5);
+    if (distNorm < ld) { ld = distNorm; lineBest = { k, part: 'line', g }; }
+  }
+  return lineBest;
+}
+
+pondCv.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || phase !== 'play') return;
+  const pt = pondAt(e);
+  const hit = hitPond(pt);
+  if (!hit) return;
+  e.preventDefault();
+  bendIntro = null;
+  try { pondCv.setPointerCapture(e.pointerId); } catch {}
+  sel = hit.k;
+  pondDrag = {
+    id: e.pointerId, k: hit.k, part: hit.part,
+    x0: pt.px, y0: pt.py, lastX: pt.x, lastY: pt.y, moved: false, pushed: false,
+    anchorCx: hit.g.cx, anchorCy: hit.g.cy,
+    offX: hit.part === 'center' ? hit.g.cx - pt.x : 0,
+    offY: hit.part === 'center' ? hit.g.cy - pt.y : 0
+  };
+  pondCv.style.cursor = 'grabbing';
+  updatePondControls();
+});
+
+pondCv.addEventListener('pointermove', e => {
+  const pt = pondAt(e);
+  if (!pondDrag) {
+    if (e.pointerType === 'mouse') {
+      const hit = hitPond(pt);
+      hoverPond = hit;
+      pondCv.style.cursor = hit ? 'grab' : 'default';
+    }
+    return;
+  }
+  if (e.pointerId !== pondDrag.id) return;
+  if (!pondDrag.moved && Math.hypot(pt.px - pondDrag.x0, pt.py - pondDrag.y0) > 3) {
+    pondDrag.moved = true;
+    hasDraggedEver = true;
+    if (!pondDrag.pushed) { pushHist(); pondDrag.pushed = true; }
+  }
+  if (!pondDrag.moved) return;
+
+  const stepDist = Math.hypot(pt.x - pondDrag.lastX, pt.y - pondDrag.lastY);
+  pondDrag.lastX = pt.x; pondDrag.lastY = pt.y;
+  if (stepDist > 0.012) sound('pond_drag', Math.min(1, stepDist * 6));
+  if (pond.mode === 'first' && pond.level === 1 && net.nodes.length === 1) {
+    p2Moved += stepDist;
+    if (p2Moved > 0.16 && !p2Nudged) p2Nudged = true;
+  }
+
+  const n = net.nodes[pondDrag.k];
+  if (pondDrag.part === 'aim') {
+    setNodeAim(net, n, pondDrag.anchorCx, pondDrag.anchorCy, pt.x, pt.y);
+  } else {
+    setNodePos(net, n, pt.x + pondDrag.offX, pt.y + pondDrag.offY);
+  }
+  markChanged();
+});
+
+function endPondDrag(e) {
+  if (!pondDrag || e.pointerId !== pondDrag.id) return;
+  const d = pondDrag; pondDrag = null;
+  pondCv.style.cursor = '';
+  if (d.moved) {
+    if (pond.mode === 'first' && pond.level === 1 && net.nodes.length === 1 && !p2Nudged) {
+      p2Nudged = true;
+      updateUI();
+    } else if (pond.mode === 'today' && net.nodes.length === 1 && !mem.get(SEEN_DAILY_NUDGE)) {
+      dailyDrags++;
+      if (dailyDrags >= 3) {
+        dailyNudgeActive = true;
+        mem.set(SEEN_DAILY_NUDGE, 1);
+        updateUI();
+      }
+    }
+  }
+}
+pondCv.addEventListener('pointerup', endPondDrag);
+pondCv.addEventListener('pointercancel', endPondDrag);
+pondCv.addEventListener('pointerleave', () => { if (!pondDrag) { hoverPond = null; pondCv.style.cursor = ''; } });
+
+// ===== Network Canvas Pointer Interaction (Quiet Optional Bead Dragging) =====
+function netAt(e) {
+  const r = netCv.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+function hitNet(pt) {
+  if (!netGeo || phase !== 'play') return null;
+  const { inp, mid, out, tide, K } = netGeo;
+  if (showWeights && tide && Math.abs(pt.x - tide.x) < 18 && pt.y >= tide.y0 - 12 && pt.y <= tide.y1 + 12) {
+    return { kind: 'b0' };
+  }
+  let best = null, bd = 16;
+  for (let k = 0; k < K; k++) {
+    const n = net.nodes[k], m = mid[k];
+    const items = [
+      { a: inp[0], b: m, w: n.wx, kind: 'wx' },
+      { a: inp[1], b: m, w: n.wy, kind: 'wy' },
+      { a: m, b: out, w: n.v, kind: 'v' }
+    ];
+    for (const it of items) {
+      const bp = beadOnWire(it.a, it.b, it.w);
+      const d = Math.hypot(bp.x - pt.x, bp.y - pt.y);
+      if (d < bd) { bd = d; best = { kind: it.kind, k, a: it.a, b: it.b }; }
+    }
+  }
+  if (best) return best;
+  for (let k = 0; k < mid.length; k++) {
+    if (Math.hypot(mid[k].x - pt.x, mid[k].y - pt.y) < mid[k].r + 7) return { kind: 'mid', k };
+  }
+  return null;
+}
+
+function applyNetBeadDrag(drag, pt) {
+  if (drag.kind === 'b0' && netGeo.tide) {
+    const { y0, y1 } = netGeo.tide;
+    const frac = clamp((pt.y - y0) / (y1 - y0), 0, 1);
+    net.b0 = clamp((0.5 - frac) * 2 * 3.2, -3.5, 3.5);
+  } else {
+    const dx = drag.b.x - drag.a.x, dy = drag.b.y - drag.a.y;
+    const len2 = dx * dx + dy * dy || 1;
+    const u = ((pt.x - drag.a.x) * dx + (pt.y - drag.a.y) * dy) / len2;
+    const norm = clamp((u - 0.24) / 0.52, 0, 1);
+    net.nodes[drag.k][drag.kind] = (norm * 2 - 1) * 3.6;
+  }
+  markChanged();
+}
+
+netCv.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || phase !== 'play') return;
+  const pt = netAt(e);
+  const hit = hitNet(pt);
+  if (!hit) return;
+  e.preventDefault();
+  bendIntro = null;
+  if (hit.kind === 'mid') {
+    sel = hit.k;
+    updatePondControls();
+    return;
+  }
+  try { netCv.setPointerCapture(e.pointerId); } catch {}
+  pushHist();
+  sel = hit.kind === 'b0' ? 'b0' : hit.k;
+  netDrag = { id: e.pointerId, ...hit };
+  netCv.style.cursor = 'grabbing';
+  applyNetBeadDrag(netDrag, pt);
+});
+
+netCv.addEventListener('pointermove', e => {
+  const pt = netAt(e);
+  if (!netDrag) {
+    if (e.pointerType === 'mouse') {
+      const hit = hitNet(pt);
+      hoverNet = hit;
+      netCv.style.cursor = hit ? (hit.kind === 'mid' ? 'pointer' : 'grab') : 'default';
+    }
+    return;
+  }
+  if (e.pointerId !== netDrag.id) return;
+  applyNetBeadDrag(netDrag, pt);
+});
+
+function endNetDrag(e) {
+  if (!netDrag || e.pointerId !== netDrag.id) return;
+  netDrag = null; netCv.style.cursor = '';
+}
+netCv.addEventListener('pointerup', endNetDrag);
+netCv.addEventListener('pointercancel', endNetDrag);
+netCv.addEventListener('pointerleave', () => { if (!netDrag) { hoverNet = null; netCv.style.cursor = ''; } });
+
+// ===== Buttons & Keyboard Controls =====
+$('add-bend').onclick = addNode;
+$('rm-bend').onclick = () => {
+  const k = typeof sel === 'number' && sel < net.nodes.length ? sel : net.nodes.length - 1;
+  removeNode(k);
+};
+$('swap-all').onclick = flipAll;
+$('flip-one').onclick = () => {
+  const k = typeof sel === 'number' && sel < net.nodes.length ? sel : 0;
+  flipNode(k);
+};
+$('weights-btn').onclick = () => {
+  showWeights = !showWeights;
+  $('weights-btn').classList.toggle('on', showWeights);
+  $('weights-btn').setAttribute('aria-pressed', showWeights);
+  size(true);
+};
+$('undo').onclick = () => {
+  if (!hist.length || phase !== 'play') return;
+  bendIntro = null;
+  net = hist.pop();
+  if (typeof sel === 'number') sel = Math.min(sel, net.nodes.length - 1);
+  markChanged();
+};
+$('test-btn').onclick = startTest;
+$('next-btn').onclick = () => {
+  if (pond.mode === 'first') pond.level === 0 ? loadPond('first', 1) : loadPond('today');
+  else loadPond('practice');
+};
+$('retry-btn').onclick = () => {
+  phase = 'play'; viewMode = 'user'; bench = null; userSnap = null; hist = [];
+  net = cloneNet(pond.startNet); sel = 0; fieldDirty = true;
+  tries++;
+  updateUI(); size();
+};
+$('segToday').onclick = () => { if (pond.mode !== 'today') { mem.set(FIRST_KEY, 2); loadPond('today'); } };
+$('segPrac').onclick = () => { if (pond.mode !== 'practice') { mem.set(FIRST_KEY, 2); loadPond('practice'); } };
+$('first-btn').onclick = () => { closeHelp(); loadPond('first', 0); };
+// The picture: one fish for every four sorted, a bone for the rest. It never shows the shape of the water.
+function resultText() {
+  const n = pond.test.length, row = o => { const s = scoreFish(o, pond.test), k = Math.floor(s / 4); return '🐟'.repeat(k) + '🦴'.repeat(Math.round(n / 4) - k) + ' ' + s; };
+  const me = scoreFish(userSnap, pond.test), b = userSnap.nodes.length;
+  return ['Pond, ' + (pond.mode === 'today' ? D.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'practice'),
+    row(userSnap) + ' me', row(bench.gd) + ' gradient descent',
+    `${me} of ${n} new fish, ${b} ${b === 1 ? 'bend' : 'bends'}${tries > 1 ? ', try ' + tries : ''}`,
+    GameFrame.site + 'pond.html' + (pond.mode === 'today' ? '' : '?practice=' + pond.seed)].join('\n');
+}
+$('copy').onclick = () => GameFrame.copy(resultText(), $('copy'));
+GameFrame.newDay(() => pond.mode === 'today' && phase !== 'arriving' && (phase === 'done' || !hist.length));
+$('compare').querySelectorAll('.cmp').forEach(b => {
+  b.onclick = () => {
+    if (phase !== 'done') return;
+    viewMode = b.dataset.view;
+    fieldDirty = true;
+    updateUI();
+  };
+});
+
+addEventListener('keydown', e => {
+  if (helpDlg.open) return;
+  if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('undo').click(); return; }
+  if (phase === 'done') {
+    if (e.key === '1') { viewMode = 'user'; fieldDirty = true; updateUI(); }
+    if (e.key === '2') { viewMode = 'best'; fieldDirty = true; updateUI(); }
+    if (e.key === '3') { viewMode = 'gd'; fieldDirty = true; updateUI(); }
+    return;
+  }
+  if (phase !== 'play') return;
+  const step = e.shiftKey ? 0.02 : 0.06;
+  if (/^[1-4]$/.test(e.key)) {
+    const k = +e.key - 1;
+    if (k < net.nodes.length) { sel = k; updatePondControls(); }
+    return;
+  }
+  if ((e.key === '0' || e.key === 't' || e.key === 'T') && showWeights) { sel = 'b0'; return; }
+  if (e.key === 'a' || e.key === 'A') { addNode(); return; }
+  if (e.key === 's' || e.key === 'S') {
+    if (e.target === document.body || e.target === pondCv) { flipAll(); return; }
+  }
+  if (e.key === 'Enter' && (document.activeElement === document.body || document.activeElement === pondCv)) { startTest(); return; }
+
+  if (sel === 'b0') {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); pushHist(); net.b0 = clamp(net.b0 + step * 2, -3.5, 3.5); markChanged(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); pushHist(); net.b0 = clamp(net.b0 - step * 2, -3.5, 3.5); markChanged(); }
+    return;
+  }
+  const n = net.nodes[sel];
+  if (!n) return;
+  const g = nodeGeom(net, n);
+  const bumpMove = () => {
+    hasDraggedEver = true;
+    if (pond.mode === 'first' && pond.level === 1 && net.nodes.length === 1) { p2Moved += step; if (p2Moved > 0.14) p2Nudged = true; }
+  };
+  if (e.key === 'ArrowLeft') { e.preventDefault(); pushHist(); setNodePos(net, n, g.cx - step, g.cy); bumpMove(); markChanged(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); pushHist(); setNodePos(net, n, g.cx + step, g.cy); bumpMove(); markChanged(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); pushHist(); setNodePos(net, n, g.cx, g.cy - step); bumpMove(); markChanged(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); pushHist(); setNodePos(net, n, g.cx, g.cy + step); bumpMove(); markChanged(); }
+  else if (e.key === 'q' || e.key === 'Q' || e.key === '[') {
+    e.preventDefault(); pushHist();
+    const a = Math.atan2(g.qy - g.cy, g.qx - g.cx) - (e.shiftKey ? 0.05 : 0.14);
+    setNodeAim(net, n, g.cx, g.cy, g.cx + Math.cos(a) * g.stem, g.cy + Math.sin(a) * g.stem);
+    bumpMove(); markChanged();
+  } else if (e.key === 'e' || e.key === 'E' || e.key === ']') {
+    e.preventDefault(); pushHist();
+    const a = Math.atan2(g.qy - g.cy, g.qx - g.cx) + (e.shiftKey ? 0.05 : 0.14);
+    setNodeAim(net, n, g.cx, g.cy, g.cx + Math.cos(a) * g.stem, g.cy + Math.sin(a) * g.stem);
+    bumpMove(); markChanged();
+  } else if (e.key === 'f' || e.key === 'F') {
+    e.preventDefault();
+    if (net.nodes.length > 1) flipNode(sel); else flipAll();
+  } else if (e.key === 'Backspace' || e.key === 'Delete') {
+    if (document.activeElement === document.body || document.activeElement === pondCv) { e.preventDefault(); removeNode(sel); }
+  }
+});
+
+// ===== HELP SLIDESHOW (4 slides with live real-engine pictures, matching a5-deepest-point.html) =====
+const helpDlg = $('helpDlg'), scv = $('slideCv'), sg = scv.getContext('2d');
+const SLIDES = [
+  { title: 'Sort the fish', text: 'Darts belong in blue water, Sunfish in amber. A fish lights up in its own color.' },
+  { title: 'Slide, turn, swap', text: 'Drag the numbered bead to slide the edge. Drag the arrow to turn it.' },
+  { title: 'Add a bend', text: 'One straight edge can’t turn a corner. Each bend is one more node in a small neural network.' },
+  { title: 'New fish are your score', text: 'They come from the same two groups. An edge that twists around one stray fish usually loses more new ones. That’s overfitting.' }
+];
+
+// Reusable mini offscreen water buffer for help slides
+const slideWater = document.createElement('canvas');
+slideWater.width = slideWater.height = 72;
+const slideWImg = slideWater.getContext('2d').createImageData(72, 72);
+
+// Fixed demo fish for slides (clean real coordinates)
+const S1_FISH = [
+  {x:-.62,y:-.45,c:0,a:.4},{x:-.55,y:.15,c:0,a:-.3},{x:-.28,y:-.58,c:0,a:.8},{x:-.34,y:.52,c:0,a:-.5},{x:-.68,y:.58,c:0,a:.2},
+  {x:.56,y:-.48,c:1,a:2.8},{x:.48,y:.22,c:1,a:-2.6},{x:.28,y:.56,c:1,a:2.4},{x:.66,y:.58,c:1,a:-2.9},{x:.24,y:-.18,c:1,a:2.7}
+];
+const S3_FISH = [
+  {x:-.56,y:-.52,c:0,a:.3},{x:-.12,y:-.56,c:0,a:.7},{x:-.58,y:-.06,c:0,a:-.4},{x:-.22,y:-.20,c:0,a:.1},
+  {x:.52,y:-.48,c:1,a:2.8},{x:.55,y:.10,c:1,a:-2.7},{x:.46,y:.56,c:1,a:2.5},{x:-.04,y:.48,c:1,a:-2.4},{x:-.52,y:.54,c:1,a:2.9}
+];
+const S4_FIRST = [
+  {x:-.64,y:-.48,c:0,a:.3},{x:-.52,y:.22,c:0,a:-.4},{x:-.34,y:-.58,c:0,a:.7},{x:-.40,y:.60,c:0,a:.1},{x:-.30,y:-.04,c:0,a:.2},
+  {x:.58,y:-.46,c:1,a:2.7},{x:.52,y:.26,c:1,a:-2.8},{x:.26,y:-.54,c:1,a:2.5},{x:.34,y:.56,c:1,a:-2.6},
+  {x:.26,y:.02,c:0,a:.2,odd:true} // deep stray amber fish inside aqua side
+];
+const S4_NEW = [
+  {x:-.66,y:-.08,c:0,a:.5},{x:-.26,y:.30,c:0,a:-.2},{x:-.22,y:-.34,c:0,a:.6},{x:-.56,y:.52,c:0,a:-.4},
+  {x:.20,y:-.26,c:1,a:2.9},{x:.20,y:.28,c:1,a:-2.5},{x:.46,y:-.18,c:1,a:2.6},{x:.44,y:.20,c:1,a:-2.7},
+  {x:.12,y:-.12,c:1,a:2.4},{x:.14,y:.14,c:1,a:-2.9},{x:.58,y:.02,c:1,a:2.8}
+];
+
+function drawMiniPond(netObj, ox, oy, sz, fishList, opts = {}) {
+  paintWaterBitmap(netObj, slideWater, slideWImg);
+  const segs = computeContour(netObj);
+  const mx = x => ox + (x + 1) * 0.5 * sz;
+  const my = y => oy + (y + 1) * 0.5 * sz;
+
+  sg.save();
+  sg.beginPath(); sg.roundRect(ox, oy, sz, sz, 14); sg.clip();
+  sg.imageSmoothingEnabled = true;
+  sg.drawImage(slideWater, ox, oy, sz, sz);
+  strokeContour(sg, segs, mx, my, opts.edgeCol || '#f2fffdcc', 2.0, '#03122277', 5.0);
+  if (opts.ovNet) {
+    const ov = computeContour(opts.ovNet);
+    strokeContour(sg, ov, mx, my, GOLD, 1.9, '#03122288', 4.2, [5, 4]);
+  }
+  const fSc = (sz / 460) * 1.45;
+  for (const f of fishList) {
+    const ok = (forward(netObj, f.x, f.y) >= 0 ? 1 : 0) === f.c;
+    drawFish(sg, mx(f.x), my(f.y), f.a, f.c, ok, !!f.isNew, fSc * (f.isNew ? 0.92 : 1), 0, {
+      dim: f.dim ?? 1, lostByTwist: !!(f.isNew && !ok && opts.markLost), pulse: 0.6
+    });
+  }
+  if (opts.handles) {
+    for (let k = 0; k < netObj.nodes.length; k++) {
+      const n = netObj.nodes[k], g = nodeGeom(netObj, n);
+      drawHandleOn(sg, mx(g.cx), my(g.cy), mx(g.qx), my(g.qy), 10.5, k + 1, n.v >= 0 ? AQUA : GOLD, k === (opts.activeK ?? -1));
+    }
+  }
+  sg.restore();
+  sg.beginPath(); sg.roundRect(ox + 0.5, oy + 0.5, sz - 1, sz - 1, 14);
+  sg.lineWidth = 1; sg.strokeStyle = '#a3d5e038'; sg.stroke();
+}
+
+function sText(s, x, y, c, z = 12, w = 600, al = 'center', stroke = true) {
+  sg.font = `${w} ${z}px ${FONT}`; sg.textAlign = al; sg.textBaseline = 'middle';
+  if (stroke) { sg.lineWidth = 3.2; sg.lineJoin = 'round'; sg.strokeStyle = '#04182bd8'; sg.strokeText(s, x, y); }
+  sg.fillStyle = c; sg.fillText(s, x, y);
+}
+
+let slideIdx = 0, slideRaf = 0, slideT0 = 0;
+function renderDots() {
+  $('dots').innerHTML = SLIDES.map((_, i) => `<button type="button" aria-label="Slide ${i+1} of ${SLIDES.length}" aria-current="${i===slideIdx?'true':'false'}" data-i="${i}"></button>`).join('');
+}
+function setSlide(i) {
+  slideIdx = clamp(i, 0, SLIDES.length - 1);
+  $('slideTitle').textContent = SLIDES[slideIdx].title;
+  $('slideText').textContent = SLIDES[slideIdx].text;
+  $('slideBack').disabled = slideIdx === 0;
+  $('slideNext').textContent = slideIdx === SLIDES.length - 1 ? 'Play' : 'Next';
+  renderDots();
+  slideT0 = performance.now();
+  drawSlide(slideT0);
+}
+function openHelp(startAt = 0) {
+  mem.set(SEEN_HELP, 1);
+  setSlide(startAt);
+  if (!helpDlg.open) { helpDlg.showModal(); helpDlg.focus(); }
+}
+function closeHelp() {
+  cancelAnimationFrame(slideRaf);
+  if (helpDlg.open) helpDlg.close();
+}
+
+function drawSlide(now) {
+  cancelAnimationFrame(slideRaf);
+  const dpr = Math.min(devicePixelRatio || 1, 3), CW = 440, CH = 228;
+  if (scv.width !== CW * dpr) { scv.width = CW * dpr; scv.height = CH * dpr; }
+  sg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sg.clearRect(0, 0, CW, CH);
+  sg.fillStyle = '#031426'; sg.fillRect(0, 0, CW, CH);
+  const t = calm ? 1.4 : (now - slideT0) / 1000;
+
+  if (slideIdx === 0) {
+    // Slide 1: Sort the fish
+    const k = calm ? 0.85 : 0.5 - 0.5 * Math.cos(Math.min(1, ((t % 3.6) / 2.2)) * Math.PI);
+    const a = lerp(-0.55, 0.05, k), off = lerp(-0.28, -0.02, k);
+    const n1 = { b0: -0.5, nodes: [{ wx: Math.cos(a)*2.0, wy: Math.sin(a)*2.0, b: 0.35 - off*2.0, v: 1.5, t: 0 }] };
+    drawMiniPond(n1, 32, 16, 196, S1_FISH, { handles: true, activeK: 0 });
+    const rx = 250;
+    sText('Dart: blue', rx, 66, AQUA, 19, 600, 'left');
+    sText('Sunfish: amber', rx, 102, GOLD, 19, 600, 'left');
+    const sc = scoreFish(n1, S1_FISH);
+    sText(`${sc} of ${S1_FISH.length} sorted`, rx, 152, '#f5fbff', 19, 600, 'left');
+  } else if (slideIdx === 1) {
+    // Slide 2: Slide, turn, and swap
+    const ph = calm ? 1.5 : (t % 4.8);
+    let cx = 0, ang = 0.0, flipped = false, modeLbl = 'Slide edge';
+    if (ph < 1.6) {
+      cx = Math.sin((ph / 1.6) * Math.PI) * 0.28;
+      modeLbl = 'Drag pearl 1 to slide';
+    } else if (ph < 3.2) {
+      ang = Math.sin(((ph - 1.6) / 1.6) * Math.PI) * 0.85;
+      modeLbl = 'Drag arrow to turn';
+    } else {
+      flipped = ((ph - 3.2) > 0.45);
+      modeLbl = 'Tap Swap colors';
+    }
+    const sgn = flipped ? -1 : 1;
+    const nd = { wx: Math.cos(ang)*2.0, wy: Math.sin(ang)*2.0, b: 0, v: sgn * 1.5, t: 0 };
+    const n2 = { b0: -sgn * 0.5, nodes: [nd] };
+    setNodePos(n2, nd, cx, 0);
+    drawMiniPond(n2, 30, 16, 196, S1_FISH, { handles: true, activeK: 0 });
+    const rx = 248;
+    const drawItem = (y, txt, active) => {
+      sg.fillStyle = active ? '#0b4453cc' : '#051e3488';
+      sg.strokeStyle = active ? AQUA : '#a3d5e033';
+      sg.lineWidth = active ? 1.6 : 1;
+      sg.beginPath(); sg.roundRect(rx, y - 16, 166, 32, 99); sg.fill(); sg.stroke();
+      sText(txt, rx + 83, y, active ? '#effffd' : '#9fb8cb', 16, 600, 'center');
+    };
+    drawItem(60, 'Slide', ph < 1.6);
+    drawItem(114, 'Turn', ph >= 1.6 && ph < 3.2);
+    drawItem(168, 'Swap colors', ph >= 3.2);
+  } else if (slideIdx === 2) {
+    // Slide 3: Add a bend (with mini network showing node 2 lighting up!)
+    const ph = calm ? 2.6 : ((t + 2.0) % 4.6);
+    const added = ph >= 1.3;
+    const k = added ? outC((ph - 1.3) / 1.0) : 0;
+    const nodes = [{ wx: 2.1, wy: -0.4, b: 0.25, v: 1.45, t: -0.25 }];
+    if (added) {
+      const a = lerp(0.5, Math.PI * 0.56, k);
+      nodes.push({ wx: Math.cos(a)*2.1, wy: Math.sin(a)*2.1, b: lerp(0.1, 0.28, k), v: 1.45, t: 0.28 });
+    }
+    const n3 = { b0: -0.38, nodes };
+    drawMiniPond(n3, 22, 16, 196, S3_FISH, { handles: true, activeK: added ? 1 : 0 });
+    // Mini button + mini network on right
+    const rx = 236;
+    sg.fillStyle = added ? '#093746cc' : AQUA;
+    sg.strokeStyle = AQUA; sg.lineWidth = 1.4;
+    sg.beginPath(); sg.roundRect(rx, 24, 182, 32, 99); sg.fill(); sg.stroke();
+    sText('Add a bend', rx + 91, 40, added ? '#eafffa' : '#03202a', 16, 600, 'center', false);
+    // Mini network card
+    sg.fillStyle = '#041629aa'; sg.strokeStyle = '#a3d5e033'; sg.lineWidth = 1;
+    sg.beginPath(); sg.roundRect(rx, 72, 182, 128, 14); sg.fill(); sg.stroke();
+    sText('Your network', rx + 91, 90, '#c2d3e4', 15, 400, 'center', false);
+    const ix = rx + 28, mx = rx + 92, ox = rx + 154;
+    const iy = [118, 164], my = added ? [118, 164] : [141], oy = 141;
+    for (let j = 0; j < my.length; j++) {
+      const hi = added && j === 1;
+      sg.strokeStyle = hi ? AQUA : '#5bf4dc55'; sg.lineWidth = hi ? 2 : 1.2;
+      sg.beginPath(); sg.moveTo(ix, iy[0]); sg.lineTo(mx, my[j]); sg.moveTo(ix, iy[1]); sg.lineTo(mx, my[j]); sg.moveTo(mx, my[j]); sg.lineTo(ox, oy); sg.stroke();
+      if (hi) drawGlow(sg, mx, my[j], 22, AQUA, 0.75);
+      sg.beginPath(); sg.arc(mx, my[j], 11, 0, TAU); sg.fillStyle = hi ? '#167582' : '#0b3c47'; sg.fill();
+      sg.strokeStyle = hi ? '#fff' : AQUA; sg.lineWidth = hi ? 2 : 1.3; sg.stroke();
+      sText(String(j + 1), mx, my[j] + 0.5, '#f5fbff', 11, 700, 'center', false);
+    }
+    for (const [yy, lb] of [[iy[0],'x'],[iy[1],'y']]) {
+      sg.beginPath(); sg.arc(ix, yy, 9, 0, TAU); sg.fillStyle = '#062233'; sg.fill(); sg.strokeStyle = '#92d2cf77'; sg.lineWidth = 1.2; sg.stroke();
+      sText(lb, ix, yy + 0.5, '#d8edf5', 10, 600, 'center', false);
+    }
+    sg.beginPath(); sg.arc(ox, oy, 11, 0, TAU); sg.fillStyle = '#0c4852'; sg.fill(); sg.strokeStyle = AQUA; sg.lineWidth = 1.3; sg.stroke();
+    sText('out', ox, oy + 0.5, '#e4f4fa', 9, 600, 'center', false);
+  } else {
+    // Slide 4: Clean vs twisted edge when new fish arrive (twisted lobe wraps stray amber fish & loses aqua newcomers!)
+    const cleanNet = { b0: -0.5, nodes: [{ wx: 2.2, wy: 0, b: 0.34, v: 1.5, t: 0 }] };
+    const twistNet = {
+      b0: -1.45,
+      nodes: [
+        { wx: 2.6, wy: 1.85, b: -0.95, v: 1.5, t: 0 },
+        { wx: 2.6, wy: -1.85, b: -0.95, v: 1.5, t: 0 },
+        { wx: 2.6, wy: 0, b: -0.15, v: 1.0, t: 0 }
+      ]
+    };
+    const showNew = calm ? true : (((t + 1.8) % 4.6) > 1.2);
+    const list = S4_FIRST.map(f => ({ ...f, dim: showNew ? 0.45 : 1 }))
+      .concat(showNew ? S4_NEW.map(f => ({ ...f, isNew: true })) : []);
+    drawMiniPond(cleanNet, 22, 26, 178, list, { edgeCol: GOLD });
+    drawMiniPond(twistNet, 240, 26, 178, list, { ovNet: cleanNet, markLost: true });
+    sText('Simple edge', 111, 13, GOLD, 16, 600);
+    sText('Twisted edge', 329, 13, ROSE, 16, 600);
+    if (showNew) {
+      sText(`${scoreFish(cleanNet, S4_NEW)} of ${S4_NEW.length} new`, 111, 216, AQUA, 16, 600);
+      sText(`${scoreFish(twistNet, S4_NEW)} of ${S4_NEW.length} new`, 329, 216, ROSE, 16, 600);
+    } else {
+      sText(`${scoreFish(cleanNet, S4_FIRST)} of ${S4_FIRST.length} first`, 111, 216, '#e4f1fa', 16, 600);
+      sText(`${scoreFish(twistNet, S4_FIRST)} of ${S4_FIRST.length} first`, 329, 216, '#e4f1fa', 16, 600);
+    }
+  }
+  if (!calm && helpDlg.open) slideRaf = requestAnimationFrame(drawSlide);
+}
+
+$('helpBtn').onclick = () => openHelp(0);
+$('helpClose').onclick = closeHelp;
+$('slideBack').onclick = () => setSlide(slideIdx - 1);
+$('slideNext').onclick = () => { if (slideIdx === SLIDES.length - 1) closeHelp(); else setSlide(slideIdx + 1); };
+$('dots').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) setSlide(+b.dataset.i); };
+helpDlg.addEventListener('close', () => cancelAnimationFrame(slideRaf));
+helpDlg.addEventListener('click', e => { if (e.target === helpDlg) closeHelp(); });
+helpDlg.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') { e.preventDefault(); if (slideIdx < SLIDES.length - 1) setSlide(slideIdx + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); if (slideIdx > 0) setSlide(slideIdx - 1); }
+  else if (e.key === 'Escape') { cancelAnimationFrame(slideRaf); }
+});
+let sw = null;
+$('slideWrap').addEventListener('pointerdown', e => { sw = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+$('slideWrap').addEventListener('pointerup', e => {
+  if (!sw || e.pointerId !== sw.id) return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    if (dx < 0 && slideIdx < SLIDES.length - 1) setSlide(slideIdx + 1);
+    else if (dx > 0 && slideIdx > 0) setSlide(slideIdx - 1);
+  }
+});
+$('slideWrap').addEventListener('pointercancel', () => { sw = null; });
+
+addEventListener('resize', () => size());
+
+// ===== Boot =====
+{
+  const doneFirst = mem.get(FIRST_KEY) || 0;
+  if (Q.has('first')) loadPond('first', clamp((+Q.get('first') || 1) - 1, 0, 1));
+  else if (Q.has('practice')) loadPond('practice', +Q.get('practice') || 20001);
+  else if (Q.has('today')) loadPond('today');
+  else if (doneFirst < 2) loadPond('first', doneFirst);
+  else loadPond('today');
+
+  if (Q.has('weights')) {
+    showWeights = true;
+    $('weights-btn').classList.add('on');
+    $('weights-btn').setAttribute('aria-pressed', 'true');
+    size(true);
+  }
+  if (Q.has('help')) {
+    openHelp(clamp(+Q.get('help') || 0, 0, SLIDES.length - 1));
+  } else if (!Q.has('nohelp') && !mem.get(SEEN_HELP)) {
+    openHelp(0);
+  }
+}
+requestAnimationFrame(frame);
+</script>
+</body></html>

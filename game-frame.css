@@ -1,0 +1,79 @@
+/* The frame every game shares: letters, colors, buttons, header, Help and result card. Values come from tylermak-hi.com. */
+:root{--ink:#f5fbff;--muted:#c2d3e4;--aqua:#5bf4dc;--gold:#ffcf70;--violet:#a79bff;--rose:#ff9db0;--line:#a3d5e039;--night:#041326;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{min-height:100%;background:#020a18;color:var(--ink);font:16px/1.4 "Segoe UI",system-ui,sans-serif;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{min-height:100dvh;position:relative;background:linear-gradient(#0a4654 0,#06263a 26%,var(--night) 62%,#020a18)}
+.rays{position:fixed;inset:0;pointer-events:none;overflow:hidden;opacity:.5;-webkit-mask:linear-gradient(#000,#0000 62%);mask:linear-gradient(#000,#0000 62%)}
+.rays::before{content:"";position:absolute;inset:-10% -20%;background:repeating-linear-gradient(101deg,#5bf4dc00 0 70px,#7fe9e01c 96px,#5bf4dc00 140px 190px,#7fe9e012 214px,#5bf4dc00 250px 330px)}
+button,a{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #ffc475;outline-offset:3px;border-radius:40px}
+canvas:focus-visible{border-radius:26px}
+h1,h2{font-weight:650;letter-spacing:-.036em;line-height:1.06}
+h1 span,h2 span{color:var(--aqua)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Header: Games, sound and Help on one line; title and Today/Practice on the next */
+.gh{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+.gnav{display:flex;align-items:center;gap:8px;width:100%;min-height:44px}
+.gnav .back{margin-right:auto;display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:15px;font-weight:600;color:var(--muted);text-decoration:none}
+.gnav .back:hover{color:var(--aqua)}
+.gnav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 15px;border:1px solid #e1f7ff66;border-radius:40px;background:#0b1d3859;font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap;position:relative}
+.gbtn::after{content:"";position:absolute;inset:-5px 0}
+.gbtn:hover{background:#ceeeff25}
+.gbtn[aria-pressed=true]{border-color:var(--aqua);color:var(--aqua)}
+.gh h1{font-size:25px;margin-right:auto}
+.seg{display:inline-flex;border:1px solid #a3d5e044;border-radius:40px;padding:2px;background:#04162988}
+.seg button{padding:0 12px;min-height:32px;border-radius:40px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:#12445c;color:var(--ink);box-shadow:inset 0 0 0 1px #5bf4dc66}
+
+/* Buttons and links */
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #5bf4dc66;border-radius:40px;padding:0 19px;min-height:44px;font-weight:600;font-size:15px;background:#0b1d3899;white-space:nowrap}
+.pill:hover:not(:disabled){border-color:var(--aqua);background:#5bf4dc1a}
+.pill:disabled{opacity:.38;cursor:default}
+.pill.go{background:var(--aqua);border-color:var(--aqua);color:#031931}
+.pill.go:hover:not(:disabled){background:#abfff1;border-color:#abfff1}
+.link{color:var(--muted);font-size:14.5px;text-decoration:underline;text-decoration-color:#a3d5e066;text-underline-offset:4px;min-height:44px;white-space:nowrap}
+.link:hover{color:var(--ink)}
+.acts{display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap}
+
+/* Result card */
+.rhead{display:flex;align-items:baseline;gap:10px}
+.rbig{font-size:50px;font-weight:650;letter-spacing:-.045em;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+.rsub{color:var(--muted);font-size:14.5px;line-height:1.3;font-variant-numeric:tabular-nums}
+
+/* Help */
+dialog:focus{outline:none}
+dialog#helpDlg{margin:auto;width:min(94vw,490px);max-height:94dvh;overflow:auto;background:#071b32;color:var(--ink);border:1px solid #548391;border-radius:24px;padding:18px 20px 14px;box-shadow:0 24px 60px #010814cc}
+dialog#helpDlg::backdrop{background:#01091acd;backdrop-filter:blur(5px)}
+.dlg-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.dlg-top h2{font-size:22px}
+.xbtn{width:44px;height:44px;margin:-6px -8px -6px 0;border-radius:50%;display:grid;place-items:center;font-size:26px;line-height:1;color:var(--muted)}
+.xbtn:hover{color:var(--ink)}
+#slideWrap{border-radius:18px;overflow:hidden;border:1px solid #a3d5e02e;background:#04182b;margin-bottom:12px;touch-action:pan-y}
+#slideCv{display:block;width:100%;height:auto;aspect-ratio:440/228}
+#slideText{color:#dbe9f3;font-size:16px;line-height:1.42;min-height:46px;margin-bottom:12px}
+.dlg-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#dots{display:flex;align-items:center}
+#dots button{width:22px;height:44px;display:grid;place-items:center}
+#dots button::after{content:"";width:9px;height:9px;border-radius:9px;background:#a3d5e055}
+#dots button[aria-current=true]::after{width:20px;background:var(--aqua)}
+.dlg-alt{margin-top:8px;padding-top:4px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dlg-alt button{min-height:40px;color:var(--muted)}
+.dlg-alt button:hover{color:var(--ink)}
+.dlg-alt button[aria-pressed=true]{color:var(--aqua);font-weight:600}
+.dlg-alt .link{font-size:13.5px}
+
+@media (min-width:900px){
+  .gh{gap:10px 14px}
+  .gh h1{font-size:clamp(44px,4.6vw,60px);letter-spacing:-.05em;width:100%;margin-left:-.05em}
+  .rbig{font-size:clamp(56px,8vh,78px)}
+}
+@media (max-width:899px) and (max-height:690px){
+  .gnav{min-height:38px}.gnav .back{min-height:38px}.gh h1{font-size:22px}.rbig{font-size:40px}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important;animation:none!important}}
+/* The same soft change between pages as the rest of the site */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
