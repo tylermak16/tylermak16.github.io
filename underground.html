@@ -9,7 +9,7 @@
 <style>
 /* Same type, spacing, marker and buttons as index.html. Only the colors are warmer. */
 *{box-sizing:border-box}
-:root{--ink:#fbf7f0;--muted:#d3cbc0;--ember:#f0b465;--aqua:#5bf4dc;--line:#e8cfa92e;--night:#0c0f13;--left:8vw;--head:clamp(70px,11vh,110px);color-scheme:dark}
+:root{--sv:1svh;--lv:100lvh;--ink:#fbf7f0;--muted:#d3cbc0;--ember:#f0b465;--aqua:#5bf4dc;--line:#e8cfa92e;--night:#0c0f13;--left:8vw;--head:clamp(70px,11vh,110px);color-scheme:dark}
 body{margin:0;background:var(--night);color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,sans-serif;overflow-wrap:break-word}
 [hidden],.mobile{display:none!important}
 a,button{color:inherit;text-decoration:none;cursor:pointer}
@@ -19,7 +19,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #ffc475;outline-offset:4p
 .skip{position:fixed;top:-100px;z-index:10;padding:10px 22px;background:#0c1218}.skip:focus{top:12px;left:12px}
 svg{fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 :is(a,button)>svg{width:1.28em;height:1.28em;stroke:currentColor;stroke-width:1.8}
-#earth{position:fixed;inset:0;z-index:-1;width:100%;height:100%;height:100lvh;pointer-events:none}
+#earth{position:fixed;inset:0;z-index:-1;width:100%;height:100%;height:var(--lv);pointer-events:none}
 header,nav,.eyebrow,.contactButton,.next,.actions,.actions a,#controls,#pause{display:flex;align-items:center}
 header{position:fixed;inset:0 0 auto;z-index:5;height:var(--head);padding:0 6vw;font-size:16px;font-weight:500;gap:clamp(30px,4vw,72px)}
 .scrolled header{background:#0a0d11fa;box-shadow:0 7px 24px #05070a66}
@@ -38,7 +38,7 @@ header{position:fixed;inset:0 0 auto;z-index:5;height:var(--head);padding:0 6vw;
 #gauge a.out:after{background:var(--aqua)}
 #gauge span{position:absolute;right:100%;white-space:nowrap;background:#0d1014;padding:6px 12px;border-radius:5px;opacity:0;pointer-events:none;font-size:14px}
 #gauge a:is(:focus-visible,:hover) span{opacity:1}
-section{position:relative;display:grid;min-height:100vh;min-height:100svh;margin-bottom:34vh;padding:calc(var(--head) + 14px) 8vw 80px var(--left);grid-template:"head fig" auto "body fig" auto/43vw minmax(0,1fr);column-gap:3vw;align-content:center}
+section{position:relative;display:grid;min-height:100vh;min-height:calc(100*var(--sv));margin-bottom:34vh;padding:calc(var(--head) + 14px) 8vw 80px var(--left);grid-template:"head fig" auto "body fig" auto/43vw minmax(0,1fr);column-gap:3vw;align-content:center}
 section:last-child{margin-bottom:0}
 .head{grid-area:head;align-self:end}.body{grid-area:body}.head,.body{max-width:640px}
 p{margin:0 0 1em;color:var(--muted);text-wrap:pretty}
@@ -89,8 +89,8 @@ header{gap:18px;font-size:14px;background:linear-gradient(#090c10e0,transparent)
 .depth{font-size:14px;min-width:74px;text-align:left}.scale{display:none}.phone{display:block;font-size:14px;margin:18px 0 0;color:var(--muted)}
 #controls{bottom:14px;right:4vw}#pause span{display:none}
 body:after{content:"";position:fixed;pointer-events:none;z-index:2;inset:auto 0 0;height:96px;background:linear-gradient(transparent,#0b0b0de8 55%,#0b0b0d)}
-section{grid-template:"head" auto "fig" auto "body" auto/minmax(0,1fr);padding:86px var(--left) 104px;align-content:start;row-gap:20px;margin-bottom:20vh}
-#top{grid-template:"head" auto "body" auto/minmax(0,1fr);padding-top:46svh;row-gap:0}
+section{grid-template:"head" auto "fig" auto "body" auto/minmax(0,1fr);padding:86px var(--left) 104px;align-content:start;row-gap:20px;margin-bottom:calc(20*var(--sv))}
+#top{grid-template:"head" auto "body" auto/minmax(0,1fr);padding-top:calc(46*var(--sv));row-gap:0}
 h1{font-size:clamp(46px,14vw,84px);margin-bottom:14px}h2{font-size:clamp(31px,8.6vw,46px);margin:0}
 .eyebrow{font-size:12px;gap:8px;margin-bottom:10px;letter-spacing:.08em}
 figure{width:100%;max-width:520px}
@@ -98,7 +98,8 @@ text{font-size:25px}.tick{font-size:24px}.big{font-size:28px}.num{font-size:37px
 .actions{margin-top:22px}
 }
 @media(max-width:350px){.depth{display:none}}
-@media print{header,#controls,#gauge,#earth,.links,.actions{display:none!important}section{min-height:auto;padding:20px;margin:0;break-inside:avoid}*{color:black!important;background:white!important}text{fill:black!important}}
+.soil{position:absolute;left:0;z-index:-2;pointer-events:none}
+@media print{header,#controls,#gauge,#earth,.soil,.links,.actions{display:none!important}section{min-height:auto;padding:20px;margin:0;break-inside:avoid}*{color:black!important;background:white!important}text{fill:black!important}}
 </style>
 <noscript><style>.depth,.scale{display:none}#earth{display:none}#top{background:linear-gradient(#0a3a50,#17130f 30%)}#nemotron{background:#0c1a20}#dna{background:#1b1010}#transformers{background:linear-gradient(#170908,#34130a)}#next{background:#2a1a0d}section{margin-bottom:0}</style></noscript>
 </head>
@@ -169,7 +170,7 @@ text{font-size:25px}.tick{font-size:24px}.big{font-size:28px}.num{font-size:37px
 const root=document.documentElement,$=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 root.style.scrollBehavior='auto';addEventListener('load',()=>setTimeout(()=>root.style.scrollBehavior='',400)); // a direct link lands at once
 const {sin,cos,min,max,round,floor,abs,PI,sqrt,hypot,exp,pow}=Math,tau=2*PI;
-const earth=$('#earth'),g=earth.getContext('2d',{alpha:false}),sections=all('main section'),links=all('#gauge a:not(.out)');
+const earth=$('#earth'),g=earth.getContext('2d'),sections=all('main section'),links=all('#gauge a:not(.out)');
 const clip=x=>max(0,min(1,x)),ease=x=>(x=clip(x),x*x*(3-2*x)),mix=(a,b,k)=>a+(b-a)*k;
 let seed=37;const rand=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296,between=(a,b)=>mix(a,b,rand());
 const KM=[0,535,1775,4020,6371]; // depth at each stop, in km. The last is the center of the Earth.
@@ -191,7 +192,7 @@ const point=(c,ink,x,y,r)=>c.drawImage(atlas,tile[ink],0,32,32,x-r/2,y-r/2,r,r);
 const star=(c,tone,x,y,r)=>c.drawImage(stars,starAt[tone],0,96,96,x-r/2,y-r/2,r,r);
 
 /* ---------- The ground. Each layer is painted once, in short slices, as fine grains lying the way that layer lies. ---------- */
-let W,H,D,small,tops=[],line=[],end=0,layers=[],crack;
+let W,H,D,small,tall,tops=[],line=[],end=0,layers=[],crack;
 // Quiet where the words are and behind each drawing; strongest at the right and between stops.
 const quiet=(x,y,cy)=>small?.36:mix(.2,1.5,ease((x/W-.42)/.2))*(cy===null?.86:1-.84*exp(-(((x-W*.727)/(W*.215))**4)-(((y-cy)/(H*.385))**4)))*(1-.8*exp(-(((x-W*.955)/(W*.032))**4)-(((y-(cy??H*.5))/(H*.3))**4)));
 const wash=(c,stops,h)=>{const a=c.createLinearGradient(0,0,0,h);for(const [v,k] of stops)a.addColorStop(v,k);c.fillStyle=a;c.fillRect(0,0,W,h)};
@@ -278,13 +279,22 @@ function* horizon(c,i){ // where one layer meets the next: clean, thin, and lit 
  const tone=['','slate','rust','ember','sand'][i],deep=i<3?22:46;c.lineWidth=1;c.strokeStyle=tint(tone,.5);c.globalAlpha=.4;c.beginPath();for(let x=-9;x<=W+12;x+=6)c.lineTo(x,LIP+ridge(i,x));c.stroke();
  for(let n=0;n<W*3;n++){const x=rand()*W,d=pow(rand(),3.2)*deep,b=rand();c.globalAlpha=(.1+.8*b*b)*mix(.35,1,ease(x/W*1.5))*(1-d/50);c.fillStyle=tint(tone,.25+b*.7);const r=between(.7,1.7);c.fillRect(x,LIP+ridge(i,x)+d,r*1.4,r*.85);if(!(n%1500))yield}c.globalAlpha=1
 }
+// On a phone, heights are measured once, so the browser's bar sliding away never moves the page or repaints it.
+function freeze(){
+ const i=document.createElement('i'),px=h=>{i.style.height=h;return i.offsetHeight};
+ root.style.removeProperty('--sv');root.style.removeProperty('--lv');if(innerWidth>800)return innerHeight;
+ i.style.position='absolute';document.body.append(i);const a=px('100svh')||innerHeight,b=px('100lvh')||a;i.remove();
+ root.style.setProperty('--sv',a/100+'px');root.style.setProperty('--lv',b+'px');return a
+}
 let job=0;
 function layout(){
- const w=innerWidth,h=earth.clientHeight||innerHeight,same=w===W&&h===H;
+ tall=freeze();const w=innerWidth,h=earth.clientHeight||innerHeight,same=w===W&&h===H;
  W=w;H=h;small=W<=800;D=min(devicePixelRatio||1,1.5,sqrt(3600000/(W*H)));if(!same){earth.width=round(W*D);earth.height=round(H*D)}
- tops=sections.map(s=>s.offsetTop);const e=root.scrollHeight,l=[0,...tops.slice(1).map(y=>y-innerHeight*(small?.1:.17))];
- if(same&&e===end&&l.join()===line.join())return;line=l;end=e;const N=line.length;
- layers=line.map((y,i)=>{const top=y-(i?LIP:0),h=(line[i+1]??end+H*.2)-top+(i<N-1?LIP*2:0),el=document.createElement('canvas');el.width=round(W*D);el.height=round(h*D);const c=el.getContext('2d');c.scale(D,D);const mid=tops[i]-top+innerHeight*(small?.42:.5);
+ tops=sections.map(s=>s.offsetTop);const e=root.scrollHeight,l=[0,...tops.slice(1).map(y=>y-tall*(small?.1:.17))];
+ if(same&&e===end&&l.join()===line.join())return;line=l;end=e;const N=line.length;for(const l of layers)l.el.remove();
+ layers=line.map((y,i)=>{const top=y-(i?LIP:0),h=(line[i+1]??end+(small?0:H*.2))-top+(i<N-1?LIP*2:0),el=document.createElement('canvas');el.width=round(W*D);el.height=round(h*D);const c=el.getContext('2d');c.scale(D,D);const mid=tops[i]-top+tall*(small?.42:.5);
+  // On a phone the ground is part of the page, so it moves with the finger instead of a step behind it.
+  if(small){el.className='soil';el.style.cssText=`top:${top}px;width:${W}px;height:${h}px`;document.body.append(el)}
   c.fillStyle=FLAT[i];c.fillRect(0,i?LIP:0,W,h);
   return{el,top,h,mid,go:function*(){seed=[41,77,53,29,91][i];c.clearRect(0,0,W,h);yield* PAINT[i](c,h,mid);if(i)yield* horizon(c,i)}()}});
  clearTimeout(job);job=setTimeout(work,0)
@@ -324,17 +334,21 @@ function burn(a,t){
 /* ---------- Loose grains drifting in each layer ---------- */
 const motes=Array.from({length:innerWidth<=800?70:190},()=>[rand(),rand(),rand(),rand()*tau]);
 const AIR=[['sea','sand'],['slate','ember'],['sand','rust'],['ember','rust'],['sand','ember']];
+// Lights that belong to one place in the ground fade out while the page scrolls, and come back after.
+let hush=1;
 function float(t){
+ hush=small&&!paused?hush+((performance.now()-moved<160?0:1)-hush)*.22:1;
  const p=place(),i=round(p);
  for(const [x,y,r,a] of motes){
   const u=x*W+sin(a+t*.2)*9,v=((y-t*.0035*(1+r)*(p<.6?-1:1)-scrollY/H*.12*(1+r))%1+1)%1*H,side=small?.55:mix(.3,1,ease((x-.4)/.2));
   g.globalAlpha=(.12+.4*r*r)*side*(.75+.25*sin(t*1.2+a*3));point(g,tint(AIR[i][a>4?1:0],.3+r*.5),u,v,3+r*4.5)}
  // On the first screen, a few lights sink out of the crack
- const F=crack;if(F&&scrollY<H)for(let n=0;n<14;n++){const q=((t*.028+n/14)%1),y=mix(F.y,F.bottom,q),x=(F.wall(F.L,y)+F.wall(F.R,y))/2+sin(t*.6+n*2)*(1-q)*F.v*18;g.globalAlpha=sin(PI*q)*.85;star(g,q<.5?'sea':q<.7?'slate':'ember',x,y-scrollY,(small?12:17)+3*sin(t*2+n))}
+ const F=crack;if(F&&scrollY<H)for(let n=0;n<14;n++){const q=((t*.028+n/14)%1),y=mix(F.y,F.bottom,q),x=(F.wall(F.L,y)+F.wall(F.R,y))/2+sin(t*.6+n*2)*(1-q)*F.v*18;g.globalAlpha=sin(PI*q)*.85*hush;star(g,q<.5?'sea':q<.7?'slate':'ember',x,y-scrollY,(small?12:17)+3*sin(t*2+n))}
  // In the liquid core, embers ride the currents
- const l=layers[3];if(seen(l))for(let n=0;n<(small?14:46);n++){const q=(t*.05+n*.37)%1;let x=((n*.618)%1*(small?1:.55)+(small?0:.45))*W,y=(n*.381)%1*l.h;for(let s=0;s<q*34;s++){const [a,b]=drift(x,y);x+=a*6;y+=b*6}const v=y+l.top-scrollY;if(y<LIP+ridge(3,x)||y>l.h-LIP*1.5||v<-20||v>H+20)continue;g.globalAlpha=sin(PI*q)*min(.7,.75*quiet(x,y,l.mid)+.05);star(g,n%3?'ember':'rust',x,v,9+n%5*2.4)}
+ const l=layers[3];if(seen(l))for(let n=0;n<(small?14:46);n++){const q=(t*.05+n*.37)%1;let x=((n*.618)%1*(small?1:.55)+(small?0:.45))*W,y=(n*.381)%1*l.h;for(let s=0;s<q*34;s++){const [a,b]=drift(x,y);x+=a*6;y+=b*6}const v=y+l.top-scrollY;if(y<LIP+ridge(3,x)||y>l.h-LIP*1.5||v<-20||v>H+20)continue;g.globalAlpha=sin(PI*q)*min(.7,.75*quiet(x,y,l.mid)+.05)*hush;star(g,n%3?'ember':'rust',x,v,9+n%5*2.4)}
  g.globalAlpha=1
 }
+const calm=/[?&]calm\b/.test(location.search);let moved=0; // ?calm in the address: nothing is drawn while the page scrolls, to compare on a real phone
 const mode=matchMedia('(prefers-reduced-motion: reduce)');let paused=mode.matches,loop=0,last=0,clock=3,dirty=true,stale=true;
 const say=k=>String(round(k)).replace(/(\d)(\d{3})$/,'$1,$2')+' km';
 function place(){const y=scrollY,n=tops.length-1;let i=0;while(i<n&&tops[i+1]<=y+1)i++;return i===n?i:i+clip((y-tops[i])/(tops[i+1]-tops[i]))}
@@ -343,18 +357,25 @@ function gauge(){
  if($('.depth').textContent!==m)$('.depth').textContent=m;const now=round(p);links.forEach((a,j)=>j===now?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
 }
 function draw(t){
- g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.fillStyle='#0c0f13';g.fillRect(0,0,W,H);
- for(const l of layers){if(!seen(l))continue;const a=max(0,scrollY-l.top),h=min(l.h-a,H);if(h>0)g.drawImage(l.el,0,a*D,l.el.width,h*D,0,l.top+a-scrollY,W,h)}
+ g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;
+ if(small)g.clearRect(0,0,W,H);else{g.fillStyle='#0c0f13';g.fillRect(0,0,W,H)}
+ if(!small)for(const l of layers){if(!seen(l))continue;const a=max(0,scrollY-l.top),h=min(l.h-a,H);if(h>0)g.drawImage(l.el,0,a*D,l.el.width,h*D,0,l.top+a-scrollY,W,h)}
  float(t);for(const a of arts){const r=a.el.getBoundingClientRect();if(r.bottom>-80&&r.top<innerHeight+80){fire(a);burn(a,t)}}
 }
 function tick(time){
- loop=0;if(document.hidden)return;if(!dirty&&!paused&&time-last<31){ask();return}
+ loop=0;if(document.hidden)return;if(!paused&&((small||!dirty)&&time-last<31||calm&&!stale&&performance.now()-moved<150)){ask();return}
  const dt=min(60,time-last);last=time;if(stale){layout();stale=false}if(dirty){gauge();dirty=false}
  if(!paused)clock+=dt*.001;draw(clock);if(!paused)ask()
 }
 function ask(){if(!loop&&!document.hidden)loop=requestAnimationFrame(tick)}
 const update=()=>{dirty=true;ask()},reflow=()=>{stale=true;update()};
-addEventListener('scroll',update,{passive:true});addEventListener('resize',reflow);new ResizeObserver(reflow).observe($('main'));document.addEventListener('visibilitychange',()=>{last=performance.now();update()});
+addEventListener('scroll',()=>{moved=performance.now();update()},{passive:true});
+addEventListener('resize',()=>{
+ // Only the browser's bar moved.
+ if(small&&innerWidth===W&&abs(innerHeight-tall)<220)return;
+ reflow()
+});
+new ResizeObserver(reflow).observe($('main'));document.addEventListener('visibilitychange',()=>{last=performance.now();update()});
 function motion(){const s=$('#pause span');s.textContent=paused?'Play motion':'Pause motion';$('#pause').setAttribute('aria-label',s.textContent);$('#pause path').setAttribute('d',paused?'M8 6l10 6-10 6Z':'M9 7v10m6-10v10');root.classList.toggle('still',paused);update()}
 $('#controls').hidden=false;$('#pause').onclick=()=>{paused=!paused;motion()};mode.onchange=()=>{paused=mode.matches;motion()};motion();
 const menu=$('#menu'),nav=$('#mainNav');menu.hidden=false;
