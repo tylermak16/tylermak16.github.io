@@ -106,7 +106,7 @@ header h1{font-size:clamp(20px,2vw,25px);font-weight:750;letter-spacing:-.03em;l
 /* PAIRS PANEL */
 #pairs-box{display:flex;flex-direction:column;gap:6px}
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
-#pairs-list{display:flex;flex-direction:column;gap:5px;max-height:186px;overflow-y:auto;padding-right:3px;scrollbar-width:thin;scrollbar-color:#23495e transparent}
+#pairs-list{display:flex;flex-direction:column;gap:5px;max-height:214px;overflow-y:auto;padding-right:3px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#23495e transparent}
 #pairs-list::-webkit-scrollbar{width:5px}
 #pairs-list::-webkit-scrollbar-track{background:transparent}
 #pairs-list::-webkit-scrollbar-thumb{background:#23495e;border-radius:99px}
@@ -124,11 +124,11 @@ header h1{font-size:clamp(20px,2vw,25px);font-weight:750;letter-spacing:-.03em;l
   font-variant-numeric:tabular-nums;
 }
 .pair-link::before,.pair-link::after{content:"";display:block;width:10px;height:2px;background:var(--seen);border-radius:2px}
-#pair-fact{
-  font-size:12px;line-height:1.32;color:#b8d0dc;background:#081622;
-  border-left:2.5px solid var(--seen);padding:5px 8px;border-radius:0 7px 7px 0;
+#pair-fact{display:none}
+.pair-why{
+  font-size:12px;line-height:1.35;color:#b8d0dc;padding:1px 2px 7px;margin-bottom:3px;border-bottom:1px solid #1c3a4d;
 }
-#pair-fact:empty{display:none}
+#pair-fact-m{display:none}
 .pairs-empty{font-size:12.5px;color:var(--dim);line-height:1.32}
 
 /* MIDDLE COLUMN */
@@ -205,6 +205,7 @@ header h1{font-size:clamp(20px,2vw,25px);font-weight:750;letter-spacing:-.03em;l
 #net-panel{display:flex;flex-direction:column;gap:5px}
 #net-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 #net-title{font-size:13px;font-weight:650;color:var(--ink)}
+#net-title .net-more{font-weight:500;color:var(--seen)}
 #net-meta{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
 #net{width:100%;height:316px;border-radius:10px;background:#06131e}
 #net-tags{display:flex;gap:5px;flex-wrap:wrap;min-height:20px}
@@ -1223,7 +1224,10 @@ function checkScaleFacts(st) {
   }
   s.lastFactT = s.t;
   s.verFactCnt++;
-  showFactCard(best, yoursVal);
+}
+function scaleLine(st) {
+  const f = SCALE_FACTS.filter(x => x.kind === 'params' && st.params >= x.val).pop();
+  return f ? `, more than ${f.short === 'Human brain' ? 'a human brain has connections' : f.short === 'Fruit fly brain' ? 'a fruit fly brain has connections' : f.short}` : '';
 }
 
 function pickQuestion() {
@@ -1485,7 +1489,7 @@ function openReleaseModal() {
         <div class="rs-meta"><b>${fmt(st.params)}</b>${s.L} layers × ${s.W * 2} units</div>
       </div>
       <div class="rs-arrow">
-        <span>×2 to ×2.2 pts</span>
+        <span>×2 pts</span>
         <div>→</div>
       </div>
       <div class="rs-node">
@@ -1493,17 +1497,19 @@ function openReleaseModal() {
         <div class="rs-meta"><b>${fmt(nxtStartParams)}</b>${startL} layers × ${startW * 2} units</div>
       </div>
     </div>
-    <p>Next task: <b>Version ${nxt.v}: ${esc(nxt.name)}</b>. Layers, width, and data reset while upgrades stay, and the opening minute runs faster. Choose what to carry forward:</p>
+    <p>Next task: <b>Version ${nxt.v}: ${esc(nxt.name)}</b>. Layers, width, and data reset while upgrades stay, and both choices double your points. Choose what to carry forward:</p>
     <div class="choices">
       <button class="choice" data-rel="distill">
         <h3>The old model teaches the new one</h3>
-        <em>Distillation · ×2 points</em>
-        <span>×2 points on every answer, starts smarter (+6% right, +12% capacity), and faster first minute.</span>
+        <em>Distillation</em>
+        <span>The new model learns by copying the old one’s answers, so it knows a lot from its first minute.</span>
+        <span><b>Starts smarter:</b> +6% right answers, +12% power. Little data, so it memorizes sooner.</span>
       </button>
       <button class="choice" data-rel="flywheel">
         <h3>Its users send you questions</h3>
-        <em>Data flywheel · ×2.2 points</em>
-        <span>×2.2 points on every answer, starts with 3× data headroom, and faster first minute.</span>
+        <em>Data flywheel</em>
+        <span>People use the old model, and their questions become training data for the new one.</span>
+        <span><b>Starts with more data:</b> two levels ahead, so it can grow bigger before it memorizes. No head start in right answers.</span>
       </button>
     </div>
     <div class="dlg-actions"><button class="btn-sec" data-close>Not yet</button></div>
@@ -1548,7 +1554,7 @@ function commitRelease(choice) {
   $('#dlg').close();
   renderAll();
   saveGame();
-  const multLbl = choice === 'flywheel' ? '×2.2' : '×2';
+  const multLbl = '×2';
   showToast(`Version ${s.ver} live (${multLbl} points)`, `${versionInfo(s.ver).name}. New upgrades open.`);
 }
 
@@ -1798,7 +1804,7 @@ function renderPairs() {
   for (const p of pairs) if (!ordered.includes(p)) ordered.push(p);
 
   const html = ordered.length ? ordered.map((p, idx) =>
-    `<div class="pair-row ${idx === 0 ? 'fresh' : ''}"><span class="pair-pill">${esc(partLabel(p.a))}</span><span class="pair-link">×${p.mult}</span><span class="pair-pill">${esc(partLabel(p.b))}</span></div>`
+    `<div class="pair-row ${idx === 0 ? 'fresh' : ''}"><span class="pair-pill">${esc(partLabel(p.a))}</span><span class="pair-link">×${p.mult}</span><span class="pair-pill">${esc(partLabel(p.b))}</span></div>${idx === 0 ? `<div class="pair-why">${esc(p.fact)}</div>` : ''}`
   ).join('') : '<p class="pairs-empty">Parts that belong together multiply each other (×1.5) and link here.</p>';
   $('#pairs-list').innerHTML = html;
   $('#pairs-list-m').innerHTML = html;
@@ -1971,7 +1977,7 @@ function renderStatus() {
   $('#eng-stat').textContent = `${fmt(s.rightTotal)} right · +${fmt(st.payPerRight)} each`;
 
   // Net header & tags
-  $('#net-title').textContent = `Your model: ${fmt(st.params)} parameters`;
+  $('#net-title').innerHTML = `Your model: ${fmt(st.params)} parameters<span class="net-more">${esc(scaleLine(st))}</span>`;
   $('#net-meta').textContent = `${s.L} layers × ${s.W * 2} units · Data ${s.D} · Chips ${s.C} (${fmtInt(st.chips)})`;
   const tags = [];
   if (s.own.resid) tags.push('Residuals');

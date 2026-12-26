@@ -47,10 +47,26 @@ function glow(g,x,y,r,c,a=1){const G=g.createRadialGradient(x,y,0,x,y,r);G.addCo
 function dot(g,x,y,r,c){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=c;g.fill()}
 
 // Deepest Point: the floor's own depth map, lit only where the player has landed
+const sprite=(w,h,f)=>off(w,h,f);
+const subImg=sprite(200,144,k=>{ k.scale(4,4); k.translate(25,18); k.lineJoin='round';
+  const part=(path,fill,w=1.3)=>{ k.beginPath(); path(); k.fillStyle=fill; k.fill(); k.lineWidth=w; k.strokeStyle='#052035'; k.stroke() };
+  part(()=>{ k.moveTo(-9,0); k.lineTo(-16.5,-8); k.quadraticCurveTo(-18,0,-16.5,8); k.closePath() },'#2fbfae');
+  for(const s of [-1,1]) part(()=>k.roundRect(-8,s*8-3,11,6,3),'#35c9b6');
+  const G=k.createRadialGradient(0,-5,1,0,0,17); G.addColorStop(0,'#ffffff'); G.addColorStop(.55,'#e3f3fb'); G.addColorStop(1,'#8fb9cf');
+  part(()=>k.ellipse(0,0,13.5,9,0,0,TAU),G,1.5);
+  k.strokeStyle='#2fbfae'; k.lineWidth=1.5; k.beginPath(); k.moveTo(-8.6,-6.6); k.quadraticCurveTo(-5.6,0,-8.6,6.6); k.stroke();
+  const W=k.createRadialGradient(2.5,-2,.5,3.5,0,6.5); W.addColorStop(0,'#4f9cc0'); W.addColorStop(1,'#08283f');
+  part(()=>k.arc(3.5,0,5.6,0,TAU),W,1.5);
+  k.fillStyle='#ffffffee'; k.beginPath(); k.arc(1.6,-2.1,1.7,0,TAU); k.fill(); k.beginPath(); k.arc(5.6,2,.8,0,TAU); k.fill();
+  part(()=>k.arc(13.6,0,2.5,0,TAU),'#fff2b8',1); });
+const beam=sprite(128,96,(k,w,h)=>{ const G=k.createRadialGradient(0,h/2,4,0,h/2,w); G.addColorStop(0,'rgba(255,246,205,.55)'); G.addColorStop(1,'rgba(255,246,205,0)');
+  for(const [s,a] of [[1,.45],[.72,.55],[.46,.6]]){ k.globalAlpha=a; k.fillStyle=G; k.beginPath(); k.moveTo(0,h/2); k.lineTo(w,h/2-h/2*s); k.quadraticCurveTo(w*1.06,h/2,w,h/2+h/2*s); k.fill() } });
+function sub(g,x,y,a){g.save();g.translate(x,y);g.rotate(a);g.save();g.globalCompositeOperation='lighter';g.drawImage(beam,11,-18,40,36);g.restore();g.drawImage(subImg,-22,-16,44,32);g.restore()}
+const tone=d=>d>.68?'#ffcf70':d>.5?'#eeeea4':d>.38?'#aaf6cc':'#6aeee2';
 const hills=[[.74,.36,.12,.62],[.30,.66,.13,.42],[.50,.18,.10,.3],[.92,.8,.12,.36],[.08,.2,.12,.3],[.5,.5,.1,-.1]], depth=(x,y)=>hills.reduce((d,[a,b,s,h])=>d+h*Math.exp(-((x-a)**2*2.2+(y-b)**2)/(2*s*s)),.18);
-const floor=off(W*2,H*2,(g,w,h)=>{const im=g.createImageData(w,h),R=[[0,7,32,54],[.22,9,58,82],[.45,14,103,116],[.68,38,164,150],[.86,137,230,190],[1.1,240,255,232]];
-  for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k+=4){const x=i/w,y=j/h,d=depth(x,y),e=.004,s=Math.hypot(depth(x+e,y)-d,depth(x,y+e)-d)/e/w*2;let n=1;while(n<5&&R[n][0]<d)n++;const a=R[n-1],b=R[n],t=(d-a[0])/(b[0]-a[0]),u=d*16,l=Math.max(0,1-Math.abs(u-Math.round(u))/(s*16*.55+1e-6))*.45;
-    for(let z=0;z<3;z++)im.data[k+z]=lerp(lerp(a[z+1],b[z+1],t),[150,255,232][z],l);im.data[k+3]=255}g.putImageData(im,0,0)});
+const floor=off(W*2,H*2,(g,w,h)=>{const im=g.createImageData(w,h),R=[[0,8,29,52],[.18,10,44,71],[.32,13,66,92],[.45,21,93,108],[.57,62,114,104],[.68,140,112,64],[.82,212,146,54],[1.05,255,194,98],[1.3,255,206,120]];
+  for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k+=4){const x=i/w,y=j/h,d=depth(x,y),e=.004,s=Math.hypot(depth(x+e,y)-d,depth(x,y+e)-d)/e/w*2;let n=1;while(n<5&&R[n][0]<d)n++;const a=R[n-1],b=R[n],t=(d-a[0])/(b[0]-a[0]),u=d*16,l=Math.max(0,1-Math.abs(u-Math.round(u))/(s*16*.55+1e-6))*.34,sx=(depth(x+e,y)-d)/e,sy=(depth(x,y+e)-d)/e,sh=Math.max(.6,Math.min(1.4,.4+1.07*(.56-.21*sx-.24*sy)/Math.hypot(.38*sx,.38*sy,1)))+.07*Math.sin((x*.34+y*.94)*260+4*Math.sin(x*11+y*5));
+    for(let z=0;z<3;z++)im.data[k+z]=lerp(lerp(a[z+1],b[z+1],t)*sh,[96,188,200][z],l);im.data[k+3]=255}g.putImageData(im,0,0)});
 const mask=document.createElement('canvas');mask.width=W*2;mask.height=H*2;
 const hops=[[.13,.76],[.30,.62],[.55,.62],[.71,.40]];
 function deepest(g,t){
@@ -59,14 +75,14 @@ function deepest(g,t){
   const n=Math.min(3,Math.floor(t/2)),u=t/2-n,fl=n<3?ease((u-.55)/.4):0,all=ease((t-7.2)/1.4)*(1-ease((t-10.3)/.7)),q=mask.getContext('2d');
   q.setTransform(2,0,0,2,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,W,H);
   const lit=(x,y,r,a)=>{const G=q.createRadialGradient(x,y,0,x,y,r);G.addColorStop(0,`rgba(255,255,255,${a})`);G.addColorStop(.7,`rgba(255,255,255,${a*.8})`);G.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=G;q.fillRect(x-r,y-r,2*r,2*r)};
-  for(let i=0;i<=n;i++)lit(hops[i][0]*W,hops[i][1]*H,38,i===n?1:.45); if(all){q.globalAlpha=all;q.fillStyle='#fff';q.fillRect(0,0,W,H);q.globalAlpha=1}
+  for(let i=0;i<=n;i++)lit(hops[i][0]*W,hops[i][1]*H,i===n?60:50,i===n?1:.72); if(all){q.globalAlpha=all;q.fillStyle='#fff';q.fillRect(0,0,W,H);q.globalAlpha=1}
   q.globalCompositeOperation='source-in';q.drawImage(floor,0,0,W,H);g.drawImage(mask,0,0,W,H);
-  for(let i=0;i<n;i++)dot(g,hops[i][0]*W,hops[i][1]*H,2.6,'#dff9ffaa');
-  let [x,y]=hops[n]; if(n<3){const b=hops[n+1],p=ease(u/.5)*(1-fl),dx=(b[0]-x)*W,dy=(b[1]-y)*H,X=x*W,Y=y*H;
+  for(let i=0;i<=n;i++){const c=tone(depth(hops[i][0],hops[i][1]));glow(g,hops[i][0]*W,hops[i][1]*H,i===n?34:22,c,i===n?.55:.35);if(i<n)dot(g,hops[i][0]*W,hops[i][1]*H,2.8,c)}
+  let [x,y]=hops[n]; let ang=n?Math.atan2((hops[n][1]-hops[n-1][1])*H,(hops[n][0]-hops[n-1][0])*W):-.5; if(n<3){const b=hops[n+1],p=ease(u/.5)*(1-fl),dx=(b[0]-x)*W,dy=(b[1]-y)*H,X=x*W,Y=y*H;
     if(p>0){const L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;g.strokeStyle=AQUA;g.lineWidth=2.4;g.lineCap='round';g.beginPath();g.moveTo(X-uy*5,Y+ux*5);g.lineTo(X-dx*.5*p,Y-dy*.5*p);g.lineTo(X+uy*5,Y-ux*5);g.stroke();dot(g,X-dx*.5*p,Y-dy*.5*p,4,AQUA);
       for(let i=1;i<9;i++){g.globalAlpha=p*i/9;dot(g,X+dx*p*i/9,Y+dy*p*i/9,1.5,'#fff')}g.globalAlpha=1}
-    x=lerp(x,b[0],fl);y=lerp(y,b[1],fl)}
-  x*=W;y*=H;glow(g,x,y,26,GOLD);g.fillStyle='#fffaf0';g.beginPath();for(let i=0;i<8;i++){const k=i%2?2:9.5,a=i*Math.PI/4;g.lineTo(x+Math.cos(a)*k,y+Math.sin(a)*k)}g.fill();
+    x=lerp(x,b[0],fl);y=lerp(y,b[1],fl);if(p>0){const to=Math.atan2(dy,dx);ang+=Math.atan2(Math.sin(to-ang),Math.cos(to-ang))*Math.min(1,p*2.5)}}
+  x*=W;y*=H;sub(g,x,y,ang);
 }
 
 // Pond: a real two-node network colors the water
