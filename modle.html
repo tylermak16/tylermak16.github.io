@@ -1,0 +1,3746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modle | Tyler Mak</title>
+<meta name="description" content="An idle game about growing a language model: buy layers, data and chips, and pair the parts that belong together.">
+<meta name="theme-color" content="#0d2c3e"><link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+:root{
+  --bg:#050d16;--bg2:#081826;--ink:#e4eef2;--dim:#95aebc;--line:#1a3142;
+  --new:#6fe0e6;--seen:#ffb454;--red:#ff8a80;--grn:#7de6a3;--pur:#c2a4ff;
+  --tile:#0b1c2a;--tile2:#0f2638;--glow:rgba(111,224,230,.18);
+}
+*{box-sizing:border-box}
+html{background:#030910}
+body{
+  margin:0;min-height:100vh;color:var(--ink);
+  font:14px/1.38 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  background:radial-gradient(120% 80% at 50% 0,#0d2c3e,var(--bg) 62%,#030910);
+  -webkit-tap-highlight-color:transparent;overflow-x:clip;
+}
+button,a{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--new);outline-offset:2px;border-radius:6px}
+canvas,svg{display:block}
+h1,h2,h3,p{margin:0}
+
+main{
+  max-width:1360px;margin:0 auto;padding:10px 16px 18px;
+  display:grid;grid-template-columns:300px minmax(310px,1fr) 468px;
+  gap:10px 16px;align-items:start;
+}
+
+header{
+  grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding-bottom:6px;border-bottom:1px solid #122736;
+}
+.vbadge{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;
+  background:#103244;color:var(--new);font-size:12px;font-weight:700;letter-spacing:.02em;
+}
+header h1{font-size:clamp(20px,2vw,25px);font-weight:750;letter-spacing:-.03em;line-height:1.1;color:var(--new)}
+#task-title{font-size:clamp(17px,1.7vw,21px);font-weight:650;line-height:1.18}
+.hsub{color:var(--dim);font-size:13px}
+.hnav{margin-left:auto;display:flex;align-items:center;gap:14px}
+.link{color:var(--dim);text-decoration:underline;text-underline-offset:3px;font-size:13px;padding:3px 0}
+.link:hover{color:var(--ink)}
+
+/* LEFT COLUMN */
+#left{display:flex;flex-direction:column;gap:9px;min-width:0}
+.panel{background:var(--tile);border:1px solid var(--line);border-radius:13px;padding:10px 12px}
+
+#pts-wrap{display:flex;flex-direction:column;gap:3px}
+#pts-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#pts{font-size:30px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#pts-u{font-size:13px;color:var(--dim);font-weight:500}
+#pps-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+#pps{color:var(--new);font-weight:650}
+#pps-preview{font-size:12px;color:var(--grn);font-weight:650;min-height:17px;font-variant-numeric:tabular-nums}
+#pps-preview.neg{color:var(--red)}
+
+#acc-box{display:flex;flex-direction:column;gap:6px}
+#acc-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+#acc{font-size:36px;line-height:1;font-weight:700;color:var(--new);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+#acc-lbl{font-size:12.5px;color:var(--dim);text-align:right;line-height:1.25}
+.bar-trk{position:relative;height:10px;border-radius:99px;background:#102535;overflow:hidden}
+.bar-trk i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#30a8b8,var(--new));transition:width .25s ease-out}
+.bar-trk .mark90{position:absolute;top:0;bottom:0;left:90%;width:2px;background:rgba(255,255,255,.55)}
+
+#rel-btn{
+  display:none;width:100%;padding:11px 14px;border-radius:11px;text-align:center;
+  background:linear-gradient(135deg,#6fe0e6,#98f3e8);color:#042027;
+  font-size:15px;font-weight:750;box-shadow:0 0 22px rgba(111,224,230,.38);
+  animation:pulse 1.8s infinite;
+}
+#rel-btn.show{display:block}
+#rel-btn small{display:block;font-size:12px;font-weight:600;opacity:.82;margin-top:1px}
+@keyframes pulse{0%,100%{box-shadow:0 0 14px rgba(111,224,230,.3)}50%{box-shadow:0 0 28px rgba(111,224,230,.65)}}
+
+#mem-box{display:flex;flex-direction:column;gap:5px}
+#mem-head{display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+#mem-head b{color:var(--ink);font-weight:600}
+#mem-head b.warn{color:var(--seen)}
+#mem-head b.bad{color:var(--red)}
+.mem-trk{height:7px;border-radius:99px;background:#102535;overflow:hidden}
+.mem-trk i{display:block;height:100%;border-radius:99px;background:var(--seen);transition:width .25s}
+.mem-trk i.bad{background:var(--red)}
+#wrong{font-size:13px;line-height:1.32;color:var(--dim);padding-top:2px}
+#wrong b{color:var(--red);font-weight:650}
+#wrong.ok b{color:var(--new)}
+
+/* PAIRS PANEL */
+#pairs-box{display:flex;flex-direction:column;gap:6px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+#pairs-list{display:flex;flex-direction:column;gap:5px;max-height:186px;overflow-y:auto;padding-right:3px;scrollbar-width:thin;scrollbar-color:#23495e transparent}
+#pairs-list::-webkit-scrollbar{width:5px}
+#pairs-list::-webkit-scrollbar-track{background:transparent}
+#pairs-list::-webkit-scrollbar-thumb{background:#23495e;border-radius:99px}
+.pair-row{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;
+  font-size:11.5px;line-height:1.15;
+}
+.pair-pill{
+  padding:4px 7px;border-radius:7px;background:#102a3b;border:1px solid #244b62;
+  color:var(--ink);font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.pair-row.fresh .pair-pill{border-color:var(--seen);background:#252012}
+.pair-link{
+  display:flex;align-items:center;gap:2px;color:var(--seen);font-weight:750;font-size:11px;
+  font-variant-numeric:tabular-nums;
+}
+.pair-link::before,.pair-link::after{content:"";display:block;width:10px;height:2px;background:var(--seen);border-radius:2px}
+#pair-fact{
+  font-size:12px;line-height:1.32;color:#b8d0dc;background:#081622;
+  border-left:2.5px solid var(--seen);padding:5px 8px;border-radius:0 7px 7px 0;
+}
+#pair-fact:empty{display:none}
+.pairs-empty{font-size:12.5px;color:var(--dim);line-height:1.32}
+
+/* MIDDLE COLUMN */
+#mid{display:flex;flex-direction:column;gap:9px;min-width:0}
+
+/* LIVE ANSWER ENGINE */
+#engine-box{
+  background:#091a28;border:1px solid #193447;border-radius:14px;
+  padding:10px 12px;min-height:242px;display:flex;flex-direction:column;gap:7px;
+  position:relative;overflow:hidden;transition:border-color .2s;
+}
+#engine-box.ok{border-color:#1e5360}
+#engine-box.bad{border-color:#53282e}
+.eng-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--dim)}
+.eng-mode{padding:2px 8px;border-radius:99px;background:#112c3d;color:#b9d4e0;font-weight:650}
+.eng-mode.fast{background:#123b45;color:var(--new)}
+.eng-mode.warp{background:#2d2247;color:var(--pur)}
+.eng-stat{font-variant-numeric:tabular-nums}
+
+/* Mode 1: Single Card */
+#single-view{display:flex;flex-direction:column;gap:7px;flex:1}
+.qbody{min-height:112px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.qart{display:flex;justify-content:center;align-items:center}
+.qart svg{width:100%;max-width:228px;height:106px;border-radius:9px;background:#06131e}
+.qtxt{font-size:15.5px;line-height:1.34;color:#eef6fa;margin:0}
+.qart+.qtxt{font-size:13.5px;color:var(--dim);text-align:center}
+.qdoc{font-size:12.5px;line-height:1.32;background:#06131e;border-radius:9px;padding:7px 9px;color:#c8dae3;display:grid;gap:4px}
+.qdoc .cut{border-top:1px dashed #294659;padding-top:4px;color:#9fc0d0}
+.qans{
+  margin-top:auto;padding-top:7px;border-top:1px solid #152c3d;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.qans-main{min-width:0;flex:1}
+.qmodel{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.qmodel small{font-size:12px;color:var(--dim)}
+.qmodel strong{font-size:16px;line-height:1.22;font-weight:650;word-break:break-word}
+.qmodel strong.ok{color:var(--new)}
+.qmodel strong.bad{color:var(--red)}
+.qright{font-size:12px;color:#9ab5c2;margin-top:2px}
+.qmark{flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:8px;font-size:12.5px;font-weight:650;white-space:nowrap}
+.qmark.ok{background:#0f3740;color:var(--new)}
+.qmark.bad{background:#3a1d22;color:var(--red)}
+.qpay{margin-left:3px;padding:1px 6px;border-radius:6px;background:#165664;color:#e9fbff;font-size:12px;font-variant-numeric:tabular-nums;animation:poppay .45s ease-out}
+@keyframes poppay{0%{transform:translateY(4px) scale(.9);opacity:.3}50%{transform:translateY(-2px) scale(1.08);opacity:1}100%{transform:none;opacity:1}}
+
+/* Mode 2: Stream of mini cards */
+#stream-view{display:none;flex-direction:column;gap:5px;flex:1;overflow:hidden}
+.scard{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;
+  background:#071520;border:1px solid #142b3c;border-left:3px solid var(--new);
+  border-radius:8px;padding:5px 8px;font-size:12.5px;animation:slideIn .2s ease-out;
+}
+.scard.bad{border-left-color:var(--red);background:#1b1116}
+.scard .sq{color:#bfd2dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scard .sa{font-weight:650;color:var(--new);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scard.bad .sa{color:var(--red)}
+.scard .spay{grid-row:1/3;grid-column:2;font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--new);background:#0f3740;padding:2px 7px;border-radius:6px}
+.scard.bad .spay{color:var(--red);background:#3a1d22}
+@keyframes slideIn{from{opacity:.75;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* Mode 3: Waterfall canvas + funny wrong spotlight */
+#warp-view{display:none;flex-direction:column;gap:7px;flex:1}
+#waterfall{width:100%;height:112px;border-radius:9px;background:#051019}
+#funny-card{
+  background:#1c1116;border:1px solid #4d262d;border-radius:10px;padding:8px 10px;
+  display:flex;flex-direction:column;gap:3px;min-height:82px;justify-content:center;
+}
+#funny-card .ftag{font-size:11px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.03em;display:flex;justify-content:space-between}
+#funny-card .fq{font-size:13px;color:#d8e5ec;line-height:1.28}
+#funny-card .fa{font-size:14.5px;font-weight:700;color:var(--red);line-height:1.24}
+#funny-card .fr{font-size:12px;color:#9eb7c4}
+
+/* NETWORK CANVAS */
+#net-panel{display:flex;flex-direction:column;gap:5px}
+#net-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+#net-title{font-size:13px;font-weight:650;color:var(--ink)}
+#net-meta{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+#net{width:100%;height:316px;border-radius:10px;background:#06131e}
+#net-tags{display:flex;gap:5px;flex-wrap:wrap;min-height:20px}
+.ntag{font-size:11px;padding:2px 7px;border-radius:99px;background:#0f2838;color:#a7cad8;border:1px solid #1e3f54}
+
+/* RIGHT COLUMN: SHOP */
+#right{display:flex;flex-direction:column;gap:9px;min-width:0}
+.shop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shop-head h2{font-size:13px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+#mult-toggle{
+  display:none;align-items:center;background:#0b1f2e;border:1px solid #204258;border-radius:8px;padding:2px;gap:2px;
+}
+#mult-toggle.show{display:inline-flex}
+#mult-toggle button{padding:3px 9px;border-radius:6px;font-size:12px;font-weight:700;color:var(--dim)}
+#mult-toggle button.on{background:var(--new);color:#042027}
+
+#reps{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.rep{
+  position:relative;display:flex;flex-direction:column;gap:4px;
+  background:var(--tile);border:1.5px solid #1b3649;border-radius:11px;padding:8px 10px;
+  transition:border-color .15s,background .15s,transform .08s;
+}
+.rep.can{border-color:#266978;background:#0e2535}
+.rep.can:hover,.rep.can:focus-visible{border-color:var(--new);background:#123042}
+.rep:active:not([aria-disabled=true]){transform:scale(.985)}
+.rep[aria-disabled=true]{opacity:.68;cursor:default}
+.rep.teach{
+  border-color:var(--seen);box-shadow:0 0 0 2px rgba(255,180,84,.35),0 0 20px rgba(255,180,84,.28);
+  animation:teachPulse 1.3s infinite;
+}
+@keyframes teachPulse{0%,100%{box-shadow:0 0 0 2px rgba(255,180,84,.35),0 0 16px rgba(255,180,84,.25)}50%{box-shadow:0 0 0 3px rgba(255,180,84,.65),0 0 28px rgba(255,180,84,.48)}}
+.teach-tag{
+  position:absolute;top:-10px;right:8px;background:var(--seen);color:#1f1300;
+  font-size:11px;font-weight:750;padding:1px 7px;border-radius:99px;
+}
+.rep-top{display:flex;align-items:center;gap:7px}
+.rep-top svg{width:19px;height:19px;color:var(--new);flex:none}
+.rep-name{font-size:14px;font-weight:650;flex:1}
+.rep-lv{font-size:12.5px;font-weight:700;color:var(--new);font-variant-numeric:tabular-nums}
+.rep-desc{font-size:11.5px;color:var(--dim);line-height:1.25}
+.rep-foot{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:2px;font-variant-numeric:tabular-nums}
+.rep-cost{font-size:13px;font-weight:700;color:var(--ink)}
+.rep.can .rep-cost{color:var(--new)}
+.rep-wait{font-size:11.5px;color:var(--dim)}
+
+#upgs-wrap{display:flex;flex-direction:column;gap:6px}
+#upgs{display:flex;flex-direction:column;gap:6px}
+.upg{
+  display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 9px;align-items:center;
+  background:var(--tile);border:1.5px solid #1b3649;border-radius:11px;padding:8px 10px;
+  transition:border-color .15s,background .15s,transform .08s;
+}
+.upg.can{border-color:#266978;background:#0e2535}
+.upg.can:hover,.upg.can:focus-visible{border-color:var(--new);background:#123042}
+.upg.pair-ready{border-color:#695024}
+.upg.pair-ready.can{border-color:var(--seen);background:#1a2224}
+.upg:active:not([aria-disabled=true]){transform:scale(.99)}
+.upg[aria-disabled=true]{opacity:.7;cursor:default}
+.upg svg{width:20px;height:20px;color:#8cb0c2;grid-row:1/4}
+.upg.can svg{color:var(--new)}
+.upg.pair-ready svg{color:var(--seen)}
+.upg-line{font-size:13px;font-weight:600;line-height:1.24;color:var(--ink)}
+.upg-real{font-size:11.5px;color:var(--dim);font-style:italic}
+.upg-pair{font-size:11.5px;color:var(--seen);font-weight:650;margin-top:1px}
+.upg-right{grid-column:3;grid-row:1/4;text-align:right;font-variant-numeric:tabular-nums;min-width:74px}
+.upg-cost{display:block;font-size:13.5px;font-weight:700;color:var(--ink)}
+.upg.can .upg-cost{color:var(--new)}
+.upg.pair-ready.can .upg-cost{color:var(--seen)}
+.upg-eta{display:block;font-size:11px;color:var(--dim)}
+
+#hover-bar{
+  font-size:12.5px;color:#b7d4e0;background:#081724;border:1px solid #163042;
+  border-radius:9px;padding:6px 10px;min-height:31px;display:flex;align-items:center;
+  justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums;
+}
+#hover-bar b{color:var(--new)}
+#hover-bar b.up{color:var(--grn)}
+
+/* TOAST */
+#toast{
+  position:fixed;left:50%;bottom:16px;transform:translate(-50%,160%);
+  transition:transform .38s cubic-bezier(.2,1.15,.35,1);z-index:20;
+  background:#123446;border:1.5px solid var(--seen);color:var(--ink);
+  border-radius:12px;padding:9px 14px;box-shadow:0 12px 38px #000b;
+  max-width:min(460px,calc(100vw - 24px));font-size:13px;line-height:1.32;pointer-events:none;
+}
+#toast.up{transform:translate(-50%,0)}
+#toast strong{color:var(--seen);display:block;font-size:13.5px}
+
+/* DIALOGS */
+dialog{
+  border:1px solid #224459;border-radius:18px;background:#0a1c2b;color:var(--ink);
+  width:min(680px,calc(100vw - 24px));max-height:92vh;overflow:auto;padding:20px 22px;
+  box-shadow:0 22px 70px #000d;
+}
+dialog::backdrop{background:rgba(2,8,15,.84)}
+dialog h2{font-size:21px;font-weight:700;margin-bottom:6px}
+dialog p{color:#b9cdd7;margin:8px 0;line-height:1.45}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.choice{
+  display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:13px;
+  background:#0f2839;border:1.5px solid #28566e;transition:border-color .15s,background .15s;
+}
+.choice:hover,.choice:focus-visible{border-color:var(--new);background:#133348}
+.choice h3{font-size:15.5px;font-weight:700;color:var(--ink)}
+.choice em{font-style:italic;font-size:12.5px;color:var(--new)}
+.choice span{font-size:13px;color:#bfd3dd;line-height:1.35}
+.dlg-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn-pri{flex:1;min-width:130px;text-align:center;padding:10px 14px;border-radius:10px;background:var(--new);color:#042027;font-weight:700;font-size:14px}
+.btn-sec{flex:1;min-width:130px;text-align:center;padding:10px 14px;border-radius:10px;background:#142e40;color:var(--ink);font-weight:600;font-size:14px}
+
+#finale-canvas{width:100%;height:240px;border-radius:13px;background:#040d16;margin:10px 0 12px;border:1px solid #1a3a4f}
+.fin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.fstat{background:#071622;border:1px solid #163042;border-radius:10px;padding:8px 10px;text-align:center}
+.fstat b{display:block;font-size:18px;color:var(--new);font-variant-numeric:tabular-nums}
+.fstat span{font-size:11.5px;color:var(--dim)}
+
+.kbd-hint{font-size:11.5px;color:#6f8b9a;text-align:center;margin-top:2px}
+
+@media(max-width:1180px){
+  main{grid-template-columns:270px minmax(260px,1fr) 416px;gap:8px 12px;padding:8px 12px 16px}
+}
+@media(max-width:940px){
+  main{display:flex;flex-direction:column;padding:8px 12px 28px;gap:9px}
+  header{gap:4px 10px;padding-bottom:4px}
+  #task-title{font-size:16.5px}
+  #left{
+    position:sticky;top:0;z-index:8;background:#061623f4;margin:0 -12px;padding:7px 12px;
+    border-bottom:1px solid #173245;display:grid;grid-template-columns:1fr 1fr;gap:6px;backdrop-filter:blur(6px);
+  }
+  #left .panel{padding:6px 9px}
+  #pts{font-size:21px}
+  #pps-row{font-size:11.5px;flex-direction:column;gap:0}
+  #pps-preview{display:none}
+  #acc{font-size:22px}
+  #acc-lbl{font-size:11px}
+  #mem-box{gap:3px}
+  #mem-head{font-size:11px}
+  #wrong{font-size:11.5px}
+  #rel-btn{padding:7px 10px;font-size:13px}
+  #rel-btn small{display:none}
+  #pairs-box{display:none}
+  #pairs-mobile{display:flex!important}
+  #engine-box{min-height:196px}
+  #net{height:230px}
+  #reps{grid-template-columns:1fr 1fr;gap:6px}
+  .rep{padding:8px 9px}
+  .upg{padding:9px 10px}
+  .choices{grid-template-columns:1fr}
+  .fin-stats{grid-template-columns:repeat(2,1fr)}
+  .kbd-hint{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#soundBtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#soundBtn[aria-pressed=true]{color:var(--new)}
+</style>
+</head>
+<body data-place="deep">
+<main>
+  <header>
+    <h1>Modle</h1>
+    <span class="vbadge" id="vbadge">v1</span>
+    <p id="task-title">Tell cats from dogs</p>
+    <span class="hsub" id="task-sub">800K params</span>
+    <nav class="hnav">
+      <a class="link" href="games.html">Games</a>
+      <button class="link" id="btn-about">About</button>
+      <button class="link" id="btn-reset">Reset</button>
+    </nav>
+  </header>
+
+  <section id="left" aria-label="Model status">
+    <div class="panel" id="pts-wrap">
+      <div id="pts-row"><b id="pts">10</b><span id="pts-u">pts</span></div>
+      <div id="pps-row"><span><span id="pps">+2.0/s</span></span><span id="qps-lbl">0.5 answers/s</span></div>
+      <div id="pps-preview"></div>
+    </div>
+
+    <div class="panel" id="acc-box">
+      <div id="acc-top">
+        <div id="acc">14.0%</div>
+        <div id="acc-lbl">right answers<br>release at 90%</div>
+      </div>
+      <div class="bar-trk" aria-hidden="true"><i id="acc-bar" style="width:14%"></i><span class="mark90"></span></div>
+      <button id="rel-btn">Release version 1<small>Keep accelerating on a harder task</small></button>
+      <div id="mem-box">
+        <div id="mem-head"><span>Memorizing</span><b id="mem-val">0%</b></div>
+        <div class="mem-trk" aria-hidden="true"><i id="mem-bar" style="width:0%"></i></div>
+        <div id="wrong" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="pairs-box">
+      <div class="sec-h"><span>Paired parts</span><span id="pairs-cnt">0 / 21</span></div>
+      <div id="pairs-list"><p class="pairs-empty">Parts that belong together multiply each other (×1.5) and link here.</p></div>
+      <div id="pair-fact"></div>
+    </div>
+  </section>
+
+  <section id="mid" aria-label="Live answers and network">
+    <div id="engine-box" aria-label="Model answering live">
+      <div class="eng-top">
+        <span class="eng-mode" id="eng-mode">Live answers</span>
+        <span class="eng-stat" id="eng-stat">0 right</span>
+      </div>
+      <div id="single-view"></div>
+      <div id="stream-view"></div>
+      <div id="warp-view">
+        <canvas id="waterfall" aria-label="High-speed stream of right answers"></canvas>
+        <div id="funny-card">
+          <div class="ftag"><span>Notable miss</span><span id="funny-rate"></span></div>
+          <div class="fq" id="funny-q"></div>
+          <div class="fa" id="funny-a"></div>
+          <div class="fr" id="funny-r"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="net-panel">
+      <div id="net-head">
+        <span id="net-title">Your model: 800K parameters</span>
+        <span id="net-meta">2 layers × 4 units · Data 1</span>
+      </div>
+      <canvas id="net" role="img" aria-label="Growing diagram of your neural network"></canvas>
+      <div id="net-tags"></div>
+    </div>
+  </section>
+
+  <section id="right" aria-label="Shop">
+    <div class="shop-head">
+      <h2>Scale your model</h2>
+      <div id="mult-toggle" role="group" aria-label="Buy amount">
+        <button data-x="1" class="on">×1</button>
+        <button data-x="10">×10</button>
+      </div>
+    </div>
+    <div id="reps"></div>
+
+    <div id="upgs-wrap">
+      <div class="shop-head">
+        <h2>Upgrades</h2>
+        <span class="hsub" id="upgs-cnt">0 / 48 owned</span>
+      </div>
+      <div id="upgs"></div>
+      <div id="hover-bar"><span>Point at any item to preview pts/s.</span></div>
+      <div class="kbd-hint">Keys: 1–4 scale · 5–8 upgrades · X ×10 · R release</div>
+    </div>
+
+    <div class="panel" id="pairs-mobile" style="display:none;flex-direction:column;gap:6px">
+      <div class="sec-h"><span>Paired parts</span><span id="pairs-cnt-m">0 / 21</span></div>
+      <div id="pairs-list-m"></div>
+      <div id="pair-fact-m"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+
+<script id="engine">
+'use strict';
+// ===== RULES & CONSTANTS =====
+// Every upgrade and pair direction comes from real ML research; all numbers are invented.
+const VERSIONS = [
+  { v: 1, name: 'Tell cats from dogs',                      kind: 'cats',   need: 120, basePay: 14,   paramScale: 8e5,   theme: 'teal',   note: 'Pet drawings' },
+  { v: 2, name: 'Finish sentences on a phone',              kind: 'phone',  need: 295, basePay: 30,   paramScale: 2.5e6, theme: 'aqua',   note: 'Autocomplete' },
+  { v: 3, name: 'Answer questions about 300-page books',    kind: 'books',  need: 440, basePay: 65,   paramScale: 8.5e6, theme: 'indigo', note: 'Long documents' },
+  { v: 4, name: 'Understand 100 languages',                 kind: 'speech', need: 580, basePay: 140,  paramScale: 3.0e7, theme: 'amber',  note: 'Multilingual' },
+  { v: 5, name: 'Solve olympiad math',                      kind: 'math',   need: 750, basePay: 310,  paramScale: 1.0e8, theme: 'violet', note: 'Step-by-step math' },
+  { v: 6, name: "Answer questions about this morning's news", kind: 'news', need: 930, basePay: 680,  paramScale: 5.2e8, theme: 'gold',   note: 'Live changing facts' }
+];
+
+// 48 one-time upgrades (8 per version). Reuses all 29 non-repeatable parts from e2 + 19 real ML techniques.
+const UPGRADES = [
+  // V1: Cats & dogs (first 2 visible immediately!)
+  { id:'aug',       v:1, c:0.9,  pay:1.08, data:1.35, ic:'data',   real:'Data augmentation',       tag:'Augmentation',      line:'Flips and crops training images: +35% data, +8% pay', req:s=>true },
+  { id:'batch',     v:1, c:2.0,  spd:1.30,            ic:'chip',   real:'Mini-batching',           tag:'Mini-batching',     line:'Answers 4 questions at once on each chip: 1.3× faster', req:s=>true },
+  { id:'drop',      v:1, c:4.2,  pay:1.08, drop:0.45, ic:'drop',   real:'Dropout',                 tag:'Dropout',           line:'Hides random units while learning: cuts memorizing 45%', req:s=>s.L>=3||s.mem>0.02 },
+  { id:'resid',     v:1, c:8.6,  pay:1.08, cap:1.24,  ic:'resid',  real:'Residual connections',    tag:'Residuals',         line:'Shortcuts past layers: +24% depth power, deep stacks train', req:s=>s.L>=4 },
+  { id:'norm',      v:1, c:17.5, spd:1.18,            ic:'norm',   real:'Normalization',           tag:'Normalization',     line:'Keeps layer signals steady: answers 1.18× faster', req:s=>s.L>=5 },
+  { id:'adam',      v:1, c:35.0, pay:1.08, cap:1.18,  ic:'opt',    real:'Adam optimizer',          tag:'Adam',              line:'Adapts each weight’s step size: +18% learning power', req:s=>s.buys>=9 },
+  { id:'wd',        v:1, c:70.0, pay:1.08, drop:0.25, ic:'drop',   real:'Weight decay',            tag:'Weight decay',      line:'Gently shrinks oversized weights: cuts memorizing 25%', req:s=>s.buys>=13 },
+  { id:'cosine',    v:1, c:140,  pay:1.10, acc:0.04,  ic:'norm',   real:'Cosine schedule',         tag:'Cosine schedule',   line:'Slows steps smoothly near the finish: +4% right, +10% pay', req:s=>s.buys>=17 },
+
+  // V2: Phone autocomplete
+  { id:'web',       v:2, c:1.0,  pay:1.08, data:1.50, pen:0.02, ic:'web',   real:'Unfiltered web data', tag:'Web text',          line:'Scrapes internet comments: +50% data, 2% more mistakes', req:s=>s.ver>=2 },
+  { id:'text',      v:2, c:2.1,  pay:1.06, cap:1.18,            ic:'text',  real:'High-quality data',   tag:'Textbooks',         line:'Trains on 10,000 clean textbooks: +18% power, +6% pay', req:s=>s.ver>=2 },
+  { id:'clean',     v:2, c:4.4,  pay:1.06, data:1.40,           ic:'clean', real:'Data cleaning',       tag:'Data cleaning',     line:'Throws out spam and exact copies: +40% effective data', req:s=>s.ver>=2 },
+  { id:'lib',       v:2, c:9.2,  pay:1.06, data:1.35,           ic:'lib',   real:'Repeated data',       tag:'One library',       line:'Reads one library four times over: +35% effective data', req:s=>s.ver>=2 },
+  { id:'quant',     v:2, c:19.5, spd:2.00, pen:0.01,            ic:'quant', real:'Quantization',        tag:'Quantization',      line:'Runs on half the memory: answers 2× faster, 1% more mistakes', req:s=>s.ver>=2 },
+  { id:'pre',       v:2, c:42.0, pay:1.06, cap:1.22, acc:0.05,  ic:'pre',   real:'Pretrained model',    tag:'Pretrained',        line:'Starts knowing what a giant knows: +22% power, +5% right', req:s=>s.ver>=2 },
+  { id:'lora',      v:2, c:88.0, spd:1.12,                      ic:'lora',  real:'LoRA',                tag:'LoRA',              line:'Trains a thin adapter beside the model: 1.12× faster', req:s=>s.ver>=2 },
+  { id:'fp16',      v:2, c:185,  spd:1.14,                      ic:'chip',  real:'Mixed precision',     tag:'FP16',              line:'Uses 16-bit math on chip cores: answers 1.14× faster', req:s=>s.ver>=2 },
+
+  // V3: 300-page books
+  { id:'ctx',       v:3, c:1.0,  pay:1.06, cap:1.20,            ic:'ctx',   real:'Long context',        tag:'Long context',      line:'Reads 300 pages at once: +20% power, +6% pay', req:s=>s.ver>=3 },
+  { id:'novel',     v:3, c:2.2,  pay:1.06, data:1.45,           ic:'novel', real:'Long documents',      tag:'Whole novels',      line:'Trains on whole unsplit novels: +45% data, +6% pay', req:s=>s.ver>=3 },
+  { id:'attn',      v:3, c:4.8,  spd:1.14,                      ic:'attn',  real:'Sparse attention',    tag:'Sparse attn',       line:'Skips distant words that don’t matter: 1.14× faster', req:s=>s.ver>=3 },
+  { id:'flash',     v:3, c:10.2, spd:1.16,                      ic:'chip',  real:'FlashAttention',      tag:'FlashAttention',    line:'Keeps attention inside fast chip memory: 1.16× faster', req:s=>s.ver>=3 },
+  { id:'kv',        v:3, c:21.5, spd:1.15,                      ic:'ctx',   real:'KV cache',            tag:'KV cache',          line:'Remembers earlier pages instead of re-reading: 1.15× faster', req:s=>s.ver>=3 },
+  { id:'rope',      v:3, c:46.0, pay:1.06, cap:1.18,            ic:'norm',  real:'Rotary embeddings',   tag:'RoPE',              line:'Tracks word distance by angle: +18% long-text power', req:s=>s.ver>=3 },
+  { id:'notes',     v:3, c:98.0, pay:1.06, cap:1.16,            ic:'notes', real:'Summarizing in steps',tag:'Step notes',        line:'Summarizes each chapter in steps: +16% power, +6% pay', req:s=>s.ver>=3 },
+  { id:'rate',      v:3, c:205,  pay:1.08, acc:0.04,            ic:'rate',  real:'Human feedback',      tag:'RLHF',              line:'People grade and rank its answers: +4% right, +8% pay', req:s=>s.ver>=3 },
+
+  // V4: 100 languages
+  { id:'bpe',       v:4, c:1.0,  spd:1.12, cap:1.18,            ic:'digits',real:'Subword tokenization',tag:'BPE tokens',        line:'Shares word pieces across languages: +18% power, 1.12× faster', req:s=>s.ver>=4 },
+  { id:'moe',       v:4, c:2.2,  spd:1.14, cap:1.22,            ic:'moe',   real:'Mixture of experts',  tag:'MoE',               line:'Routes each word to specialists: +22% power, 1.14× faster', req:s=>s.ver>=4 },
+  { id:'synth',     v:4, c:4.8,  pay:1.06, data:1.50,           ic:'synth', real:'Synthetic data',      tag:'AI essays',         line:'Trains on clean lessons from a bigger AI: +50% data', req:s=>s.ver>=4 },
+  { id:'distill_u', v:4, c:10.5, pay:1.06, cap:1.20,            ic:'dist',  real:'Distillation',        tag:'Distillation',      line:'Copies a teacher’s soft probabilities: +20% power, +6% pay', req:s=>s.ver>=4 },
+  { id:'cram',      v:4, c:22.5, pay:1.06, cap:1.18,            ic:'cram',  real:'Fine-tuning',         tag:'Fine-tuning',       line:'Focuses extra training on the task: +18% power, +6% pay', req:s=>s.ver>=4 },
+  { id:'replay',    v:4, c:48.0, pay:1.06, data:1.35,           ic:'replay',real:'Replay',              tag:'Replay',            line:'Mixes 1% old examples back in: +35% data, stops forgetting', req:s=>s.ver>=4 },
+  { id:'tp',        v:4, c:102,  spd:1.16,                      ic:'chip',  real:'Tensor parallelism',  tag:'Tensor parallel',   line:'Splits wide layers across linked chips: 1.16× faster', req:s=>s.ver>=4 },
+  { id:'swiglu',    v:4, c:215,  pay:1.06, cap:1.18,            ic:'resid', real:'Gated MLP (SwiGLU)',  tag:'SwiGLU',            line:'Adds a learned gate to every layer: +18% power, +6% pay', req:s=>s.ver>=4 },
+
+  // V5: Olympiad math
+  { id:'code',      v:5, c:1.0,  pay:1.06, cap:1.20,            ic:'code',  real:'Code in training data',tag:'Code data',        line:'Trains on millions of programs: +20% reasoning power', req:s=>s.ver>=5 },
+  { id:'steps',     v:5, c:2.2,  pay:1.06, data:1.45,           ic:'steps', real:'Step-by-step solutions',tag:'Homework',        line:'Trains on worked step-by-step proofs: +45% data, +6% pay', req:s=>s.ver>=5 },
+  { id:'digits',    v:5, c:4.8,  pay:1.06, cap:1.16,            ic:'digits',real:'Digit tokenization',  tag:'Digit tokens',      line:'Reads numbers one digit at a time: +16% arithmetic power', req:s=>s.ver>=5 },
+  { id:'cot',       v:5, c:10.5, pay:2.00, cap:1.20,            ic:'cot',   real:'Chain of thought',    tag:'CoT',               line:'Right answers pay double on math (×2.0), +20% power', req:s=>s.ver>=5 },
+  { id:'rl',        v:5, c:25.0, pay:1.06, cap:1.22,            ic:'rl',    real:'Reinforcement learning',tag:'RL',              line:'Rewards reasoning paths that end right: +22% power, +6% pay', req:s=>s.ver>=5 },
+  { id:'vote',      v:5, c:56.0, pay:1.06, cap:1.16,            ic:'vote',  real:'Self-consistency',    tag:'Majority vote',     line:'Solves five ways and picks the consensus: +16% power', req:s=>s.ver>=5 },
+  { id:'calc',      v:5, c:122,  pay:1.06, cap:1.18,            ic:'calc',  real:'Tool use',            tag:'Tool use',          line:'Writes and runs a check program: +18% power, +6% pay', req:s=>s.ver>=5 },
+  { id:'spec',      v:5, c:260,  spd:1.18,                      ic:'chip',  real:'Speculative decoding',tag:'Speculative',       line:'Small draft model proposes, giant verifies: 1.18× faster', req:s=>s.ver>=5 },
+
+  // V6: This morning's news
+  { id:'rag',       v:6, c:1.0,  pay:1.08, cap:1.24,            ic:'rag',   real:'Retrieval (RAG)',     tag:'Retrieval',         line:'Looks up fresh sources before answering: +24% power, +8% pay', req:s=>s.ver>=6 },
+  { id:'ency',      v:6, c:2.2,  pay:1.06, data:1.45,           ic:'ency',  real:'Reference data',      tag:'Encyclopedia',      line:'Indexes a full reference encyclopedia: +45% data, +6% pay', req:s=>s.ver>=6 },
+  { id:'pp',        v:6, c:5.0,  spd:1.16,                      ic:'chip',  real:'Pipeline parallelism',tag:'Pipeline',          line:'Streams layer stages across a chip cluster: 1.16× faster', req:s=>s.ver>=6 },
+  { id:'ckpt',      v:6, c:11.0, pay:1.06, cap:1.20,            ic:'layer', real:'Gradient checkpointing',tag:'Checkpointing',   line:'Recomputes activations to fit giant models: +20% power', req:s=>s.ver>=6 },
+  { id:'curr',      v:6, c:24.0, pay:1.06, cap:1.16,            ic:'steps', real:'Curriculum learning', tag:'Curriculum',        line:'Teaches easy examples before hard ones: +16% power', req:s=>s.ver>=6 },
+  { id:'gqa',       v:6, c:52.0, spd:1.15,                      ic:'attn',  real:'Grouped-query attention',tag:'GQA',            line:'Shares attention heads to cut memory traffic: 1.15× faster', req:s=>s.ver>=6 },
+  { id:'verif',     v:6, c:115,  pay:1.06, cap:1.18,            ic:'rl',    real:'Process reward model',tag:'Verifier',          line:'Scores every step with a verifier model: +18% power, +6% pay', req:s=>s.ver>=6 },
+  { id:'fp8',       v:6, c:250,  spd:1.20,                      ic:'quant', real:'FP8 training',        tag:'FP8',               line:'Runs frontier weights at 8-bit float: 1.20× faster', req:s=>s.ver>=6 }
+];
+const UPG_MAP = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
+
+// 21 real pairs backed by published ML research
+const PAIRS = [
+  { id:'p_res_L',      v:1, a:'many_layers', b:'resid',     mult:1.5, cap:1.18, repeat:true, fact:'Residual shortcuts let deep stacks train without signals fading out (He 2015).' },
+  { id:'p_data_size',  v:1, a:'more_data',   b:'big_model', mult:1.5, cap:1.16, repeat:true, fact:'Model size and training data scale best together (Hoffmann 2022, Chinchilla).' },
+  { id:'p_res_norm',   v:1, a:'resid',       b:'norm',      mult:1.5, cap:1.15, fact:'Residuals plus normalization form the core of every standard Transformer layer (Vaswani 2017).' },
+  { id:'p_clean_web',  v:2, a:'clean',       b:'web',       mult:1.5, cap:1.16, fact:'Filtering duplicates and spam out of web scrapes makes models learn faster (Lee 2021).' },
+  { id:'p_drop_lib',   v:2, a:'drop',        b:'lib',       mult:1.5, cap:1.14, fact:'Dropout lets models gain more from repeated text without memorizing it (Xue 2023).' },
+  { id:'p_pre_lora',   v:2, a:'pre',         b:'lora',      mult:1.5, cap:1.18, fact:'LoRA freezes a pretrained giant and trains a tiny adapter beside it (Hu 2021).' },
+  { id:'p_q_lora',     v:2, a:'quant',       b:'lora',      mult:1.5, cap:1.14, fixQuant:true, fact:'QLoRA rounds the base model and keeps the adapter exact, losing almost nothing (Dettmers 2023).' },
+  { id:'p_ctx_novel',  v:3, a:'ctx',         b:'novel',     mult:1.5, cap:1.18, fact:'A model only learns to use a long window when trained on whole long documents (Xiong 2023).' },
+  { id:'p_ctx_attn',   v:3, a:'ctx',         b:'attn',      mult:1.5, cap:1.15, fact:'Sparse attention skips distant word pairs so long windows stay affordable (Beltagy 2020).' },
+  { id:'p_rate_notes', v:3, a:'rate',        b:'notes',     mult:1.5, cap:1.16, fact:'Human feedback on step-by-step summaries beats grading whole books at once (Wu 2021).' },
+  { id:'p_rate_web',   v:3, a:'rate',        b:'web',       mult:1.5, cap:1.12, fact:'Human feedback turns a raw web-text predictor into a helpful assistant (Ouyang 2022).' },
+  { id:'p_syn_dist',   v:4, a:'synth',       b:'distill_u', mult:1.5, cap:1.20, fact:'Clean teacher lessons let a smaller student punch far above its size (Hinton 2015).' },
+  { id:'p_cram_rep',   v:4, a:'cram',        b:'replay',    mult:1.5, cap:1.18, fact:'Mixing even 1% old examples stops fine-tuning from causing catastrophic forgetting (Scialom 2022).' },
+  { id:'p_code_cot',   v:5, a:'code',        b:'cot',       mult:1.5, cap:1.16, fact:'Training on computer code sharpens step-by-step math reasoning (Ma 2023).' },
+  { id:'p_cot_steps',  v:5, a:'cot',         b:'steps',     mult:1.5, cap:1.14, fact:'Worked step-by-step examples teach a model how to reason, not just guess answers (Lightman 2023).' },
+  { id:'p_cot_rl',     v:5, a:'cot',         b:'rl',        mult:1.5, cap:1.16, fact:'Rewarding chains of thought that end right teaches longer, better reasoning (DeepSeek-R1 2025).' },
+  { id:'p_cot_vote',   v:5, a:'cot',         b:'vote',      mult:1.5, cap:1.12, fact:'Wrong paths rarely agree with each other, while right chains converge on one answer (Wang 2022).' },
+  { id:'p_code_calc',  v:5, a:'code',        b:'calc',      mult:1.5, cap:1.14, fact:'A model that writes and runs a small program beats guessing arithmetic (Gao 2022, PAL).' },
+  { id:'p_dig_steps',  v:5, a:'digits',      b:'steps',     mult:1.5, cap:1.12, fact:'Reading numbers one digit at a time makes multi-step arithmetic easier to learn (Singh 2024).' },
+  { id:'p_rag_ctx',    v:6, a:'rag',         b:'ctx',       mult:1.5, cap:1.20, fact:'Retrieval finds fresh pages and long context gives the model room to read them (Xu 2023).' },
+  { id:'p_rag_ency',   v:6, a:'rag',         b:'ency',      mult:1.5, cap:1.18, fact:'The original RAG system searched Wikipedia before writing every answer (Lewis 2020).' }
+];
+
+function partLabel(key) {
+  if (key === 'many_layers') return 'Many layers (8+)';
+  if (key === 'more_data') return 'More data (7+)';
+  if (key === 'big_model') return 'Bigger model';
+  return UPG_MAP[key] ? UPG_MAP[key].tag : key;
+}
+
+function hasPart(s, key) {
+  if (key === 'many_layers') return s.maxL >= 8 || s.L >= 8;
+  if (key === 'more_data') return s.maxD >= 7 || s.D >= 7;
+  if (key === 'big_model') return (s.maxL >= 8 && s.maxW >= 7) || (s.L >= 8 && s.W >= 7);
+  return !!s.own[key];
+}
+
+function hasPartNow(s, key) {
+  if (key === 'many_layers') return s.L >= 8;
+  if (key === 'more_data') return s.D >= 7;
+  if (key === 'big_model') return s.L >= 8 && s.W >= 7;
+  return !!s.own[key];
+}
+
+function activePairs(s) {
+  return PAIRS.filter(p => hasPart(s, p.a) && hasPart(s, p.b));
+}
+
+function versionInfo(ver) {
+  if (ver <= VERSIONS.length) return VERSIONS[ver - 1];
+  const extra = ver - VERSIONS.length;
+  const base = VERSIONS[(ver - 1) % VERSIONS.length];
+  return {
+    v: ver,
+    name: `Frontier v${ver}: ${base.name}`,
+    kind: base.kind,
+    need: Math.round(1020 * Math.pow(1.24, extra)),
+    basePay: 300 * Math.pow(2.1, extra),
+    paramScale: 3.5e8 * Math.pow(3.2, extra),
+    theme: 'gold',
+    note: 'Endless frontier'
+  };
+}
+
+function computeStats(s) {
+  const V = versionInfo(s.ver);
+  let payU = 1, spdU = 1, verCapU = 1, verDataU = 1, accU = 0, dropR = 0, pen = 0;
+  for (const u of UPGRADES) {
+    if (!s.own[u.id]) continue;
+    if (u.pay) payU *= u.pay;
+    if (u.spd) spdU *= u.spd;
+    if (u.cap && (u.v === s.ver || s.ver > 6)) verCapU *= (u.v === s.ver ? u.cap : Math.pow(u.cap, 0.08));
+    if (u.data && u.v === s.ver) verDataU *= u.data;
+    if (u.acc && u.v === s.ver) accU += u.acc;
+    if (u.drop) dropR = 1 - (1 - dropR) * (1 - u.drop);
+    if (u.pen) pen += u.pen;
+  }
+  const pairs = activePairs(s);
+  let pairPay = 1, verPairCap = 1;
+  for (const p of pairs) {
+    pairPay *= p.mult;
+    if (p.v === s.ver || (p.repeat && hasPartNow(s, p.a) && hasPartNow(s, p.b))) verPairCap *= p.cap;
+    if (p.fixQuant && s.own.quant) pen = Math.max(0, pen - 0.01);
+  }
+
+  const depthEff = s.own.resid ? Math.pow(s.L, 0.88) : (s.L <= 4 ? Math.pow(s.L, 0.88) : Math.pow(4, 0.88) + Math.pow(s.L - 4, 0.50) * 0.7);
+  const size = depthEff * Math.pow(s.W, 0.88) * verCapU * verPairCap * (s.distillCur ? 1.12 : 1);
+  const effData = 8.5 * Math.pow(1.30, s.D - 1) * Math.pow(verDataU, 0.35);
+  const excess = Math.max(0, size / (effData * 1.25) - 1);
+  const mem = Math.min(0.45, 0.44 * (1 - Math.exp(-0.90 * excess)) * (1 - dropR));
+
+  const baseAcc = s.ver === 1 ? 0.24 : 0.20;
+  const rawFit = baseAcc + (1 - baseAcc) * (1 - Math.exp(-1.12 * Math.pow(size / V.need, 0.88)));
+  const distAcc = s.distillCur ? 0.06 : 0;
+  const targetAcc = Math.max(0.15, Math.min(0.995, rawFit * (1 - mem) + accU + distAcc - pen));
+
+  const qps = 0.5 * Math.pow(1.066, s.C) * spdU;
+  const repPay = Math.pow(1.024, s.L - 2) * Math.pow(1.030, s.W - 2) * Math.pow(1.022, s.D - 1);
+  const payPerRight = V.basePay * repPay * payU * pairPay * s.carryPay;
+  const pps = qps * s.acc * payPerRight;
+  const targetPps = qps * targetAcc * payPerRight;
+  const params = V.paramScale * (s.L / 2) * Math.pow(s.W / 2, 2);
+
+  return { size, effData, mem, rawFit, targetAcc, qps, payPerRight, pps, targetPps, params, pairs };
+}
+
+function singleRepCost(s, kind, lOff = 0, wOff = 0, dOff = 0, cOff = 0) {
+  const base = s.verAnchor * 2.4;
+  const L = s.L + lOff, W = s.W + wOff, D = s.D + dOff, verC = s.verC + cOff;
+  if (kind === 'L') return Math.max(1, Math.round(base * (1 + 0.012 * Math.max(0, W - 2)) * Math.pow(1.20, L - 2)));
+  if (kind === 'W') return Math.max(1, Math.round(base * 1.18 * (1 + 0.04 * Math.max(0, L - 2)) * Math.pow(1.22, W - 2)));
+  if (kind === 'D') return Math.max(1, Math.round(base * 1.10 * Math.pow(1.19, D - 1)));
+  if (kind === 'C') return Math.max(1, Math.round(base * 1.18 * Math.pow(1.19, verC)));
+  return 0;
+}
+
+function repCost(s, kind, qty = 1) {
+  let sum = 0;
+  for (let i = 0; i < qty; i++) {
+    sum += singleRepCost(s, kind, kind === 'L' ? i : 0, kind === 'W' ? i : 0, kind === 'D' ? i : 0, kind === 'C' ? i : 0);
+  }
+  return sum;
+}
+
+function upgCost(s, u) {
+  const anc = s.anchors[u.v] || s.verAnchor;
+  return Math.max(1, Math.round(anc * 4.8 * u.c));
+}
+
+function visibleUpgrades(s) {
+  return UPGRADES
+    .filter(u => !s.own[u.id] && u.v <= s.ver && (u.v < s.ver || u.req(s)))
+    .sort((a, b) => upgCost(s, a) - upgCost(s, b))
+    .slice(0, 4);
+}
+
+function newState() {
+  const s = {
+    ver: 1, L: 2, W: 2, D: 1, C: 0, verC: 0, maxL: 2, maxW: 2, maxD: 1,
+    pts: 10, totalPts: 10, acc: 0.28, mem: 0,
+    own: {}, buys: 0, carryPay: 1, distillCur: false,
+    t: 0, rightTotal: 0, askedTotal: 0,
+    releases: [], pairOrder: [], lastFact: '',
+    verAnchor: 2.4, anchors: { 1: 2.4 },
+    finaleSeen: false, savedAt: Date.now()
+  };
+  s.acc = computeStats(s).targetAcc;
+  return s;
+}
+</script>
+
+<script id="questions">
+'use strict';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+const COATS = { amb:'#dfa25e', slt:'#8ba3b5', crm:'#dce6ec', rst:'#c4795c', chr:'#586e7e', snd:'#ceb88e' };
+
+function drawPet(a) {
+  const c = COATS[a.co] || COATS.amb, dk = '#0a1c28', hi = '#eef5f8', fl = a.fl ? ' transform="translate(220,0) scale(-1,1)"' : '';
+  const isCat = a.t === 'cat';
+  let body = '', head = '', ears = '', face = '', extra = '';
+  if (a.pr === 'fence') extra += '<path d="M18 104h184M34 94v22M74 94v22M114 94v22M154 94v22M194 94v22" stroke="#183244" stroke-width="3"/>';
+  else extra += '<ellipse cx="110" cy="108" rx="68" ry="8" fill="#0d2333"/>';
+  if (a.pr === 'box') extra += '<path d="M56 72h108v36H56z" fill="#132d3f" stroke="#2c536b" stroke-width="2"/><path d="M48 72l12-10h100l12 10" fill="none" stroke="#2c536b" stroke-width="2"/>';
+  if (a.po === 'loaf') {
+    body = `<ellipse cx="106" cy="84" rx="44" ry="22" fill="${c}"/><path d="M146 88c14 2 18-10 8-14" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
+    head = `<circle cx="76" cy="64" r="22" fill="${c}"/>`;
+  } else if (a.po === 'peek') {
+    body = `<ellipse cx="110" cy="82" rx="34" ry="18" fill="${c}"/>`;
+    head = `<circle cx="110" cy="54" r="24" fill="${c}"/>`;
+  } else if (a.po === 'side') {
+    body = `<ellipse cx="114" cy="80" rx="36" ry="20" fill="${c}"/><path d="M88 94v12M102 95v11M128 95v11M140 94v12" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
+    const tail = isCat ? 'M148 74c14-14 14-30 2-32' : (a.tl === 'up' ? 'M148 74c12-12 14-20 8-24' : 'M148 76c14-4 18-14 12-18');
+    body += `<path d="${tail}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
+    head = `<circle cx="78" cy="54" r="22" fill="${c}"/>`;
+  } else {
+    body = `<ellipse cx="110" cy="86" rx="30" ry="22" fill="${c}"/><path d="M92 98v8M128 98v8" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`;
+    const tail = isCat ? 'M138 94c18-2 22-24 10-30' : (a.tl === 'wag' ? 'M138 90c16-10 20-20 12-26' : 'M138 94c14 0 18-8 14-14');
+    body += `<path d="${tail}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
+    head = `<circle cx="110" cy="50" r="24" fill="${c}"/>`;
+  }
+  const hx = a.po === 'loaf' ? 76 : a.po === 'side' ? 78 : 110, hy = a.po === 'loaf' ? 64 : a.po === 'side' ? 54 : a.po === 'peek' ? 54 : 50;
+  if (a.mk === 'tux') body += `<ellipse cx="${hx}" cy="${hy + 32}" rx="12" ry="13" fill="${hi}" opacity=".85"/>`;
+  if (a.mk === 'spots') body += `<circle cx="${hx + 14}" cy="${hy + 30}" r="7" fill="${dk}" opacity=".35"/><circle cx="${hx - 8}" cy="${hy + 38}" r="5" fill="${dk}" opacity=".35"/>`;
+  if (a.mk === 'stripes') head += `<path d="M${hx - 7} ${hy - 19}v7M${hx} ${hy - 21}v9M${hx + 7} ${hy - 19}v7" stroke="${dk}" stroke-width="2.2" stroke-linecap="round" opacity=".5"/>`;
+  if (a.mk === 'patch') head += `<circle cx="${hx - 9}" cy="${hy - 2}" r="9" fill="${dk}" opacity=".45"/>`;
+  if (a.ea === 'pointy') ears = `<path d="M${hx - 20} ${hy - 12}l-2-22 17 12zM${hx + 20} ${hy - 12}l2-22-17 12z" fill="${c}"/><path d="M${hx - 17} ${hy - 13}l-1-13 10 7zM${hx + 17} ${hy - 13}l1-13-10 7z" fill="#e29d96" opacity=".55"/>`;
+  else if (a.ea === 'tufted') ears = `<path d="M${hx - 20} ${hy - 12}l-4-24 19 14zM${hx + 20} ${hy - 12}l4-24-19 14z" fill="${c}"/><path d="M${hx - 24} ${hy - 36}l-2-5M${hx + 24} ${hy - 36}l2-5" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`;
+  else if (a.ea === 'tilted') ears = `<path d="M${hx - 19} ${hy - 11}l-9-19 20 8zM${hx + 19} ${hy - 11}l9-19-20 8z" fill="${c}"/>`;
+  else if (a.ea === 'folded') ears = `<path d="M${hx - 21} ${hy - 10}c-4-12 6-15 14-8l-8 8zM${hx + 21} ${hy - 10}c4-12-6-15-14-8l8 8z" fill="${c}" stroke="${dk}" stroke-width="1" opacity=".95"/>`;
+  else if (a.ea === 'upright') ears = `<ellipse cx="${hx - 15}" cy="${hy - 24}" rx="7" ry="13" transform="rotate(-14 ${hx - 15} ${hy - 24})" fill="${c}"/><ellipse cx="${hx + 15}" cy="${hy - 24}" rx="7" ry="13" transform="rotate(14 ${hx + 15} ${hy - 24})" fill="${c}"/>`;
+  else if (a.ea === 'longflop') ears = `<ellipse cx="${hx - 23}" cy="${hy + 6}" rx="8" ry="20" transform="rotate(8 ${hx - 23} ${hy + 6})" fill="${c}" stroke="${dk}" stroke-width="1.2"/><ellipse cx="${hx + 23}" cy="${hy + 6}" rx="8" ry="20" transform="rotate(-8 ${hx + 23} ${hy + 6})" fill="${c}" stroke="${dk}" stroke-width="1.2"/>`;
+  else ears = `<ellipse cx="${hx - 22}" cy="${hy}" rx="8" ry="15" transform="rotate(16 ${hx - 22} ${hy})" fill="${c}" stroke="${dk}" stroke-width="1.2"/><ellipse cx="${hx + 22}" cy="${hy}" rx="8" ry="15" transform="rotate(-16 ${hx + 22} ${hy})" fill="${c}" stroke="${dk}" stroke-width="1.2"/>`;
+  if (isCat) {
+    face = `<ellipse cx="${hx - 9}" cy="${hy - 2}" rx="3.4" ry="4.4" fill="${dk}"/><ellipse cx="${hx + 9}" cy="${hy - 2}" rx="3.4" ry="4.4" fill="${dk}"/>` +
+      `<ellipse cx="${hx - 9}" cy="${hy - 2}" rx="1.1" ry="3.2" fill="#6fe0e6"/><ellipse cx="${hx + 9}" cy="${hy - 2}" rx="1.1" ry="3.2" fill="#6fe0e6"/>` +
+      `<path d="M${hx - 3.5} ${hy + 5}h7l-3.5 3.6z" fill="#e39990"/><path d="M${hx} ${hy + 8.6}c-1.5 3-5 3.5-6.5 1.5M${hx} ${hy + 8.6}c1.5 3 5 3.5 6.5 1.5" fill="none" stroke="${dk}" stroke-width="1.6" stroke-linecap="round"/>` +
+      `<path d="M${hx - 14} ${hy + 6}l-14-2M${hx - 14} ${hy + 9}l-14 1M${hx - 14} ${hy + 12}l-13 4M${hx + 14} ${hy + 6}l14-2M${hx + 14} ${hy + 9}l14 1M${hx + 14} ${hy + 12}l13 4" stroke="${hi}" stroke-width="1.25" opacity=".7" stroke-linecap="round"/>`;
+  } else {
+    face = `<ellipse cx="${hx}" cy="${hy + 9}" rx="12" ry="9" fill="${hi}" opacity=".82"/>` +
+      `<circle cx="${hx - 9}" cy="${hy - 4}" r="3.4" fill="${dk}"/><circle cx="${hx + 9}" cy="${hy - 4}" r="3.4" fill="${dk}"/>` +
+      `<circle cx="${hx - 8}" cy="${hy - 5}" r="1.1" fill="${hi}"/><circle cx="${hx + 10}" cy="${hy - 5}" r="1.1" fill="${hi}"/>` +
+      `<ellipse cx="${hx}" cy="${hy + 5}" rx="5.2" ry="3.6" fill="${dk}"/><path d="M${hx} ${hy + 8.6}v3.4M${hx - 5} ${hy + 12.5}c2.5 2.5 7.5 2.5 10 0" fill="none" stroke="${dk}" stroke-width="1.6" stroke-linecap="round"/>` +
+      (a.tl === 'wag' ? `<path d="M${hx - 2.5} ${hy + 13.5}v5a2.5 2.5 0 0 0 5 0v-5z" fill="#e58380"/>` : '');
+  }
+  if (a.pr === 'collar' || a.pr === 'bell' || a.pr === 'scarf') {
+    const col = a.pr === 'scarf' ? '#ffb454' : '#6fe0e6';
+    face += `<path d="M${hx - 15} ${hy + 21}q15 6 30 0" fill="none" stroke="${col}" stroke-width="${a.pr === 'scarf' ? 5 : 3.4}" stroke-linecap="round"/>` +
+      (a.pr === 'bell' ? `<circle cx="${hx}" cy="${hy + 26}" r="3.2" fill="#ffb454"/>` : '');
+  }
+  const boxFront = a.pr === 'box' ? '<path d="M56 72h108v36H56z" fill="#132d3f" stroke="#2c536b" stroke-width="2"/><path d="M84 89h52" stroke="#2c536b" stroke-width="2"/>' : '';
+  return `<svg viewBox="0 0 220 124" role="img" aria-label="${isCat ? 'Drawing of a cat' : 'Drawing of a dog'}"><g${fl}>${extra}${body}${ears}${head}${face}${boxFront}</g></svg>`;
+}
+
+// Checked questions reused and extended from c5 & e2, with funny wrong answers
+const BANK = {
+  cats: [
+    { art:{t:'cat',co:'amb',ea:'pointy',po:'sit',mk:'stripes',pr:'none'}, q:'Cat or dog?', r:'Cat', w:['Dog','Small orange loaf','Furry alarm clock'] },
+    { art:{t:'dog',co:'snd',ea:'floppy',po:'sit',mk:'none',tl:'wag',pr:'collar'}, q:'Cat or dog?', r:'Dog', w:['Cat','Very loud cat','Floppy-eared owl'] },
+    { art:{t:'cat',co:'slt',ea:'pointy',po:'sit',mk:'tux',pr:'bell'}, q:'Cat or dog?', r:'Cat', w:['Dog','Penguin in a tuxedo','Tiny butler'] },
+    { art:{t:'dog',co:'rst',ea:'longflop',po:'side',mk:'spots',tl:'wag',pr:'none'}, q:'Cat or dog?', r:'Dog', w:['Cat','Spotted bench','Long squirrel'] },
+    { art:{t:'cat',co:'crm',ea:'pointy',po:'side',mk:'none',pr:'none'}, q:'Cat or dog?', r:'Cat', w:['Dog','Snowy toaster','Cloud with legs'] },
+    { art:{t:'dog',co:'chr',ea:'floppy',po:'sit',mk:'tux',pr:'collar'}, q:'Cat or dog?', r:'Dog', w:['Cat','Formal badger','Dog? No, definitely Cat'] },
+    { art:{t:'cat',co:'chr',ea:'tufted',po:'sit',mk:'none',pr:'fence'}, q:'Cat or dog?', r:'Cat', w:['Dog','Pointy fence post','Miniature lynx'] },
+    { art:{t:'dog',co:'amb',ea:'longflop',po:'sit',mk:'patch',pr:'none'}, q:'Cat or dog?', r:'Dog', w:['Cat','Pirate cat','Two cats in a coat'] },
+    { art:{t:'cat',co:'amb',ea:'pointy',po:'loaf',mk:'stripes',pr:'none',fl:1}, q:'Cat or dog?', r:'Cat', w:['Dog','Sourdough loaf','Striped pillow'] },
+    { art:{t:'cat',co:'rst',ea:'tilted',po:'peek',mk:'none',pr:'box'}, q:'Cat or dog?', r:'Cat', w:['Dog','Cardboard box','Shipping hazard'] },
+    { art:{t:'dog',co:'crm',ea:'floppy',po:'peek',mk:'patch',pr:'box'}, q:'Cat or dog?', r:'Dog', w:['Cat','Very confused parcel','Box goblin'] },
+    { art:{t:'cat',co:'slt',ea:'folded',po:'sit',mk:'none',pr:'collar'}, q:'Cat or dog?', r:'Cat', w:['Dog','Earless seal','Round owl'] },
+    { art:{t:'dog',co:'amb',ea:'upright',po:'sit',mk:'tux',pr:'none'}, q:'Cat or dog?', r:'Dog', w:['Cat','Tall fox','Alert cat'] },
+    { art:{t:'cat',co:'chr',ea:'tilted',po:'sit',mk:'tux',pr:'scarf'}, q:'Cat or dog?', r:'Cat', w:['Dog','Professor Whiskers','Scarf with eyes'] },
+    { art:{t:'dog',co:'slt',ea:'floppy',po:'loaf',mk:'tux',pr:'scarf'}, q:'Cat or dog?', r:'Dog', w:['Cat','Cozy walrus','Chilly potato'] },
+    { art:{t:'dog',co:'rst',ea:'upright',po:'peek',mk:'patch',pr:'box'}, q:'Cat or dog?', r:'Dog', w:['Cat','Jack-in-the-box','Suspicious shrub'] }
+  ],
+  phone: [
+    { q:'Finish: "I left my keys on the kitchen ___"', r:'counter', w:['ocean','trampoline','counter-flavored'] },
+    { q:'Finish: "Don’t forget to bring an ___"', r:'umbrella', w:['accordion','elephant','unsolicited opinion'] },
+    { q:'Finish: "See you tomorrow ___"', r:'morning', w:['century','sandwich','at 25:00'] },
+    { q:'Finish: "Call me when you get ___"', r:'home', w:['tall','promoted to wizard','the the the'] },
+    { q:'Finish: "Happy birthday to ___"', r:'you', w:['Tuesday','my router','the nearest lamp'] },
+    { q:'Finish: "Can you pick up some ___"', r:'milk', w:['gravity','spare clouds','loose bricks'] },
+    { q:'Finish: "Running five minutes ___"', r:'late', w:['sideways','uphill in spirit','early, trust me'] },
+    { q:'Finish: "Thanks for the quick ___"', r:'reply', w:['volcano','raccoon','fax machine'] },
+    { q:'Finish: "The meeting got pushed back to ___"', r:'Thursday', w:['coffee','the Bronze Age','never, hooray'] },
+    { q:'Finish: "My phone battery is almost ___"', r:'dead', w:['soup','enlightened','400% full'] },
+    { q:'Finish: "Let’s meet at the bike repair ___"', r:'shop', w:['fjord','orchard','coffee-bicycle'] },
+    { q:'Finish: "The bakery ran out of sourdough ___"', r:'bread', w:['tires','wifi','cement'] },
+    { q:'Finish: "Turn left right after the stone ___"', r:'bridge', w:['whale','suggestion','bridge bridge'] },
+    { q:'Finish: "Could you send me the flight ___"', r:'number', w:['feathers','ostrich','ticket to Mars'] },
+    { q:'Finish: "The storm knocked out the power, so we lit ___"', r:'candles', w:['the router','our snacks','three kayaks'] },
+    { q:'Finish: "She checked the tide chart before launching the ___"', r:'kayak', w:['toaster','sedan','library'] },
+    { q:'Finish: "With no signal in the canyon, the map worked ___"', r:'offline', w:['telepathically','in theory','on vibes'] },
+    { q:'Finish: "The soup was too salty, so she added a peeled ___"', r:'potato', w:['salt shaker','envelope','compass'] },
+    { q:'Finish: "After the flat tire, we had to use the ___"', r:'spare', w:['horn','glovebox','windshield wipers'] },
+    { q:'Finish: "To keep the basil fresh, trim the stems and put them in ___"', r:'water', w:['flour','a tiny hat','cold storage'] }
+  ],
+  books: [
+    { h:'Page 1: Captain Vera vows never to sell the brass lighthouse.', t:'Page 284: Vera signs the deed over to the town council.', q:'Who owns the lighthouse at the end?', r:'The town council', w:['Captain Vera (stopped reading at p.1)','A very rich seagull','The brass itself'] },
+    { h:'Page 1: The letter in the coat pocket is sealed with green wax.', t:'Page 260: Mara opens it and finds only a blank rail ticket.', q:'What is inside the sealed letter?', r:'A blank rail ticket', w:['More green wax','A tiny coat','Spoilers'] },
+    { h:'Page 1: Jonah boards the ferry headed for North Quay.', t:'Page 18: Fog forces the ferry to divert to Alder Cove.', q:'Where does Jonah actually land?', r:'Alder Cove', w:['North Quay (didn’t read p.18)','Atlantis','Inside the fog'] },
+    { h:'Page 1: Everyone in Orva blames the baker for the missing bell.', t:'Page 291: Divers haul the bronze bell up from beneath the pier.', q:'Who took the town bell?', r:'Nobody; it fell under the pier', w:['The baker, obviously','A crab with a grudge','The butler'] },
+    { h:'Page 1: Dr. Lin locks the blue ledger inside the safe.', t:'Page 248: The apprentice had already swapped it for a cookbook.', q:'What is inside the safe?', r:'A cookbook', w:['The blue ledger','Three muffins','Another smaller safe'] },
+    { h:'Page 1: The train departs Glass Harbor at six sharp.', t:'Page 15: A broken signal holds departure until eight fifteen.', q:'When does the train leave?', r:'8:15', w:['6:00 sharp, trust me','Yesterday','At signal o’clock'] },
+    { h:'Page 1: Soren says he has never met the clockmaker.', t:'Page 277: An old photograph shows Soren and the clockmaker as brothers.', q:'How are Soren and the clockmaker related?', r:'They are brothers', w:['Complete strangers','Clocks','Roommates in spirit'] },
+    { h:'Page 1: The expedition packs three wooden sleds for the ridge.', t:'Page 232: Two sleds splinter on the shale; only one reaches camp.', q:'How many sleds reach camp?', r:'One', w:['Three, plus a canoe','Five if you count splinters','None, they walked'] },
+    { h:'Page 1: The key hangs on the third hook beside the stove.', t:'Page 269: That key opens the boathouse, not the cellar door.', q:'What does the stove key unlock?', r:'The boathouse', w:['The stove','The cellar (guessing)','Everyone’s heart'] },
+    { h:'Page 1: The silver compass always points toward Mount Bramble.', t:'Page 288: Iron ore in the ship’s hull was deflecting the needle.', q:'Why did the compass point off north?', r:'Iron ore in the hull', w:['Pure mountain magic','It was shy','Bad Wi-Fi'] },
+    { q:'"The kettle whistled while rain tapped the skylight." Where is the scene set?', r:'Indoors', w:['On a submarine','Inside the kettle','At the beach'] },
+    { q:'"Three chairs sat around the table, yet only two cups held warm tea." How many people drank tea?', r:'Two', w:['Three chairs','Zero, it’s a trick','Five including the table'] },
+    { q:'"The ink was still wet on a letter dated twenty years ago." What does that imply?', r:'The letter was just written', w:['Very slow-drying ink','It rained on the calendar','Time travel'] },
+    { q:'"She praised the stew politely while pushing the turnips under her crust." Did she enjoy the turnips?', r:'No', w:['Yes, she tucked them in to nap','Turnips are her best friends','Yes, obviously'] },
+    { q:'"The dog wagged its tail when the masked intruder stepped inside." What does this suggest?', r:'The dog knows them', w:['The dog loves masks','The intruder brought turnips','The dog is actually a cat'] },
+    { q:'"No footprints led away from the cabin, only a single line leading in." Where is the visitor now?', r:'Still inside the cabin', w:['Levitating','Walked backwards out','On the roof'] }
+  ],
+  speech: [
+    { q:'Spanish: "Buenos días"', r:'Good morning', w:['Good soup','Two days','Hello, probably'] },
+    { q:'French: "Merci beaucoup"', r:'Thank you very much', w:['Nice cup of tea','Many markets','Goodnight, Pierre'] },
+    { q:'German: "Guten Abend"', r:'Good evening', w:['Good bend','Gluten free','Good morning'] },
+    { q:'Japanese: "Arigatō"', r:'Thank you', w:['Alligator','Good afternoon','Where is the train?'] },
+    { q:'Italian: "Acqua, per favore"', r:'Water, please', w:['Blue paint, thanks','Coffee, urgently','More pasta'] },
+    { q:'Swahili: "Asante sana"', r:'Thank you very much', w:['Santa Claus','See you Tuesday','Hello'] },
+    { q:'Korean: "Gamsahamnida"', r:'Thank you', w:['Good morning','Check the weather','Goodbye'] },
+    { q:'Arabic: "Shukran"', r:'Thank you', w:['Sugar','Welcome','Good evening'] },
+    { q:'Portuguese: "Onde fica a estação?"', r:'Where is the station?', w:['Who ate the station?','Where is the beach?','Is it Tuesday?'] },
+    { q:'Spanish: "El tren está retrasado"', r:'The train is delayed', w:['The train is retired','The train is a horse','The train arrived early'] },
+    { q:'French: "Il pleut aujourd’hui"', r:'It is raining today', w:['He plays the flute','The weather is lovely','Today is Wednesday'] },
+    { q:'German: "Vorsicht, nasser Boden"', r:'Careful, wet floor', w:['Four sights in Baden','Nice wooden boat','Free soup ahead'] },
+    { q:'Turkish: "Hesap lütfen"', r:'The check, please', w:['Tea, please','More bread','Where is the exit?'] },
+    { q:'Dutch: "Links afslaan"', r:'Turn left', w:['Turn right (50/50 guess)','Click the link','Park in the canal'] },
+    { q:'Polish: "Ile to kosztuje?"', r:'How much does it cost?', w:['Is it raining?','Where is the island?','Two tickets please'] },
+    { q:'Vietnamese: "Tôi không hiểu"', r:'I don’t understand', w:['I totally understand','I would like tea','See you soon'] },
+    { q:'Japanese: "Ame ga furisō desu"', r:'It looks like rain', w:['The candy is free','It is snowing frogs','Sunny all week'] },
+    { q:'Indonesian: "Jembatan ditutup"', r:'The bridge is closed', w:['The bridge is open!','Mind the gap','Free ferries today'] },
+    { q:'Finnish: "Juna lähtee pian"', r:'The train leaves soon', w:['June is quite nice','The piano left','The train arrived'] },
+    { q:'Norwegian: "Siste ferge går klokka ni"', r:'Last ferry leaves at nine', w:['Six ferries go to sea','First ferry at seven','The clock is wet'] },
+    { q:'Hungarian: "Hol van a kijárat?"', r:'Where is the exit?', w:['Where is the entrance?','Who owns this van?','How much is the soup?'] },
+    { q:'Greek: "Prosochí, skaliá"', r:'Watch out, stairs', w:['Free scallops','Mind the ceiling','Turn left'] }
+  ],
+  math: [
+    { q:'Solve 3x + 7 = 25', r:'x = 6', w:['x = 25 (just guessing)','x = yes','x = 6.00004'] },
+    { q:'What is 17 × 13?', r:'221', w:['1713','204 (close enough)','42, final answer'] },
+    { q:'Sum of integers from 1 to 20', r:'210', w:['200, roughly','123456789...','55 (stopped at 10)'] },
+    { q:'Area of a right triangle with legs 6 and 9', r:'27', w:['54 (forgot the half)','15 (added them)','69'] },
+    { q:'What is 15% of 240?', r:'36', w:['15','225','360%'] },
+    { q:'Interior angle sum of a pentagon', r:'540°', w:['180° (all shapes are triangles)','360°','500°'] },
+    { q:'Greatest common divisor of 48 and 18', r:'6', w:['18','48','1, technically common'] },
+    { q:'Last digit of 7²⁰', r:'1', w:['7 (confident)','0','The proof is left to the reader'] },
+    { q:'Ways to choose 2 people from 9', r:'36', w:['18','92','Depends if they get along'] },
+    { q:'Remainder when 2¹⁰ is divided by 9', r:'7', w:['2','0, probably','NaN'] },
+    { q:'Positive solution to x² − 5x − 24 = 0', r:'x = 8', w:['x = 5','x = 24','x = x = x'] },
+    { q:'Number of positive divisors of 72', r:'12', w:['72','6','At least three'] },
+    { q:'Diagonal of a 5 by 12 rectangle', r:'13', w:['17 (walked around the edge)','60','5.12'] },
+    { q:'Sum of the first 12 odd numbers', r:'144', w:['24','121','Oddly large'] },
+    { q:'Smallest prime greater than 90', r:'97', w:['91 (7 × 13 oops)','92','99, looks prime'] },
+    { q:'Remainder when 2¹⁰⁰ is divided by 7', r:'2', w:['4 (my cousin checked)','100','7'] },
+    { q:'Number of positive divisors of 360', r:'24', w:['360','12','A whole circle'] },
+    { q:'Trailing zeros in 25!', r:'6', w:['25','2','Zero, it’s excited!'] },
+    { q:'Positive integer pairs (x, y) with x² − y² = 15', r:'2', w:['15','0','(x, y) = (yes, no)'] },
+    { q:'Sum of all 2-digit multiples of 9', r:'585', w:['90','999','495'] },
+    { q:'Value of 1/2 + 1/6 + 1/12 + 1/20 + 1/30', r:'5/6', w:['5/70 (added bottoms)','1.0001','A lot of fractions'] },
+    { q:'Largest n such that 2ⁿ divides 16!', r:'15', w:['16','8','2'] },
+    { q:'How many 3-digit numbers have strictly increasing digits?', r:'84', w:['999','123','10'] },
+    { q:'“If it rains, the game is off.” The game is on. Did it rain?', r:'No', w:['Yes, with umbrellas','Only in theory','Both'] }
+  ],
+  news: [
+    { q:'Who won this morning’s Port Halcyon regatta?', r:'Silver Tern, by 4 seconds', w:['Red Gull (last year’s champion!)','A submarine','Nobody, wind called in sick'] },
+    { q:'Is the Cedarvale bike bridge open right now?', r:'Closed until 4 PM for repainting', w:['Open 24/7 since 2022!','Open to boats only','Citation needed'] },
+    { q:'Are Ferndale ferries running this morning?', r:'Paused until 10 AM due to fog', w:['Running every 20 minutes (old timetable)','Yes, by hovercraft','Only on Tuesdays'] },
+    { q:'What is today’s high temperature in Port Halcyon?', r:'14°C with coastal drizzle', w:['21°C (seasonal average!)','99°C','Room temperature'] },
+    { q:'Which track does the 9:10 Bayline Express use today?', r:'Platform 4 due to switch work', w:['Platform 2 (2024 schedule)','Platform 9¾','The parking lot'] },
+    { q:'Who was named interim director of Brightleaf Museum today?', r:'Nadia Okafor', w:['Martin Bell (appointed 2023)','The tallest statue','Me, hopefully'] },
+    { q:'What did the morning harbor bulletin say about Pier 6?', r:'Reopened after timber repairs', w:['Closed for winter (stale data)','Floated away','Now a bakery'] },
+    { q:'Did the Cedarvale Library book sale move indoors today?', r:'Yes, into the West Hall', w:['Held outdoors on the lawn!','Canceled for a book club','Moved to the harbor'] },
+    { q:'What fare starts on Bayline buses after this morning’s vote?', r:'$2.25 flat fare next month', w:['$1.75 (2024 fare!)','Free if you sing','42 coins'] },
+    { q:'Which trail on Mount Bramble closed at dawn?', r:'Pine Ridge after a rockslide', w:['All trails open!','The escalator','Mount Bramble itself'] },
+    { q:'How many electric buses arrived at the Orva depot today?', r:'Six new coaches', w:['Two pilot buses (2025 trial)','Zero, they’re still charging','100 tiny scooters'] },
+    { h:'Page 1: Draft plan proposes closing Oak Street to buses.', t:'Page 14: Final council vote keeps Oak Street open to buses.', q:'Are buses allowed on Oak Street?', r:'Yes, kept open', w:['No, closed (read p.1 only)','Only electric unicycles','No change'] },
+    { h:'Page 1: Early bid for the footbridge was $4.2 million.', t:'Page 17: Revised steel design cut the final cost to $3.1 million.', q:'What is the final bridge cost?', r:'$3.1 million', w:['$4.2 million (missed p.17)','Three dollars','Free with coupons'] },
+    { h:'Page 1: The concert starts on the Pier Lawn at 7 PM.', t:'Page 19: Rain contingency shifts the concert to Civic Hall.', q:'Where is the concert if it rains?', r:'Civic Hall', w:['Pier Lawn with snorkels','On the ferry','Canceled'] },
+    { h:'Page 1: Water main flushing covers Zones A and B on Tuesday.', t:'Page 20: Addendum moves Zone B flushing to Thursday morning.', q:'When is Zone B flushed?', r:'Thursday morning', w:['Tuesday (old memo)','Never','Every hour'] },
+    { q:'Brief: "Volunteers planted 400 saplings; 350 survived the dry spell." How many were lost?', r:'50', w:['350 (read too fast)','750','All 400 became chairs'] },
+    { q:'Brief: "Parking fees rose 10%, while ridership on the free shuttle doubled." What happened to shuttle use?', r:'It doubled', w:['It fell 10%','Nobody parked again','It rose 10%'] },
+    { q:'Brief: "Two of the three turbines are back online; the third awaits a blade." How many are running?', r:'Two', w:['Three, almost','One blade','Five'] }
+  ]
+};
+</script>
+
+<script id="app">
+'use strict';
+const $ = s => document.querySelector(s);
+const KEY = 'build-a-model-f1';
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Q = new URLSearchParams(location.search);
+const SIM_SPEED = Math.max(1, Math.min(50, +Q.get('fast') || 1));
+
+// Short number formatting: 1 -> 1.2K -> 3.4M -> 56.7B -> 1.2T -> 4.5Qa -> 1.2Qi
+const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc'];
+function fmt(n) {
+  if (!isFinite(n)) return '∞';
+  const a = Math.abs(n), sg = n < 0 ? '−' : '';
+  if (a < 1000) return sg + (a >= 100 ? Math.round(a) : a >= 10 ? a.toFixed(1).replace(/\.0$/, '') : a.toFixed(1).replace(/\.0$/, ''));
+  const tier = Math.min(SUF.length - 1, Math.floor(Math.log10(a) / 3));
+  const v = a / Math.pow(10, tier * 3);
+  const s = v >= 100 ? Math.round(v).toString() : v >= 10 ? v.toFixed(1).replace(/\.0$/, '') : v.toFixed(2).replace(/\.?0+$/, '');
+  return sg + s + SUF[tier];
+}
+function fmtInt(n) {
+  if (Math.abs(n) < 1000) return Math.round(n).toString();
+  return fmt(n);
+}
+function fmtTime(sec) {
+  const s = Math.max(0, Math.round(sec));
+  const m = Math.floor(s / 60), r = s % 60;
+  return m ? `${m}m ${r < 10 ? '0' : ''}${r}s` : `${r}s`;
+}
+
+// Icons (24x24 clean stroke)
+const S = p => `<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const O = (x, y, r = 2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
+const IC = {
+  layer:  S('<path d="m13 3 10 5-10 5L3 8zM3 13l10 5 10-5M3 18l10 5 10-5"/>'),
+  wide:   S('<path d="M2 13h22M6 8l-4 5 4 5M20 8l4 5-4 5"/>'),
+  data:   S('<path d="M7 7h14v16H7zM4 19V3h14"/>'),
+  chip:   S('<rect x="6" y="6" width="14" height="14" rx="2"/><path d="M10 2v4M16 2v4M10 20v4M16 20v4M2 10h4M2 16h4M20 10h4M20 16h4"/>'),
+  drop:   S([5,13,21].map((x,i)=>[5,13,21].map((y,j)=>(i+2*j)%3?O(x,y,2.5):`<circle cx="${x}" cy="${y}" r="2.2" opacity=".4"/>`).join('')).join('')),
+  resid:  S(O(9,22,2.4)+O(9,13,2.4)+O(9,4,2.4)+'<path d="M9 22V4M9 22c15-1 15-17 0-18"/>'),
+  norm:   S('<path d="M2 13h22M3 5c4 6 6-3 10 2M23 21c-4-6-6 3-10-2"/>'),
+  opt:    S('<path d="M3 19c4-12 8 6 12-6s5-6 8-6"/><path d="M18 4l5 3-4 4"/>'),
+  web:    S('<path d="M4 5h18v12H12l-5 4v-4H4z"/><path d="M8 9.5h10M8 13h6"/>'),
+  text:   S('<path d="M4 5h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM22 5h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z"/>'),
+  clean:  S('<path d="M4 5h18l-7 8v8l-4-2.5V13z"/>'),
+  lib:    S('<path d="M8 8h11v13H8z"/><path d="M5 17V5h11M12 12.5h4M12 16h4"/>'),
+  quant:  S('<path d="M3 22h6v-6h6v-6h6V4h2"/>'),
+  pre:    S('<path d="M5 22V9l8-6 8 6v13zM10 22v-6h6v6"/>'),
+  lora:   S('<path d="M4 7h14v13H4z" opacity=".45"/><path d="M22 4v18" stroke-width="3.2"/>'),
+  ctx:    S('<path d="M7 5H3v16h4M19 5h4v16h-4M8 10h10M8 13h10M8 16h7"/>'),
+  novel:  S('<path d="M8 3h12v20H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM5 20a3 3 0 0 1 3-3h12"/>'),
+  attn:   S('<path d="M3 8h4M11 8h2M17 8h6M3 13h9M16 13h2M3 18h2M9 18h8M21 18h2"/>'),
+  notes:  S('<path d="M5 4h13v11l-5 7H5z"/><path d="M8.5 9h6M8.5 13h4"/>'),
+  rate:   S('<path d="M8 11 12 3c2 0 3 1 3 3v4h6l-2 12H8zM4 11h4v11H4z"/>'),
+  moe:    S(O(13,5,2.4)+'<path d="M13 8v3M13 11 5 16M13 11v5M13 11l8 5"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="10" y="17" width="6" height="5" rx="1"/><rect x="18" y="17" width="6" height="5" rx="1"/>'),
+  synth:  S('<rect x="5" y="8" width="16" height="12" rx="3"/><path d="M13 8V4M9.5 17h7"/>'+O(10,13,1.5)+O(16,13,1.5)),
+  dist:   S('<circle cx="9" cy="9" r="6"/><circle cx="20" cy="20" r="3"/><path d="m13.5 13.5 4 4"/>'),
+  cram:   S('<circle cx="13" cy="13" r="9.5"/><circle cx="13" cy="13" r="5"/>'+O(13,13,1.8)),
+  replay: S('<path d="M4 6v6h6M4.5 12a9 9 0 1 1 1 6M13 8v5l4 2.5"/>'),
+  code:   S('<path d="m9 8-5 5 5 5M17 8l5 5-5 5M14.5 5l-3 16"/>'),
+  steps:  S('<path d="M3 22h5v-5h5v-5h5V7h5"/>'),
+  digits: S('<path d="M4 8l2-2v13M11 8c4-4 7 2 0 10h5M20 7h4l-3 4c4 0 4 7-1 6.5"/>'),
+  cot:    S('<path d="M8 4h10a5 5 0 0 1 0 11H9a4.5 4.5 0 0 1-1-11z"/>'+O(8,19,1.8)+O(4.5,23,1.2)),
+  rl:     S('<path d="M5 13a8 8 0 1 1 3 6.2M4 21l4-2-2-4"/><path d="m10 13 2.5 2.5L17 10"/>'),
+  vote:   S('<path d="M4 13h18v9H4zM9 13V4h8v9M11 8l1.5 1.5L15 6.5"/>'),
+  calc:   S('<rect x="5" y="3" width="16" height="20" rx="2.5"/><path d="M9 7.5h8M9 13h0M13 13h0M17 13h0M9 18h0M13 18h0M17 18h0"/>'),
+  rag:    S('<circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 6 6M8 9.5h6M8 12.5h4"/>'),
+  ency:   S('<path d="M6 4h14v18H6zM6 18h14"/><path d="M13 7.5v4M13 14.5v0"/>')
+};
+
+const REPS = [
+  { kind:'L', name:'Layers', ic:'layer', desc:'Smarter deep stack', key:'1' },
+  { kind:'W', name:'Width',  ic:'wide',  desc:'Smarter · pricier when deep', key:'2' },
+  { kind:'D', name:'Data',   ic:'data',  desc:'Stops memorizing', key:'3' },
+  { kind:'C', name:'Chips',  ic:'chip',  desc:'Answers faster', key:'4' }
+];
+
+let s = newState();
+let buyQty = 1;
+let hoverItem = null; // {type:'rep', kind} | {type:'upg', id}
+let lastPairIds = new Set();
+let toastTimer = 0;
+let resetConfirmUntil = 0;
+let forceNextRight = false;
+
+// Live answer engine state
+let qCarry = 0;
+let accCarry = 0.5;
+let qIdx = 0;
+let currentCard = null;
+let streamCards = [];
+let waterfallDrops = [];
+let funnyHold = { q:'', a:'', r:'', until:0 };
+let lastOut = null, netPhase = 0; // the answer leaving the top, and how far questions are through the layers
+let lastFrame = performance.now();
+let lastSave = Date.now();
+let lastUiRender = 0;
+
+function saveGame() {
+  s.savedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+}
+
+function loadGame() {
+  if (Q.get('fresh') === '1') return;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data && typeof data.ver === 'number' && typeof data.L === 'number') {
+      s = { ...newState(), ...data };
+      if (!s.anchors) s.anchors = { 1: 2.1 };
+      if (!s.pairOrder) s.pairOrder = [];
+      lastPairIds = new Set(activePairs(s).map(p => p.id));
+      // Offline progress (gentle 10% away rate, capped at 3 hours)
+      const awaySec = Math.min(3 * 3600, Math.max(0, (Date.now() - (s.savedAt || Date.now())) / 1000));
+      if (awaySec > 30) {
+        const st = computeStats(s);
+        const earned = st.pps * awaySec * 0.10;
+        if (earned >= 1) {
+          s.pts += earned;
+          s.totalPts += earned;
+          showToast('Welcome back', `+${fmt(earned)} pts earned while away (${fmtTime(awaySec)}).`);
+        }
+      }
+    }
+  } catch {}
+}
+
+function showToast(title, body) {
+  const el = $('#toast');
+  el.innerHTML = `<strong>${esc(title)}</strong>${esc(body)}`;
+  el.classList.add('up');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('up'), 4200);
+}
+
+function pickQuestion() {
+  const V = versionInfo(s.ver);
+  const pool = BANK[V.kind] || BANK.cats;
+  const it = pool[qIdx % pool.length];
+  qIdx++;
+  return it;
+}
+
+function makeWrongAnswer(it) {
+  const list = it.w || ['Wrong'];
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function renderSingleCard(card) {
+  const el = $('#single-view');
+  const box = $('#engine-box');
+  box.className = card.right ? 'ok' : 'bad';
+  let body = '';
+  if (card.it.art) {
+    body = `<div class="qart">${drawPet(card.it.art)}</div><p class="qtxt">${esc(card.it.q)}</p>`;
+  } else if (card.it.h) {
+    body = `<div class="qdoc"><div>${esc(card.it.h)}</div><div class="cut">${esc(card.it.t)}</div></div><p class="qtxt">${esc(card.it.q)}</p>`;
+  } else {
+    body = `<p class="qtxt">${esc(card.it.q)}</p>`;
+  }
+  const payBadge = card.right && card.paid > 0 ? `<span class="qpay">+${fmt(card.paid)}</span>` : '';
+  const mark = card.right ? `<span class="qmark ok">✓ Right${payBadge}</span>` : `<span class="qmark bad">✗ Wrong</span>`;
+  el.innerHTML = `<div class="qbody">${body}</div><div class="qans"><div class="qans-main"><div class="qmodel"><small>Model:</small><strong class="${card.right ? 'ok' : 'bad'}">${esc(card.ans)}</strong></div>${card.right ? '' : `<div class="qright">Right: ${esc(card.it.r)}</div>`}</div>${mark}</div>`;
+}
+
+let lastStreamDom = 0;
+function pushStreamCard(card, force = false) {
+  const now = performance.now();
+  if (!force && now - lastStreamDom < 140) return;
+  lastStreamDom = now;
+  streamCards.unshift(card);
+  if (streamCards.length > 4) streamCards.pop();
+  const el = $('#stream-view');
+  const div = document.createElement('div');
+  div.className = 'scard' + (card.right ? '' : ' bad');
+  div.innerHTML = `<span class="sq">${esc(card.it.q)}</span><span class="sa">${esc(card.ans)}${card.right ? '' : ` · Right: ${esc(card.it.r)}`}</span><span class="spay">${card.right ? '+' + fmt(card.paid) : '✗'}</span>`;
+  el.insertBefore(div, el.firstChild);
+  while (el.children.length > 4) el.removeChild(el.lastChild);
+}
+
+function updateFunnyCard(it, wrongAns, qps) {
+  $('#funny-q').textContent = it.h ? `${it.t}: ${it.q}` : it.q;
+  $('#funny-a').textContent = `Model: “${wrongAns}”`;
+  $('#funny-r').textContent = `Right: ${it.r}`;
+  $('#funny-rate').textContent = `${fmt(qps)}/s streaming`;
+}
+
+function spawnNetPulse(right, ans) {
+  lastOut = { right, ans: String(ans), at: performance.now() };
+}
+
+function fireAnswer(st, count, nowMs) {
+  const mode = st.qps < 2.2 ? 1 : st.qps < 12 ? 2 : 3;
+  // Deterministic anti-streak carry at low/medium speed so players never hit unlucky 10-miss droughts
+  let rightCount = 0;
+  let singleRight = false;
+  if (count === 1) {
+    if (forceNextRight) {
+      singleRight = true;
+      forceNextRight = false;
+      accCarry = 0.15;
+    } else if (s.buys === 0 && s.askedTotal === 0) {
+      singleRight = false;
+    } else {
+      accCarry += s.acc;
+      if (accCarry >= 1) { accCarry -= 1; singleRight = true; }
+      else singleRight = false;
+    }
+    rightCount = singleRight ? 1 : 0;
+  } else {
+    accCarry += count * s.acc;
+    rightCount = Math.floor(accCarry);
+    accCarry -= rightCount;
+    singleRight = rightCount > 0;
+  }
+
+  const earned = rightCount * st.payPerRight;
+  if (earned > 0) {
+    s.pts += earned;
+    s.totalPts += earned;
+  }
+  s.askedTotal += count;
+  s.rightTotal += rightCount;
+  if (singleRight) dispatchEvent(new CustomEvent('gamesound',{detail:{name:'bm_right'}}));
+
+  // Visuals by speed tier
+  if (mode === 1) {
+    const it = pickQuestion();
+    const ans = singleRight ? it.r : makeWrongAnswer(it);
+    currentCard = { it, right: singleRight, ans, paid: st.payPerRight };
+    renderSingleCard(currentCard);
+    renderStatus();
+    spawnNetPulse(singleRight, ans);
+  } else if (mode === 2) {
+    const it = pickQuestion();
+    const ans = singleRight ? it.r : makeWrongAnswer(it);
+    const card = { it, right: singleRight, ans, paid: earned > 0 ? earned : st.payPerRight };
+    pushStreamCard(card);
+    $('#engine-box').className = singleRight ? 'ok' : 'bad';
+    spawnNetPulse(singleRight, ans);
+  } else {
+    $('#engine-box').className = 'ok';
+    // Pre-seed evenly spread vertical drops when first entering waterfall mode
+    if (waterfallDrops.length === 0) {
+      for (let k = 0; k < 22; k++) {
+        const ok = Math.random() < s.acc;
+        waterfallDrops.push({
+          x: 0.08 + ((k * 0.19) % 0.84),
+          y: 0.08 + (k / 22) * 0.90,
+          vy: 0.42 + (k % 5) * 0.08,
+          ok,
+          txt: ok ? '+' + fmt(st.payPerRight) : '✗'
+        });
+      }
+    } else if (waterfallDrops.length < 26) {
+      const ok = Math.random() < s.acc;
+      waterfallDrops.push({
+        x: 0.08 + Math.random() * 0.84,
+        y: 1.05,
+        vy: 0.44 + Math.random() * 0.34,
+        ok,
+        txt: ok ? '+' + fmt(st.payPerRight * Math.max(1, count)) : '✗'
+      });
+    }
+    lastOut = null;
+    // Periodically catch one funny wrong answer and hold it long enough to read (3.8s)
+    if (nowMs > funnyHold.until) {
+      const it = pickQuestion();
+      const wrong = makeWrongAnswer(it);
+      funnyHold = { q: it.q, a: wrong, r: it.r, until: nowMs + 3800 };
+      updateFunnyCard(it, wrong, st.qps);
+    }
+  }
+}
+
+function checkNewPairs() {
+  const nowPairs = activePairs(s);
+  for (const p of nowPairs) {
+    if (!lastPairIds.has(p.id)) {
+      lastPairIds.add(p.id);
+      s.pairOrder.unshift(p.id);
+      s.lastFact = p.fact;
+      dispatchEvent(new CustomEvent('gamesound',{detail:{name:'bm_unlock'}}));
+      showToast(`Pair completed · ×${p.mult}`, `${partLabel(p.a)} + ${partLabel(p.b)}. ${p.fact}`);
+    }
+  }
+}
+
+function buyRep(kind) {
+  const qty = buyQty;
+  const cost = repCost(s, kind, qty);
+  if (s.pts < cost) return false;
+  const wasZero = s.buys === 0;
+  s.pts -= cost;
+  if (kind === 'L') { s.L += qty; if (s.L > s.maxL) s.maxL = s.L; }
+  if (kind === 'W') { s.W += qty; if (s.W > s.maxW) s.maxW = s.W; }
+  if (kind === 'D') { s.D += qty; if (s.D > s.maxD) s.maxD = s.D; }
+  if (kind === 'C') { s.C += qty; s.verC += qty; }
+  s.buys += qty;
+  dispatchEvent(new CustomEvent('gamesound',{detail:{name:'bm_buy'}}));
+
+  const st = computeStats(s);
+  s.acc += (st.targetAcc - s.acc) * 0.45;
+  s.mem = st.mem;
+  if (wasZero) {
+    forceNextRight = true;
+    qCarry = Math.max(qCarry, 0.85); // Next answer fires almost immediately and is right!
+  }
+  checkNewPairs();
+  renderAll();
+  saveGame();
+  return true;
+}
+
+function buyUpg(id) {
+  const u = UPG_MAP[id];
+  if (!u || s.own[id]) return false;
+  const cost = upgCost(s, u);
+  if (s.pts < cost) return false;
+  s.pts -= cost;
+  s.own[id] = true;
+  s.buys++;
+  dispatchEvent(new CustomEvent('gamesound',{detail:{name:'bm_buy'}}));
+  const st = computeStats(s);
+  s.acc += (st.targetAcc - s.acc) * 0.45;
+  s.mem = st.mem;
+  hoverItem = null;
+  checkNewPairs();
+  renderAll();
+  saveGame();
+  return true;
+}
+
+function previewDelta(item) {
+  const cur = computeStats(s);
+  const sim = { ...s, own: { ...s.own } };
+  if (item.type === 'rep') {
+    const q = buyQty;
+    if (item.kind === 'L') { sim.L += q; if (sim.L > sim.maxL) sim.maxL = sim.L; }
+    if (item.kind === 'W') { sim.W += q; if (sim.W > sim.maxW) sim.maxW = sim.W; }
+    if (item.kind === 'D') { sim.D += q; if (sim.D > sim.maxD) sim.maxD = sim.D; }
+    if (item.kind === 'C') { sim.C += q; sim.verC += q; }
+  } else {
+    sim.own[item.id] = true;
+  }
+  const nxt = computeStats(sim);
+  return { before: cur.targetPps, after: nxt.targetPps, dAcc: nxt.targetAcc - cur.targetAcc, dMem: nxt.mem - cur.mem };
+}
+
+function updateHoverPreview() {
+  const hb = $('#hover-bar');
+  const pv = $('#pps-preview');
+  if (!hoverItem) {
+    hb.innerHTML = '<span>Point at any item to preview pts/s before and after.</span>';
+    pv.textContent = '';
+    return;
+  }
+  const d = previewDelta(hoverItem);
+  const pct = d.before > 0 ? ((d.after - d.before) / d.before) * 100 : 0;
+  const sg = pct >= 0 ? '+' : '';
+  const accNote = Math.abs(d.dAcc) >= 0.004 ? ` · ${d.dAcc > 0 ? '+' : ''}${(d.dAcc * 100).toFixed(1)}% right` : '';
+  hb.innerHTML = `<span>Pts/sec: <b>${fmt(d.before)}/s</b> → <b class="${pct >= 0 ? 'up' : ''}">${fmt(d.after)}/s</b> (${sg}${pct.toFixed(0)}%)${accNote}</span>`;
+  pv.textContent = `Preview: ${fmt(d.before)}/s → ${fmt(d.after)}/s (${sg}${pct.toFixed(0)}%)`;
+  pv.className = pct < 0 ? 'neg' : '';
+}
+
+function openReleaseModal() {
+  const st = computeStats(s);
+  if (s.acc < 0.90) return;
+  if (s.ver === 6 && !s.finaleSeen) {
+    s.releases.push({ ver: s.ver, t: s.t, pps: st.pps, qps: st.qps, params: st.params, pairs: st.pairs.length, choice: 'complete', L: s.L, W: s.W });
+    s.finaleSeen = true;
+    saveGame();
+    openFinaleModal();
+    return;
+  }
+  const nxt = versionInfo(s.ver + 1);
+  const d = $('#dlg');
+  d.innerHTML = `
+    <h2>Release version ${s.ver}</h2>
+    <p><b>${esc(versionInfo(s.ver).name)}</b> reached ${(s.acc * 100).toFixed(1)}% right with ${fmt(st.params)} parameters at ${fmt(st.pps)} pts/sec.</p>
+    <p>Next task: <b>Version ${nxt.v}: ${esc(nxt.name)}</b>. Everything pays much more, and 8 new upgrades open. Choose what to carry forward:</p>
+    <div class="choices">
+      <button class="choice" data-rel="distill">
+        <h3>The old model teaches the new one</h3>
+        <em>Distillation</em>
+        <span>Starts smarter (+6% right, +12% capacity) and +10% points on every answer.</span>
+      </button>
+      <button class="choice" data-rel="flywheel">
+        <h3>Its users send you questions</h3>
+        <em>Data flywheel</em>
+        <span>Starts with 3× data headroom (less memorizing) and +20% points on every answer.</span>
+      </button>
+    </div>
+    <div class="dlg-actions"><button class="btn-sec" data-close>Not yet</button></div>
+  `;
+  d.showModal();
+}
+
+function commitRelease(choice) {
+  const st = computeStats(s);
+  const prevPps = st.pps;
+  if (!(s.ver === 6 && s.finaleSeen && s.releases.some(r => r.ver === 6))) {
+    s.releases.push({ ver: s.ver, t: s.t, pps: st.pps, qps: st.qps, params: st.params, pairs: st.pairs.length, choice, L: s.L, W: s.W });
+  }
+  dispatchEvent(new CustomEvent('gamesound',{detail:{name:'bm_finish'}}));
+  s.ver++;
+  s.L = 2;
+  s.W = 2;
+  s.D = choice === 'flywheel' ? 3 : 1;
+  s.verC = 0;
+  s.distillCur = (choice === 'distill');
+  s.carryPay *= (choice === 'flywheel' ? 1.20 : 1.10);
+  let nextSt = computeStats(s);
+  if (nextSt.targetPps < prevPps * 1.15) {
+    s.carryPay *= (prevPps * 1.20) / Math.max(1, nextSt.targetPps);
+    nextSt = computeStats(s);
+  }
+  s.acc = nextSt.targetAcc;
+  s.mem = nextSt.mem;
+  s.verAnchor = nextSt.targetPps;
+  s.anchors[s.ver] = nextSt.targetPps;
+  streamCards = [];
+  $('#stream-view').innerHTML = '';
+  currentCard = null;
+  funnyHold.until = 0;
+  qCarry = 0.8;
+  $('#dlg').close();
+  renderAll();
+  saveGame();
+  showToast(`Version ${s.ver} live`, `${versionInfo(s.ver).name}. Answers pay more, new upgrades open.`);
+}
+
+function openFinaleModal() {
+  const st = computeStats(s);
+  const d = $('#dlg');
+  const pathStr = s.releases.filter(r => r.choice !== 'complete').map(r => `v${r.ver}: ${r.choice === 'distill' ? 'Distillation' : 'Flywheel'}`).join(' · ');
+  d.innerHTML = `
+    <h2>All six versions released</h2>
+    <p>From an 800K cat-and-dog network to a <b>${fmt(st.params)}</b> parameter frontier model answering ${fmt(st.qps)} questions every second.</p>
+    <canvas id="finale-canvas" aria-label="Evolution of all six models from 800K to 1T parameters"></canvas>
+    <div class="fin-stats">
+      <div class="fstat"><b>${fmtTime(s.t)}</b><span>Total time</span></div>
+      <div class="fstat"><b>${fmt(st.params)}</b><span>Parameters</span></div>
+      <div class="fstat"><b>${fmt(st.pps)}/s</b><span>Points / sec</span></div>
+      <div class="fstat"><b>${st.pairs.length} / ${PAIRS.length}</b><span>Pairs linked</span></div>
+    </div>
+    <p style="font-size:12.5px;color:var(--dim)">${esc(pathStr || 'Six releases complete.')} · ${fmt(s.rightTotal)} right answers total.</p>
+    <div class="dlg-actions">
+      <button class="btn-pri" data-rel="flywheel">Keep scaling (Version 7+)</button>
+      <button class="btn-sec" data-close>Stay on Version 6</button>
+      <button class="btn-sec" data-restart>Start fresh</button>
+    </div>
+  `;
+  d.showModal();
+  requestAnimationFrame(drawFinaleCanvas);
+}
+
+function drawFinaleCanvas() {
+  const v = $('#finale-canvas');
+  if (!v || !$('#dlg').open) return;
+  const k = Math.min(2, devicePixelRatio || 1);
+  const W = v.clientWidth, H = v.clientHeight;
+  if (!W) return;
+  if (v.width !== Math.round(W * k) || v.height !== Math.round(H * k)) { v.width = Math.round(W * k); v.height = Math.round(H * k); }
+  const ctx = v.getContext('2d');
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const t = performance.now() / 1000;
+  // Ocean bioluminescent backdrop
+  const bg = ctx.createRadialGradient(W * 0.5, H * 0.5, 10, W * 0.5, H * 0.5, W * 0.65);
+  bg.addColorStop(0, '#0d2b3e');
+  bg.addColorStop(1, '#040c15');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const cols = ['#6fe0e6', '#56d9c9', '#79b8ff', '#ffb454', '#c2a4ff', '#ffe082'];
+  const labels = ['v1 · 800K+', 'v2 · Phone', 'v3 · Books', 'v4 · 100 Langs', 'v5 · Math', 'v6 · 1T+ News'];
+  const xs = [];
+  for (let i = 0; i < 6; i++) xs.push(W * (0.10 + i * 0.16));
+
+  // Connecting evolutionary streams
+  for (let i = 0; i < 5; i++) {
+    const x1 = xs[i], x2 = xs[i + 1], y = H * 0.46;
+    const g = ctx.createLinearGradient(x1, y, x2, y);
+    g.addColorStop(0, cols[i] + '88');
+    g.addColorStop(1, cols[i + 1] + '88');
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 2 + i * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    ctx.bezierCurveTo(x1 + 26, y - 24, x2 - 26, y + 24, x2, y);
+    ctx.stroke();
+    if (!CALM) {
+      const p = (t * 0.45 + i * 0.23) % 1;
+      const px = x1 + (x2 - x1) * p;
+      const py = y + Math.sin(p * Math.PI * 2) * -12;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(px, py, 2.5, 0, 7);
+      ctx.fill();
+    }
+  }
+
+  // Draw the 6 growing model silhouettes
+  for (let i = 0; i < 6; i++) {
+    const cx = xs[i], cy = H * 0.46;
+    const rings = i + 2;
+    const rad = 14 + i * 6.5;
+    ctx.save();
+    ctx.strokeStyle = cols[i] + '55';
+    ctx.lineWidth = 1.2;
+    for (let r = 1; r <= rings; r++) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, (rad * r) / rings, 0, 7);
+      ctx.stroke();
+    }
+    const pts = 5 + i * 3;
+    for (let j = 0; j < pts; j++) {
+      const ang = (j / pts) * Math.PI * 2 + (CALM ? 0 : t * (0.18 + i * 0.05));
+      const nx = cx + Math.cos(ang) * rad;
+      const ny = cy + Math.sin(ang) * rad;
+      ctx.fillStyle = cols[i];
+      ctx.beginPath();
+      ctx.arc(nx, ny, 2.2 + i * 0.25, 0, 7);
+      ctx.fill();
+      if (i >= 3) {
+        ctx.strokeStyle = cols[i] + '33';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(nx, ny);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = cols[i];
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4 + i * 0.9, 0, 7);
+    ctx.fill();
+    ctx.fillStyle = '#d7e8f0';
+    ctx.font = '600 11.5px "Segoe UI",system-ui,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(labels[i], cx, H - 22);
+    const rel = s.releases.find(r => r.ver === i + 1);
+    if (rel) {
+      ctx.fillStyle = '#8faab8';
+      ctx.font = '11px "Segoe UI",system-ui,sans-serif';
+      ctx.fillText(fmt(rel.params), cx, H - 8);
+    }
+    ctx.restore();
+  }
+  if (!CALM) requestAnimationFrame(drawFinaleCanvas);
+}
+
+function openAboutModal() {
+  const d = $('#dlg');
+  d.innerHTML = `
+    <h2>About Modle</h2>
+    <p>Every upgrade and paired effect points in the same direction as published machine learning research: deep stacks need residual shortcuts, models too large for their data memorize until more data or dropout fixes it, quantization speeds inference at a small accuracy cost, QLoRA pairs quantization with a thin adapter, and retrieval pairs with long context.</p>
+    <p>All numbers, speeds, prices, and multipliers are invented so the game keeps accelerating smoothly. Real models train for weeks on clusters and behave in messier ways.</p>
+    <p>Progress saves automatically in this browser’s local storage and earns a small share while you are away.</p>
+    <div class="dlg-actions"><button class="btn-pri" data-close>Close</button></div>
+  `;
+  d.showModal();
+}
+
+function renderPairs() {
+  const pairs = activePairs(s);
+  const cntText = `${pairs.length} / ${PAIRS.length}`;
+  $('#pairs-cnt').textContent = cntText;
+  $('#pairs-cnt-m').textContent = cntText;
+  const ordered = s.pairOrder.map(id => PAIRS.find(p => p.id === id)).filter(p => p && pairs.includes(p));
+  for (const p of pairs) if (!ordered.includes(p)) ordered.push(p);
+
+  const html = ordered.length ? ordered.map((p, idx) =>
+    `<div class="pair-row ${idx === 0 ? 'fresh' : ''}"><span class="pair-pill">${esc(partLabel(p.a))}</span><span class="pair-link">×${p.mult}</span><span class="pair-pill">${esc(partLabel(p.b))}</span></div>`
+  ).join('') : '<p class="pairs-empty">Parts that belong together multiply each other (×1.5) and link here.</p>';
+  $('#pairs-list').innerHTML = html;
+  $('#pairs-list-m').innerHTML = html;
+  $('#pair-fact').textContent = s.lastFact || '';
+  $('#pair-fact-m').textContent = s.lastFact || '';
+}
+
+// Change only what differs. Replacing a button while it's being pressed would swallow the click.
+function patchNode(a, z) {
+  if (a.nodeType === 3) { if (a.data !== z.data) a.data = z.data; return; }
+  for (const t of [...a.attributes]) if (!z.hasAttribute(t.name)) a.removeAttribute(t.name);
+  for (const t of z.attributes) if (a.getAttribute(t.name) !== t.value) a.setAttribute(t.name, t.value);
+  patchKids(a, z);
+}
+const keyOf = n => n.nodeType === 1 ? (n.dataset.rep || n.dataset.upg || '') : '';
+function patchKids(a, z) {
+  const old = new Map([...a.children].filter(keyOf).map(n => [keyOf(n), n]));
+  let at = a.firstChild;
+  for (const want of [...z.childNodes]) {
+    const k = keyOf(want);
+    let have = k ? old.get(k) : at;
+    if (have && have.nodeType === want.nodeType && have.nodeName === want.nodeName && keyOf(have) === k) {
+      if (have !== at) a.insertBefore(have, at); else at = at.nextSibling;
+      patchNode(have, want);
+    } else a.insertBefore(want, at);
+  }
+  while (at) { const next = at.nextSibling; at.remove(); at = next; }
+}
+function patch(el, html) {
+  if (el.__html === html) return;
+  el.__html = html;
+  const t = document.createElement('template'); t.innerHTML = html;
+  patchKids(el, t.content);
+}
+
+function renderShop() {
+  const st = computeStats(s);
+  const pps = Math.max(0.1, st.pps);
+  const showX10 = s.buys >= 8 || s.ver >= 2;
+  $('#mult-toggle').classList.toggle('show', showX10);
+  if (!showX10 && buyQty !== 1) buyQty = 1;
+  document.querySelectorAll('#mult-toggle button').forEach(b => b.classList.toggle('on', +b.dataset.x === buyQty));
+
+  // Repeatables
+  const levels = { L: s.L, W: s.W, D: s.D, C: s.C };
+  patch($('#reps'), REPS.map(r => {
+    const cost = repCost(s, r.kind, buyQty);
+    const can = s.pts >= cost;
+    const wait = can ? '' : Math.ceil((cost - s.pts) / pps) + 's';
+    const teach = s.buys === 0 && r.kind === 'L';
+    return `<button class="rep ${can ? 'can' : ''} ${teach ? 'teach' : ''}" data-rep="${r.kind}" aria-disabled="${!can}">
+      ${teach ? '<span class="teach-tag">Add a layer</span>' : ''}
+      <div class="rep-top">${IC[r.ic]}<span class="rep-name">${r.name}</span><span class="rep-lv">${levels[r.kind]}</span></div>
+      <div class="rep-desc">${r.desc}</div>
+      <div class="rep-foot"><span class="rep-cost">${fmtInt(cost)} pts${buyQty > 1 ? ` (×${buyQty})` : ''}</span><span class="rep-wait">${wait}</span></div>
+    </button>`;
+  }).join(''));
+
+  // Visible one-time upgrades (3-4 cheapest unlocked)
+  const vis = visibleUpgrades(s);
+  const ownedCount = Object.keys(s.own).length;
+  $('#upgs-cnt').textContent = `${ownedCount} / ${UPGRADES.length} owned`;
+
+  if (!vis.length) {
+    const remaining = UPGRADES.filter(u => !s.own[u.id] && u.v <= s.ver).length;
+    const msg = remaining ? 'Scale Layers or Width to reveal more upgrades.' : (s.ver < 6 ? 'All upgrades for this version bought. Reach 90% and release for more.' : 'All 48 upgrades owned.');
+    patch($('#upgs'), `<div class="panel" style="font-size:13px;color:var(--dim)">${msg}</div>`);
+  } else {
+    patch($('#upgs'), vis.map((u, idx) => {
+      const cost = upgCost(s, u);
+      const can = s.pts >= cost;
+      const wait = can ? '' : Math.ceil((cost - s.pts) / pps) + 's';
+      // Check if partner half is already owned!
+      const partnerPair = PAIRS.find(p => (p.a === u.id && hasPart(s, p.b)) || (p.b === u.id && hasPart(s, p.a)));
+      const partnerName = partnerPair ? partLabel(partnerPair.a === u.id ? partnerPair.b : partnerPair.a) : '';
+      return `<button class="upg ${can ? 'can' : ''} ${partnerPair ? 'pair-ready' : ''}" data-upg="${u.id}" data-key="${idx + 5}" aria-disabled="${!can}">
+        ${IC[u.ic] || IC.opt}
+        <span class="upg-line">${esc(u.line)}</span>
+        <span class="upg-real">${esc(u.real)}</span>
+        ${partnerPair ? `<span class="upg-pair">Pairs with ${esc(partnerName)}: ×${partnerPair.mult}</span>` : ''}
+        <span class="upg-right"><span class="upg-cost">${fmtInt(cost)} pts</span><span class="upg-eta">${wait}</span></span>
+      </button>`;
+    }).join(''));
+  }
+}
+
+function renderStatus() {
+  const V = versionInfo(s.ver);
+  const st = computeStats(s);
+  $('#vbadge').textContent = `v${s.ver}`;
+  $('#task-title').textContent = V.name;
+  $('#task-sub').textContent = `${fmt(st.params)} params · ${V.note}`;
+
+  $('#pts').textContent = fmt(Math.floor(s.pts));
+  $('#pps').textContent = `+${fmt(st.pps)}/s`;
+  $('#qps-lbl').textContent = `${fmt(st.qps)} answers/s`;
+
+  const accPct = s.acc * 100;
+  $('#acc').textContent = accPct.toFixed(1) + '%';
+  $('#acc-bar').style.width = Math.min(100, accPct).toFixed(1) + '%';
+
+  const relBtn = $('#rel-btn');
+  const ready = s.acc >= 0.90;
+  relBtn.classList.toggle('show', ready);
+  if (ready) {
+    patch(relBtn, s.ver === 6 && !s.finaleSeen
+      ? `Release version 6<small>Complete all six models</small>`
+      : `Release version ${s.ver}<small>Start v${s.ver + 1} · higher pay, new upgrades</small>`);
+  }
+
+  const memPct = Math.round(st.mem * 100);
+  const memEl = $('#mem-val');
+  memEl.textContent = memPct + '%';
+  memEl.className = memPct >= 14 ? 'bad' : memPct >= 6 ? 'warn' : '';
+  const memBar = $('#mem-bar');
+  memBar.style.width = Math.min(100, memPct * 2.2) + '%';
+  memBar.className = memPct >= 14 ? 'bad' : '';
+
+  const wrong = $('#wrong');
+  if (memPct >= 6) {
+    wrong.className = '';
+    wrong.innerHTML = `<b>What’s wrong:</b> Memorizing. The model is too big for its data. Buy Data${s.own.drop ? '' : ' or Dropout'}.`;
+  } else if (ready) {
+    wrong.className = 'ok';
+    wrong.innerHTML = `<b>Ready:</b> 90% reached. Release version ${s.ver}.`;
+  } else if (s.buys === 0) {
+    wrong.className = '';
+    wrong.innerHTML = `<b>What’s wrong:</b> Too small. Add a layer to start learning.`;
+  } else {
+    wrong.className = 'ok';
+    wrong.innerHTML = `<span>Balanced. Scale Layers, Width, Chips, and pairs.</span>`;
+  }
+
+  // Engine mode switching
+  const mode = st.qps < 2.2 ? 1 : st.qps < 12 ? 2 : 3;
+  $('#single-view').style.display = mode === 1 ? 'flex' : 'none';
+  $('#stream-view').style.display = mode === 2 ? 'flex' : 'none';
+  $('#warp-view').style.display = mode === 3 ? 'flex' : 'none';
+  if (mode === 2 && streamCards.length === 0) {
+    const it = pickQuestion();
+    pushStreamCard({ it, right: true, ans: it.r, paid: st.payPerRight }, true);
+  }
+  if (mode === 3 && !funnyHold.q) {
+    const it = pickQuestion();
+    const wrong = makeWrongAnswer(it);
+    funnyHold = { q: it.q, a: wrong, r: it.r, until: performance.now() + 3800 };
+    updateFunnyCard(it, wrong, st.qps);
+  }
+  const em = $('#eng-mode');
+  em.textContent = mode === 1 ? 'Live answers' : mode === 2 ? 'Card stream' : 'Answer waterfall';
+  em.className = 'eng-mode' + (mode === 2 ? ' fast' : mode === 3 ? ' warp' : '');
+  $('#eng-stat').textContent = `${fmt(s.rightTotal)} right · +${fmt(st.payPerRight)} each`;
+
+  // Net header & tags
+  $('#net-title').textContent = `Your model: ${fmt(st.params)} parameters`;
+  $('#net-meta').textContent = `${s.L} layers × ${s.W * 2} units · Data ${s.D} · Chips ${s.C}`;
+  const tags = [];
+  if (s.own.resid) tags.push('Residuals');
+  if (s.own.norm) tags.push('Norm');
+  if (s.own.drop) tags.push('Dropout');
+  if (s.own.quant) tags.push('Quantized');
+  if (s.own.pre) tags.push('Pretrained');
+  if (s.own.lora) tags.push('LoRA');
+  if (s.own.ctx) tags.push('Long context');
+  if (s.own.moe) tags.push('MoE');
+  if (s.own.cot) tags.push('Chain of thought');
+  if (s.own.rag) tags.push('Retrieval');
+  if (s.distillCur) tags.push('Distilled');
+  $('#net-tags').innerHTML = tags.slice(0, 7).map(t => `<span class="ntag">${t}</span>`).join('');
+}
+
+function renderAll() {
+  renderStatus();
+  renderShop();
+  renderPairs();
+  updateHoverPreview();
+}
+
+// ===== CANVAS RENDERING: GROWING NETWORK (6 VISUAL STYLES) & WATERFALL =====
+const THEMES = {
+  teal:   { main:'111,224,230', hi:'#6fe0e6', alt:'#ffb454', bg:'#06131e' },
+  aqua:   { main:'86,217,201',  hi:'#56d9c9', alt:'#ffd166', bg:'#05161f' },
+  indigo: { main:'121,184,255', hi:'#79b8ff', alt:'#6fe0e6', bg:'#071226' },
+  amber:  { main:'255,180,84',  hi:'#ffb454', alt:'#6fe0e6', bg:'#13121b' },
+  violet: { main:'194,164,255', hi:'#c2a4ff', alt:'#6fe0e6', bg:'#0d1024' },
+  gold:   { main:'255,224,130', hi:'#ffe082', alt:'#6fe0e6', bg:'#0c1622' }
+};
+
+function fitCanvas(v) {
+  const k = Math.min(2, devicePixelRatio || 1);
+  const w = v.clientWidth, h = v.clientHeight;
+  if (!w || !h) return null;
+  if (v.width !== Math.round(w * k) || v.height !== Math.round(h * k)) { v.width = Math.round(w * k); v.height = Math.round(h * k); }
+  const ctx = v.getContext('2d');
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+// ===== ARCHITECTURE VISUALIZER (V1 PLAIN NET -> V2+ DECODER-ONLY TRANSFORMER) =====
+const ARCH_GOLD = '#ffb454';
+const ARCH_GOLD_RGB = '255,180,84';
+const ARCH_OK = '#7de6a3';
+const ARCH_OK_RGB = '125,230,163';
+const ARCH_BAD = '#ff8a80';
+const ARCH_BAD_RGB = '255,138,128';
+const ARCH_GQA = ['111,224,230', '255,180,84', '194,164,255'];
+
+const DATA_UPGS = [
+  ['aug', 'Aug'], ['batch', 'Batch'], ['adam', 'Adam'], ['wd', 'Decay'], ['cosine', 'Cosine'],
+  ['web', 'Web'], ['text', 'Textbooks'], ['clean', 'Clean'], ['lib', 'Library'], ['pre', 'Pretrained'],
+  ['novel', 'Novels'], ['notes', 'Notes'], ['rate', 'RLHF'],
+  ['synth', 'Synth'], ['distill_u', 'Distill'], ['cram', 'Fine-tune'], ['replay', 'Replay'],
+  ['code', 'Code'], ['steps', 'Proofs'], ['rl', 'RL'],
+  ['ency', 'Encyc'], ['ckpt', 'Ckpt'], ['curr', 'Curr']
+];
+const DATA_UPG_SET = new Set(DATA_UPGS.map(d => d[0]));
+
+const ARCH_IDS = [
+  'drop', 'resid', 'norm', 'quant', 'lora', 'fp16', 'ctx', 'attn', 'flash', 'kv', 'rope',
+  'bpe', 'moe', 'tp', 'swiglu', 'digits', 'cot', 'vote', 'calc', 'spec', 'rag', 'pp', 'gqa', 'verif', 'fp8'
+];
+
+const NET = {
+  cache: null,
+  cacheCtx: null,
+  cacheKey: '',
+  prev: { init: false, ver: 1, L: 2, W: 2, D: 1, C: 0, own: {} },
+  morph: { active: false, t: 1, dur: 1.5 },
+  buyAnims: new Map(),
+  repAnim: { kind: null, start: 0, dur: 0.9 },
+  stableQ: { ver: 0, idx: 0, at: 0, card: null },
+  tokCache: { key: '', data: null }
+};
+
+function archHash(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h;
+}
+
+function archBell(x, c, w) {
+  const d = (x - c) / w;
+  return Math.exp(-d * d);
+}
+
+function archQuantize(v, own) {
+  if (own.fp8) return Math.round(v * 2) / 2;
+  if (own.quant) return Math.round(v * 3) / 3;
+  if (own.fp16) return Math.round(v * 4) / 4;
+  return v;
+}
+
+function archTrunc(str, maxChars) {
+  const t = String(str || '');
+  return t.length > maxChars ? t.slice(0, Math.max(1, maxChars - 1)) + '…' : t;
+}
+
+function archBpeSplits(word) {
+  const clean = word.replace(/[^A-Za-zÀ-ÿ]/g, '');
+  if (clean.length < 6) return null;
+  const low = word.toLowerCase();
+  const prefs = ['un', 're', 'in', 'pre', 'dis', 'over', 'to', 'light', 'water', 'book', 'news', 'back'];
+  const sufs = ['ing', 'tion', 'ment', 'house', 'berry', 'board', 'ness', 'able', 'less', 'ized', 'ers', 'ies', 'ed', 'ly', 'er'];
+  const pts = [];
+  for (const p of prefs) {
+    if (low.startsWith(p) && word.length - p.length >= 3) { pts.push(p.length); break; }
+  }
+  for (const sf of sufs) {
+    if (low.endsWith(sf) && word.length - sf.length >= 3) {
+      const idx = word.length - sf.length;
+      if (!pts.length || idx - pts[pts.length - 1] >= 2) pts.push(idx);
+      break;
+    }
+  }
+  if (!pts.length) pts.push(Math.round(word.length * 0.5));
+  return pts;
+}
+
+function archActiveCard(V, qps, now) {
+  const pool = BANK[V.kind] || BANK.cats;
+  const mode = qps < 2.2 ? 1 : qps < 12 ? 2 : 3;
+  let card = null;
+  if (mode === 1 && currentCard && currentCard.it && pool.includes(currentCard.it)) {
+    card = currentCard;
+  } else if (mode === 2 && streamCards.length && streamCards[0].it && pool.includes(streamCards[0].it)) {
+    card = streamCards[0];
+  } else if (mode === 3) {
+    if (funnyHold && funnyHold.q) {
+      const match = pool.find(x => x.q === funnyHold.q);
+      if (match) {
+        card = { it: match, right: false, ans: funnyHold.a || match.w[0], paid: 0 };
+      }
+    }
+    if (!card) {
+      if (NET.stableQ.ver !== s.ver || now - NET.stableQ.at > 2.4 || !NET.stableQ.card) {
+        const idx = (NET.stableQ.idx + 1) % pool.length;
+        const it = pool[idx];
+        const right = s.acc >= 0.5 ? (idx % 5 !== 0) : (idx % 3 === 0);
+        NET.stableQ = { ver: s.ver, idx, at: now, card: { it, right, ans: right ? it.r : (it.w[0] || 'Wrong'), paid: 0 } };
+      }
+      card = NET.stableQ.card;
+    }
+  }
+  if (!card) {
+    const it = pool[qIdx % pool.length];
+    card = { it, right: true, ans: it.r, paid: 0 };
+  }
+  return { card, mode };
+}
+
+function archBuildTokens(card, own, compact) {
+  const it = card.it;
+  const key = `${s.ver}|${it.q}|${it.h || ''}|${card.ans}|${card.right ? 1 : 0}|${own.ctx ? 1 : 0}|${own.bpe ? 1 : 0}|${own.digits ? 1 : 0}|${own.rag ? 1 : 0}|${own.cot ? 1 : 0}|${compact ? 1 : 0}`;
+  if (NET.tokCache.key === key && NET.tokCache.data) return NET.tokCache.data;
+
+  const cleanWords = txt => String(txt || '')
+    .replace(/^(Finish|Brief):\s*/i, '')
+    .replace(/["""“”]/g, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const qWords = cleanWords(it.q);
+  const maxBase = own.ctx ? (compact ? 6 : 10) : (compact ? 5 : 6);
+  let words = [];
+
+  if (own.ctx && it.h && it.t) {
+    const hW = cleanWords(it.h.replace(/^Page\s*\d+:\s*/i, '')).slice(0, compact ? 2 : 3);
+    const tW = cleanWords(it.t.replace(/^Page\s*\d+:\s*/i, '')).slice(0, compact ? 2 : 3);
+    const qTail = qWords.slice(-Math.max(2, maxBase - hW.length - tW.length - 1));
+    words = [...hW, '…', ...tW, ...qTail];
+  } else if (qWords.length > maxBase) {
+    const headN = compact ? 1 : 2;
+    const tailN = Math.max(2, maxBase - headN - 1);
+    words = [...qWords.slice(0, headN), '…', ...qWords.slice(-tailN)];
+  } else {
+    words = qWords.slice();
+  }
+
+  const tokens = [];
+  if (own.rag) {
+    const srcRaw = it.t ? cleanWords(it.t.replace(/^Page\s*\d+:\s*/i, '')) : cleanWords(it.r);
+    const ragWord = (srcRaw.find(x => x.length >= 3) || srcRaw[0] || 'doc').replace(/[.,;:?!]+$/, '');
+    tokens.push({ text: ragWord, kind: 'rag', splits: null, digits: false });
+  }
+
+  for (const raw of words) {
+    const isNum = /\d{2,}/.test(raw);
+    if (own.digits && isNum && tokens.length < (own.ctx ? 12 : 9)) {
+      // Split numbers into visible individual digit tokens (e.g. 17 -> [1][7])
+      const chars = raw.replace(/[^0-9A-Za-z°?]/g, '');
+      const digPieces = chars.match(/\d|[^\d]+/g) || [raw];
+      for (let d = 0; d < digPieces.length; d++) {
+        tokens.push({ text: digPieces[d], kind: 'in', splits: null, digits: /^\d$/.test(digPieces[d]), tight: digPieces.length > 1 });
+      }
+      continue;
+    }
+    if (own.bpe && raw !== '…' && !isNum) {
+      const pts = archBpeSplits(raw);
+      if (pts && pts.length && tokens.length < (own.ctx ? 11 : 8)) {
+        // Split word visibly into subword pieces when room allows, else draw split marks inside pill
+        if (words.length <= 5 && pts.length === 1) {
+          tokens.push({ text: raw.slice(0, pts[0]) + '·', kind: 'in', splits: null, digits: false, bpePiece: true });
+          tokens.push({ text: raw.slice(pts[0]), kind: 'in', splits: null, digits: false, bpePiece: true });
+          continue;
+        }
+        tokens.push({ text: raw, kind: 'in', splits: pts, digits: false });
+        continue;
+      }
+    }
+    tokens.push({ text: raw, kind: 'in', splits: null, digits: false });
+  }
+
+  if (own.cot) {
+    const isMath = versionInfo(s.ver).kind === 'math';
+    tokens.push({ text: isMath ? 'step' : 'think', kind: 'cot', splits: null, digits: false });
+    if (!compact) {
+      const step2 = isMath ? archTrunc('=' + String(card.ans).replace(/^x\s*=\s*/, ''), 5) : 'check';
+      tokens.push({ text: step2, kind: 'cot', splits: null, digits: false });
+    }
+  }
+
+  // Build 3 probability options for v2+ (2 for v1: always Cat and Dog)
+  let options;
+  if (s.ver === 1) {
+    const isCatRight = it.r === 'Cat';
+    const catChosen = (card.right && isCatRight) || (!card.right && !isCatRight);
+    const pWin = card.right ? (0.60 + Math.min(0.34, s.acc * 0.34)) : 0.64;
+    options = [
+      { label: 'Cat', p: catChosen ? pWin : 1 - pWin, chosen: catChosen, right: card.right },
+      { label: 'Dog', p: catChosen ? 1 - pWin : pWin, chosen: !catChosen, right: card.right }
+    ];
+  } else {
+    const cands = [card.ans];
+    if (it.r !== card.ans) cands.push(it.r);
+    for (const w of (it.w || [])) {
+      if (cands.length >= 3) break;
+      if (!cands.includes(w)) cands.push(w);
+    }
+    while (cands.length < 3) cands.push('other');
+    const h = archHash(it.q);
+    const pWin = card.right ? (0.56 + Math.min(0.34, s.acc * 0.36)) : (0.50 + (h % 14) * 0.01);
+    const rem = 1 - pWin;
+    const rawOpts = [
+      { label: cands[0], p: pWin, chosen: true, right: card.right },
+      { label: cands[1], p: rem * 0.66, chosen: false, right: false },
+      { label: cands[2], p: rem * 0.34, chosen: false, right: false }
+    ];
+    const rot = h % 3;
+    options = [rawOpts[rot], rawOpts[(rot + 1) % 3], rawOpts[(rot + 2) % 3]];
+  }
+
+  const data = { tokens, options, hash: archHash(it.q + '|' + card.ans) };
+  NET.tokCache = { key, data };
+  return data;
+}
+
+function archSyncState(now) {
+  const p = NET.prev;
+  if (!p.init) {
+    p.init = true;
+    p.ver = s.ver;
+    p.L = s.L; p.W = s.W; p.D = s.D; p.C = s.C;
+    p.own = { ...s.own };
+    return;
+  }
+  const verChanged = p.ver !== s.ver;
+  if (p.ver === 1 && s.ver === 2) {
+    NET.morph.active = !CALM;
+    NET.morph.t = CALM ? 1 : 0;
+  } else if (verChanged) {
+    NET.morph.active = false;
+    NET.morph.t = 1;
+    NET.buyAnims.clear();
+  }
+  p.ver = s.ver;
+
+  if (s.L > p.L) NET.repAnim = { kind: 'L', start: now, dur: 0.9 };
+  else if (s.W > p.W) NET.repAnim = { kind: 'W', start: now, dur: 0.9 };
+  else if (s.D > p.D) NET.repAnim = { kind: 'D', start: now, dur: 0.9 };
+  else if (s.C > p.C) NET.repAnim = { kind: 'C', start: now, dur: 0.9 };
+  p.L = s.L; p.W = s.W; p.D = s.D; p.C = s.C;
+
+  const added = [];
+  let removed = 0;
+  for (const id of Object.keys(s.own)) {
+    if (s.own[id] && !p.own[id]) added.push(id);
+  }
+  for (const id of Object.keys(p.own)) {
+    if (!s.own[id]) { delete p.own[id]; removed++; }
+  }
+  // Only show buy draw-in + glow for normal single/double purchases (never bulk state loads)
+  if (removed > 0 || added.length > 2) {
+    NET.buyAnims.clear();
+  } else if (!CALM) {
+    for (const id of added) NET.buyAnims.set(id, { start: now, dur: 2.2 });
+  }
+  for (const id of Object.keys(s.own)) {
+    if (s.own[id]) p.own[id] = true;
+  }
+  for (const [id, anim] of NET.buyAnims) {
+    if (now - anim.start > anim.dur) NET.buyAnims.delete(id);
+  }
+}
+
+function archCallout(ctx, x, y, text, alpha, w, h, isGhost) {
+  if (alpha <= 0.03) return;
+  ctx.save();
+  ctx.font = '650 10px "Segoe UI",system-ui,sans-serif';
+  const tw = ctx.measureText(text).width + 12;
+  const bx = Math.max(4, Math.min(w - tw - 4, x - tw / 2));
+  const by = Math.max(4, Math.min(h - 19, y - 9));
+  ctx.globalAlpha = Math.min(1, alpha);
+  ctx.fillStyle = isGhost ? 'rgba(10,24,36,0.92)' : 'rgba(28,22,10,0.94)';
+  ctx.strokeStyle = isGhost ? 'rgba(255,180,84,0.62)' : ARCH_GOLD;
+  ctx.lineWidth = 1;
+  if (isGhost) ctx.setLineDash([3, 2]);
+  ctx.beginPath();
+  ctx.roundRect(bx, by, tw, 17, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = isGhost ? '#ffd79a' : '#ffe3ad';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + tw / 2, by + 8.8);
+  ctx.restore();
+}
+
+function archDrawDataStrip(ctx, w, h, own, hoverId, now, th) {
+  const owned = [];
+  for (const [id, lbl] of DATA_UPGS) {
+    if (own[id]) owned.push({ id, lbl });
+  }
+  const showHoverData = hoverId && DATA_UPG_SET.has(hoverId) && !own[hoverId];
+  const repData = hoverItem && hoverItem.type === 'rep' && hoverItem.kind === 'D';
+  if (!owned.length && !showHoverData && !repData) return;
+
+  const y = h - 8.5;
+  ctx.save();
+  ctx.font = '500 9.5px "Segoe UI",system-ui,sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+
+  const maxShow = w < 400 ? 4 : 7;
+  const list = owned.slice(-maxShow);
+  let text = list.length ? 'Data & train: ' + list.map(x => x.lbl).join(' · ') : 'Data & train';
+  if (owned.length > maxShow) text += ` +${owned.length - maxShow}`;
+  if (showHoverData) {
+    const pair = DATA_UPGS.find(d => d[0] === hoverId);
+    if (pair) text += ` · +${pair[1]}`;
+  }
+
+  // Highlight if a data upgrade was just bought
+  let freshGlow = 0;
+  for (const [id, anim] of NET.buyAnims) {
+    if (DATA_UPG_SET.has(id)) {
+      const e = now - anim.start;
+      freshGlow = Math.max(freshGlow, Math.max(0, 1 - Math.max(0, (e - 1.4) / 0.8)));
+    }
+  }
+  if (repData || showHoverData) {
+    ctx.strokeStyle = 'rgba(255,180,84,0.45)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.roundRect(w * 0.14, y - 7, w * 0.72, 14, 4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.fillStyle = freshGlow > 0.05
+    ? `rgba(${ARCH_GOLD_RGB},${(0.55 + freshGlow * 0.45).toFixed(2)})`
+    : (showHoverData || repData ? 'rgba(255,210,140,0.82)' : `rgba(${th.main},0.46)`);
+  ctx.fillText(text, w * 0.5, y);
+  ctx.restore();
+}
+
+// ===== V1: PLAIN FEEDFORWARD NETWORK (CATS & DOGS) =====
+function archDrawV1(ctx, w, h, th, card, tokData, fronts, outReveal, now, hoverId) {
+  const own = s.own;
+  const compact = w < 400;
+  const hasDataStrip = DATA_UPGS.some(([id]) => own[id]) || (hoverId && DATA_UPG_SET.has(hoverId)) || (hoverItem && hoverItem.type === 'rep' && hoverItem.kind === 'D');
+  const botReserve = hasDataStrip ? 18 : 6;
+
+  // Ambient glow
+  ctx.fillStyle = th.bg;
+  ctx.fillRect(0, 0, w, h);
+  const gr = ctx.createRadialGradient(w * 0.5, h * 0.5, 8, w * 0.5, h * 0.5, w * 0.55);
+  gr.addColorStop(0, `rgba(${th.main},0.07)`);
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gr;
+  ctx.fillRect(0, 0, w, h);
+
+  // Top 2 probability bars (Cat / Dog)
+  const barTop = 10;
+  const barW = Math.min(w - 36, compact ? 270 : 320);
+  const barX = (w - barW) / 2;
+  archDrawProbBars(ctx, barX, barTop, barW, 38, tokData.options, outReveal, th, compact, false);
+
+  // Layers layout
+  const visL = Math.min(compact ? 6 : 8, s.L);
+  const visU = Math.min(compact ? 8 : 10, s.W + 2);
+  const topY = 62;
+  const inY = h - botReserve - 26;
+  const netBot = inY - 26;
+  const gapY = visL > 1 ? Math.min(28, (netBot - topY) / (visL - 1)) : 0;
+  const stackH = (visL - 1) * gapY;
+  const startY = netBot - (netBot - topY - stackH) * 0.5;
+  const spanX = Math.min(w - (own.resid ? 104 : 76), visU * (compact ? 22 : 28));
+  const stepX = visU > 1 ? spanX / (visU - 1) : 0;
+  const cx = w * 0.5;
+  const px = j => cx - spanX / 2 + j * stepX;
+  const py = i => startY - i * gapY;
+  const r = Math.min(5.2, Math.max(2.6, (gapY || 26) * 0.22));
+
+  const litLayer = pos => {
+    if (CALM) return 0.68;
+    let m = 0;
+    for (const f of fronts) {
+      const a = -0.3 + f * (visL + 1.1);
+      m = Math.max(m, archBell(a, pos, 0.72));
+    }
+    return m;
+  };
+  const dropSeed = tokData.hash;
+  const fires = (i, j) => ((Math.imul(dropSeed + 1, 73) + i * 31 + j * 57) >>> 0) % 10 < 6;
+  const isDropped = (i, j) => own.drop && (((Math.imul(dropSeed + 17, 41) + i * 19 + j * 13) >>> 0) % 5 === 0);
+
+  // Image patches at bottom
+  const art = card.it && card.it.art ? card.it.art : { co: 'amb', t: 'cat' };
+  const coat = COATS[art.co] || COATS.amb;
+  const pSize = compact ? 13 : 15;
+  const pGap = 5;
+  const patchX0 = cx - (4 * pSize + 3 * pGap) / 2;
+  const inGlow = litLayer(-0.6);
+
+  // Fan lines from patches to layer 0
+  ctx.strokeStyle = `rgba(${th.main},${(0.14 + inGlow * 0.48).toFixed(2)})`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let p = 0; p < 4; p++) {
+    const sx = patchX0 + p * (pSize + pGap) + pSize / 2;
+    for (let j = 0; j < visU; j++) {
+      if ((j + p) % 2 === 0 || visU <= 4) {
+        ctx.moveTo(sx, inY - pSize / 2);
+        ctx.lineTo(px(j), py(0));
+      }
+    }
+  }
+  ctx.stroke();
+
+  // Fan lines from top layer to output bars
+  const outGlow = litLayer(visL - 0.1);
+  ctx.strokeStyle = `rgba(${th.main},${(0.14 + outGlow * 0.48).toFixed(2)})`;
+  ctx.beginPath();
+  for (let j = 0; j < visU; j++) {
+    ctx.moveTo(px(j), py(visL - 1));
+    ctx.lineTo(cx + (j < visU / 2 ? -barW * 0.18 : barW * 0.18), barTop + 39);
+  }
+  ctx.stroke();
+
+  // Base connections between layers
+  ctx.strokeStyle = `rgba(${th.main},0.16)`;
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  for (let i = 0; i < visL - 1; i++) {
+    for (let j = 0; j < visU; j++) {
+      for (const q of [j - 1, j, j + 1]) {
+        if (q >= 0 && q < visU) {
+          ctx.moveTo(px(j), py(i));
+          ctx.lineTo(px(q), py(i + 1));
+        }
+      }
+    }
+  }
+  ctx.stroke();
+
+  // Active wave connections
+  for (let i = 0; i < visL - 1; i++) {
+    const on = litLayer(i + 0.5);
+    if (on < 0.08) continue;
+    ctx.strokeStyle = `rgba(${th.main},${(on * 0.65).toFixed(2)})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let j = 0; j < visU; j++) {
+      if (isDropped(i, j) || !fires(i, j)) continue;
+      for (const q of [j - 1, j, j + 1]) {
+        if (q >= 0 && q < visU && !isDropped(i + 1, q) && fires(i + 1, q)) {
+          ctx.moveTo(px(j), py(i));
+          ctx.lineTo(px(q), py(i + 1));
+        }
+      }
+    }
+    ctx.stroke();
+  }
+
+  // Layer slabs & Norm bars
+  const slabL = cx - spanX / 2 - r * 2.3;
+  const slabW = spanX + r * 4.6;
+  const normAnim = NET.buyAnims.get('norm');
+  const normProg = normAnim ? Math.min(1, (now - normAnim.start) / 0.45) : 1;
+  const normGlow = normAnim ? Math.max(0, 1 - Math.max(0, (now - normAnim.start - 1.5) / 0.7)) : 0;
+
+  for (let i = 0; i < visL; i++) {
+    const y = py(i);
+    const on = litLayer(i);
+    ctx.fillStyle = `rgba(${th.main},${(0.04 + on * 0.13).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.roundRect(slabL, y - r * 1.65, slabW, r * 3.3, 6);
+    ctx.fill();
+
+    if (own.norm) {
+      const nw = slabW * normProg;
+      ctx.fillStyle = normGlow > 0.05
+        ? `rgba(${ARCH_GOLD_RGB},${(0.45 + normGlow * 0.5).toFixed(2)})`
+        : `rgba(${th.main},${(0.32 + on * 0.5).toFixed(2)})`;
+      ctx.fillRect(slabL, y - r * 1.8 - 2.5, nw, 2.2);
+    }
+  }
+
+  // Residual loops on right in v1
+  if (own.resid && visL > 1) {
+    const rx = slabL + slabW + 4;
+    const resAnim = NET.buyAnims.get('resid');
+    const resProg = resAnim ? Math.min(1, (now - resAnim.start) / 0.45) : 1;
+    const resGlow = resAnim ? Math.max(0, 1 - Math.max(0, (now - resAnim.start - 1.5) / 0.7)) : 0;
+    for (let i = 0; i < visL - 1; i++) {
+      const on = litLayer(i + 0.5);
+      ctx.strokeStyle = resGlow > 0.05
+        ? `rgba(${ARCH_GOLD_RGB},${(0.55 + resGlow * 0.45).toFixed(2)})`
+        : `rgba(${ARCH_GOLD_RGB},${(0.35 + on * 0.55).toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(rx, py(i));
+      const mx = rx + 14 * resProg;
+      ctx.bezierCurveTo(mx, py(i), mx, py(i + 1), rx, py(i + 1));
+      ctx.stroke();
+      // Add circle ⊕
+      const ax = rx + 2, ay = py(i + 1);
+      ctx.fillStyle = th.bg;
+      ctx.beginPath();
+      ctx.arc(ax, ay, 4.2, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ax - 2.2, ay); ctx.lineTo(ax + 2.2, ay);
+      ctx.moveTo(ax, ay - 2.2); ctx.lineTo(ax, ay + 2.2);
+      ctx.stroke();
+    }
+    if (resGlow > 0.05) archCallout(ctx, rx + 28, py(Math.floor(visL / 2)), 'Residuals', resGlow, w, h, false);
+  }
+  if (normGlow > 0.05) archCallout(ctx, cx, py(visL - 1) - 16, 'Normalization', normGlow, w, h, false);
+
+  // Nodes
+  const dropAnim = NET.buyAnims.get('drop');
+  const dropGlow = dropAnim ? Math.max(0, 1 - Math.max(0, (now - dropAnim.start - 1.5) / 0.7)) : 0;
+  for (let i = 0; i < visL; i++) {
+    const on = litLayer(i);
+    for (let j = 0; j < visU; j++) {
+      const x = px(j), y = py(i);
+      const dropped = isDropped(i, j);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 7);
+      if (dropped) {
+        ctx.fillStyle = th.bg;
+        ctx.fill();
+        ctx.strokeStyle = dropGlow > 0.05 ? ARCH_GOLD : `rgba(${th.main},0.34)`;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      } else {
+        const act = fires(i, j) ? on : on * 0.25;
+        ctx.fillStyle = `rgba(${th.main},${(0.32 + act * 0.68).toFixed(2)})`;
+        ctx.fill();
+        if (act > 0.35) {
+          ctx.fillStyle = `rgba(255,255,255,${((act - 0.35) * 1.1).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(x, y, r * 0.55, 0, 7);
+          ctx.fill();
+        }
+      }
+    }
+  }
+  if (dropGlow > 0.05) archCallout(ctx, cx, py(Math.floor(visL / 2)), 'Dropout', dropGlow, w, h, false);
+
+  // ×N count if more layers than drawn
+  if (s.L > visL) {
+    ctx.fillStyle = `rgba(${th.main},0.55)`;
+    ctx.font = '600 10.5px "Segoe UI",system-ui,sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`×${s.L}`, slabL + slabW + (own.resid ? 20 : 8), (py(0) + py(visL - 1)) / 2);
+  }
+
+  // Draw the 4 image patches at bottom
+  const shades = [coat, '#143347', coat, '#d8e4ea'];
+  for (let p = 0; p < 4; p++) {
+    const x = patchX0 + p * (pSize + pGap);
+    const y = inY - pSize / 2;
+    if (own.batch) {
+      ctx.fillStyle = 'rgba(111,224,230,0.16)';
+      ctx.fillRect(x + 2, y + 2, pSize, pSize);
+    }
+    ctx.fillStyle = '#0a1f2e';
+    ctx.strokeStyle = `rgba(${th.main},${(0.32 + inGlow * 0.65).toFixed(2)})`;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.roundRect(x, y, pSize, pSize, 3);
+    ctx.fill();
+    ctx.stroke();
+    // Stylized patch texture (ears / eye / coat / fur)
+    ctx.fillStyle = shades[p];
+    ctx.globalAlpha = 0.55 + inGlow * 0.4;
+    if (p === 0) {
+      ctx.beginPath();
+      ctx.moveTo(x + 3, y + pSize - 3); ctx.lineTo(x + pSize / 2, y + 3); ctx.lineTo(x + pSize - 3, y + pSize - 3);
+      ctx.fill();
+    } else if (p === 1) {
+      ctx.fillStyle = coat;
+      ctx.fillRect(x + 2.5, y + 2.5, pSize - 5, pSize - 5);
+      ctx.fillStyle = '#071520';
+      ctx.beginPath(); ctx.arc(x + pSize / 2, y + pSize / 2, 2.2, 0, 7); ctx.fill();
+    } else if (p === 2) {
+      ctx.beginPath(); ctx.arc(x + pSize / 2, y + pSize / 2, pSize * 0.32, 0, 7); ctx.fill();
+    } else {
+      ctx.fillStyle = coat;
+      ctx.fillRect(x + 3, y + 4, pSize - 6, 3);
+      ctx.fillRect(x + 3, y + 9, pSize - 8, 2.5);
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = `rgba(${th.main},0.55)`;
+  ctx.font = '500 9.5px "Segoe UI",system-ui,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Image patches', cx, inY + pSize / 2 + 8);
+
+  // Hover outlines for v1 upgrades & repeatables
+  if (hoverItem) {
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = 'rgba(255,180,84,0.68)';
+    ctx.lineWidth = 1.3;
+    if (hoverItem.type === 'rep' && hoverItem.kind === 'L') {
+      const gy = Math.max(barTop + 44, py(visL - 1) - 20);
+      ctx.beginPath(); ctx.roundRect(slabL, gy - 7, slabW, 14, 5); ctx.stroke();
+      archCallout(ctx, cx, gy - 14, '+ Layer', 0.9, w, h, true);
+    } else if (hoverItem.type === 'rep' && hoverItem.kind === 'W') {
+      ctx.beginPath(); ctx.roundRect(slabL - 12, py(visL - 1) - 10, slabW + 24, py(0) - py(visL - 1) + 20, 6); ctx.stroke();
+      archCallout(ctx, cx, py(visL - 1) - 16, '+ Width', 0.9, w, h, true);
+    } else if (hoverId === 'resid' && !own.resid) {
+      const rx = slabL + slabW + 4;
+      for (let i = 0; i < Math.max(1, visL - 1); i++) {
+        ctx.beginPath(); ctx.moveTo(rx, py(i)); ctx.bezierCurveTo(rx + 15, py(i), rx + 15, py(i + 1), rx, py(i + 1)); ctx.stroke();
+      }
+      archCallout(ctx, rx + 26, (py(0) + py(visL - 1)) / 2, 'Residuals', 0.9, w, h, true);
+    } else if (hoverId === 'norm' && !own.norm) {
+      for (let i = 0; i < visL; i++) {
+        ctx.beginPath(); ctx.rect(slabL, py(i) - r * 1.8 - 3, slabW, 3); ctx.stroke();
+      }
+      archCallout(ctx, cx, py(visL - 1) - 16, 'Normalization', 0.9, w, h, true);
+    } else if (hoverId === 'drop' && !own.drop) {
+      for (let i = 0; i < visL; i++) {
+        ctx.beginPath(); ctx.arc(px(i % visU), py(i), r + 2, 0, 7); ctx.stroke();
+      }
+      archCallout(ctx, cx, py(Math.floor(visL / 2)), 'Dropout', 0.9, w, h, true);
+    }
+    ctx.restore();
+  }
+
+  archDrawDataStrip(ctx, w, h, own, hoverId, now, th);
+}
+
+// ===== TOP PROBABILITY BARS (V1 2-BAR & V2+ 3-BAR) =====
+function archDrawProbBars(ctx, x, y, width, height, options, reveal, th, compact, isV2) {
+  const n = options.length;
+  const rowGap = 3;
+  const rowH = (height - rowGap * (n - 1)) / n;
+  const lblW = Math.min(compact ? 94 : 134, width * 0.42);
+  const pctW = compact ? 38 : 44;
+  const trackX = x + lblW + 6;
+  const trackW = Math.max(40, width - lblW - pctW - 10);
+  const maxChars = compact ? 13 : 19;
+
+  ctx.save();
+  // Subtle Linear/Softmax frame
+  ctx.fillStyle = 'rgba(4,12,20,0.58)';
+  ctx.strokeStyle = `rgba(${th.main},${(0.14 + reveal * 0.22).toFixed(2)})`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x - 5, y - 3, width + 10, height + 6, 7);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = `600 ${compact ? 10 : 10.5}px "Segoe UI",system-ui,sans-serif`;
+  ctx.textBaseline = 'middle';
+
+  for (let i = 0; i < n; i++) {
+    const opt = options[i];
+    const ry = y + i * (rowH + rowGap);
+    const cy = ry + rowH / 2;
+    const baseP = 1 / n;
+    const curP = baseP + (opt.p - baseP) * reveal;
+    const isWin = opt.chosen;
+    const winRgb = opt.right ? ARCH_OK_RGB : ARCH_BAD_RGB;
+    const winHex = opt.right ? ARCH_OK : ARCH_BAD;
+
+    // Label
+    ctx.textAlign = 'right';
+    ctx.fillStyle = isWin && reveal > 0.45 ? winHex : `rgba(218,234,242,${isWin ? 0.88 : 0.56})`;
+    ctx.fillText(archTrunc(opt.label, maxChars), x + lblW, cy);
+
+    // Track
+    ctx.fillStyle = 'rgba(18,40,56,0.65)';
+    ctx.beginPath();
+    ctx.roundRect(trackX, ry + 1.5, trackW, rowH - 3, 3);
+    ctx.fill();
+
+    // Fill
+    const fw = Math.max(4, trackW * curP);
+    if (isWin && reveal > 0.35) {
+      ctx.fillStyle = `rgba(${winRgb},${(0.45 + reveal * 0.5).toFixed(2)})`;
+    } else {
+      ctx.fillStyle = `rgba(${th.main},${(0.22 + reveal * 0.25).toFixed(2)})`;
+    }
+    ctx.beginPath();
+    ctx.roundRect(trackX, ry + 1.5, fw, rowH - 3, 3);
+    ctx.fill();
+
+    // Percentage + right/wrong mark
+    ctx.textAlign = 'left';
+    const pctStr = `${Math.round(curP * 100)}%`;
+    const mark = isWin && reveal > 0.45 ? (opt.right ? ' ✓' : ' ✗') : '';
+    ctx.fillStyle = isWin && reveal > 0.45 ? winHex : 'rgba(155,184,198,0.62)';
+    ctx.fillText(pctStr + mark, trackX + trackW + 5, cy);
+  }
+  ctx.restore();
+}
+
+// ===== V2+ DECODER-ONLY TRANSFORMER LAYOUT =====
+function archLayout(w, h, own, hoverId, tokCount) {
+  const compact = w < 400;
+  const wantLeft = own.spec || own.rag || own.cot || own.verif || hoverId === 'spec' || hoverId === 'rag' || hoverId === 'cot' || hoverId === 'verif';
+  const wantRightExtra = own.lora || own.calc || hoverId === 'lora' || hoverId === 'calc';
+  const wantResid = own.resid || hoverId === 'resid';
+
+  const padL = wantLeft ? (compact ? 38 : 68) : (compact ? 12 : 24);
+  const padR = wantRightExtra ? (compact ? 48 : 66) : (wantResid ? (compact ? 38 : 48) : (compact ? 28 : 38));
+  const coreL = padL;
+  const coreR = w - padR;
+  const coreW = Math.max(160, coreR - coreL);
+
+  const hasDataStrip = DATA_UPGS.some(([id]) => own[id]) || (hoverId && DATA_UPG_SET.has(hoverId)) || (hoverItem && hoverItem.type === 'rep' && hoverItem.kind === 'D');
+  const dataH = hasDataStrip ? 15 : 4;
+  const topY = 8;
+  const probH = compact ? 42 : 46;
+  const voteH = (own.vote || hoverId === 'vote') ? (compact ? 14 : 16) : 6;
+  const stackTop = topY + probH + voteH + 4;
+
+  const ropeH = (own.rope || hoverId === 'rope') ? 13 : 0;
+  const kvH = (own.kv || hoverId === 'kv') ? 7 : 0;
+  const tokH = compact ? 18 : 20;
+  const tokY = h - dataH - ropeH - kvH - tokH - 4;
+  const stackBot = tokY - 8;
+
+  const maxVisB = compact ? 3 : 4;
+  const visB = Math.max(1, Math.min(maxVisB, s.L));
+  const blkGap = visB >= 4 ? 5 : 6;
+  const availH = Math.max(60, stackBot - stackTop);
+  const blkH = Math.min(compact ? 46 : 52, (availH - blkGap * (visB - 1)) / visB);
+  const realStackH = visB * blkH + (visB - 1) * blkGap;
+  const blkStartBot = stackBot - Math.max(0, (availH - realStackH) * 0.45);
+
+  const blocks = [];
+  for (let b = 0; b < visB; b++) {
+    const bot = blkStartBot - b * (blkH + blkGap);
+    const top = bot - blkH;
+    const normSpace = own.norm ? 3 : 1;
+    const attnH = Math.round(blkH * 0.48);
+    const ffH = Math.max(10, blkH - attnH - normSpace * 2 - 4);
+    const attnBot = bot - 3;
+    const attnTop = attnBot - attnH;
+    const ffBot = attnTop - normSpace - 2;
+    const ffTop = top + normSpace + 1;
+    blocks.push({ b, top, bot, h: blkH, attnTop, attnBot, attnH, ffTop, ffBot, ffH });
+  }
+
+  // Token column centers aligned strictly inside coreW
+  const innerL = coreL + (compact ? 8 : 12);
+  const innerR = coreR - (compact ? 8 : 12);
+  const innerW = Math.max(80, innerR - innerL);
+  const tokX = [];
+  const step = tokCount > 1 ? innerW / tokCount : innerW;
+  for (let i = 0; i < tokCount; i++) {
+    tokX.push(innerL + step * (i + 0.5));
+  }
+
+  const visU = Math.max(5, Math.min(compact ? 11 : 16, s.W + 4));
+  const numExp = compact ? 4 : 6;
+
+  return {
+    compact, coreL, coreR, coreW, innerL, innerR, innerW,
+    topY, probH, voteH, stackTop, stackBot,
+    tokY, tokH, ropeH, kvH, dataH,
+    visB, blocks, tokX, tokSlotW: step, visU, numExp
+  };
+}
+
+// Compute causal attention pairs for a block
+function archAttnEdges(tokCount, b, own, hash) {
+  const edges = [];
+  const sparse = !!own.attn;
+  for (let i = 1; i < tokCount; i++) {
+    for (let j = 0; j < i; j++) {
+      if (sparse && (i - j) > 2 && j > 0) continue;
+      // Deterministic plausible weight: favors recent tokens + token 0 sink + hash-selected content token
+      const h = ((Math.imul(hash + 13, 37) + b * 97 + i * 53 + j * 29) >>> 0) % 100;
+      let wt = 0.14 + (h / 100) * 0.45;
+      if (i - j === 1) wt += 0.28;
+      else if (j === 0) wt += 0.16;
+      if (h > 82) wt += 0.30;
+      wt = Math.min(1, wt);
+      // Skip weakest arcs when dense so canvas stays calm and crisp
+      if (!sparse && tokCount > 8 && wt < 0.34) continue;
+      const grp = own.gqa ? ((i + b) % 3) : 0;
+      edges.push({ j, i, wt, grp });
+    }
+  }
+  return edges;
+}
+
+// Draw static structure into offscreen cache canvas
+function archRenderStatic(ctx, w, h, th, L, tokData, own) {
+  const tokens = tokData.tokens;
+  const nTok = tokens.length;
+
+  ctx.fillStyle = th.bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const gr = ctx.createRadialGradient(w * 0.5, h * 0.48, 10, w * 0.5, h * 0.48, w * 0.58);
+  gr.addColorStop(0, `rgba(${th.main},0.065)`);
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gr;
+  ctx.fillRect(0, 0, w, h);
+
+  // Pipeline parallelism stage outlines (horizontal chip groups)
+  if (own.pp && L.visB >= 2) {
+    const mid = Math.ceil(L.visB / 2);
+    const s1Bot = L.blocks[0].bot + 3;
+    const s1Top = L.blocks[mid - 1].top - 3;
+    const s2Bot = L.blocks[mid].bot + 3;
+    const s2Top = L.blocks[L.visB - 1].top - 3;
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.28)`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(L.coreL - 4, s1Top, L.coreW + 8, s1Bot - s1Top, 8);
+    ctx.roundRect(L.coreL - 4, s2Top, L.coreW + 8, s2Bot - s2Top, 8);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (!L.compact) {
+      ctx.font = '600 8px "Segoe UI",system-ui,sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (const [lbl, sy] of [['Stage 1', s1Top], ['Stage 2', s2Top]]) {
+        const tw = ctx.measureText(lbl).width + 6;
+        ctx.fillStyle = th.bg;
+        ctx.fillRect(L.coreL + 6, sy - 4, tw, 8);
+        ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},0.62)`;
+        ctx.fillText(lbl, L.coreL + 9, sy + 0.3);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Transformer blocks (static frames, inactive arcs, inactive FF/MoE cells, Norm, Resid, LoRA, TP)
+  const dropSeed = tokData.hash;
+  for (let bi = 0; bi < L.visB; bi++) {
+    const blk = L.blocks[bi];
+    // Block container
+    ctx.fillStyle = own.pre ? `rgba(${ARCH_GOLD_RGB},0.045)` : `rgba(${th.main},0.035)`;
+    ctx.strokeStyle = `rgba(${th.main},0.17)`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(L.coreL, blk.top, L.coreW, blk.h, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Tensor parallelism vertical chip split
+    if (own.tp) {
+      const mx = L.coreL + L.coreW / 2;
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.32)`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(mx, blk.top + 2);
+      ctx.lineTo(mx, blk.bot - 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Small all-reduce sync notch
+      ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},0.45)`;
+      ctx.fillRect(mx - 2.5, (blk.top + blk.bot) / 2 - 1.5, 5, 3);
+      ctx.restore();
+    }
+
+    // Attention track backdrop
+    ctx.fillStyle = 'rgba(3,10,18,0.42)';
+    ctx.beginPath();
+    ctx.roundRect(L.coreL + 4, blk.attnTop, L.coreW - 8, blk.attnH, 4);
+    ctx.fill();
+
+    // FlashAttention SRAM tile marks
+    if (own.flash) {
+      const tiles = 4;
+      const tw = (L.coreW - 16) / tiles;
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.26)`;
+      ctx.lineWidth = 1;
+      for (let t = 0; t < tiles; t++) {
+        const tx = L.coreL + 8 + t * tw;
+        ctx.beginPath();
+        ctx.moveTo(tx + 2, blk.attnBot - 1);
+        ctx.lineTo(tx + tw - 2, blk.attnBot - 1);
+        ctx.stroke();
+      }
+    }
+
+    // Quiet resting causal attention arcs
+    const edges = archAttnEdges(nTok, bi, own, tokData.hash);
+    for (const e of edges) {
+      const x1 = L.tokX[e.j], x2 = L.tokX[e.i];
+      const span = Math.abs(x2 - x1);
+      const arcH = Math.min(blk.attnH - 3, 4 + Math.sqrt(span) * 1.15);
+      const rgb = own.gqa ? ARCH_GQA[e.grp] : th.main;
+      ctx.strokeStyle = `rgba(${rgb},${(0.06 + e.wt * 0.12).toFixed(3)})`;
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(x1, blk.attnBot - 1);
+      ctx.quadraticCurveTo((x1 + x2) / 2, blk.attnBot - 1 - arcH * 1.65, x2, blk.attnBot - 1);
+      ctx.stroke();
+    }
+
+    // Norm bar 1 (after Attention)
+    if (own.norm) {
+      ctx.fillStyle = `rgba(${th.main},0.28)`;
+      ctx.fillRect(L.coreL + 6, blk.attnTop - 2.5, L.coreW - 12, 2);
+    }
+
+    // Feed forward / MoE resting units
+    if (own.moe) {
+      const gap = 4;
+      const ew = (L.coreW - 16 - gap * (L.numExp - 1)) / L.numExp;
+      const rtrX = L.coreL + L.coreW / 2;
+      const rtrY = blk.ffBot + 1;
+      ctx.strokeStyle = `rgba(${th.main},0.12)`;
+      ctx.lineWidth = 0.7;
+      for (let ex = 0; ex < L.numExp; ex++) {
+        const exX = L.coreL + 8 + ex * (ew + gap);
+        ctx.beginPath();
+        ctx.moveTo(rtrX, rtrY);
+        ctx.lineTo(exX + ew / 2, blk.ffBot);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(6,18,28,0.7)';
+        ctx.strokeStyle = `rgba(${th.main},0.22)`;
+        ctx.beginPath();
+        ctx.roundRect(exX, blk.ffTop, ew, blk.ffH, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else {
+      const padX = own.swiglu ? 20 : 8;
+      const cellArea = L.coreW - padX - 8;
+      const gap = 3;
+      const cw = Math.max(3, (cellArea - gap * (L.visU - 1)) / L.visU);
+      const isSharp = own.quant || own.fp16 || own.fp8;
+      for (let u = 0; u < L.visU; u++) {
+        const ux = L.coreL + padX + u * (cw + gap);
+        const dropped = own.drop && (((Math.imul(dropSeed + 19, 31) + bi * 23 + u * 11) >>> 0) % 5 === 0);
+        if (dropped) {
+          ctx.strokeStyle = `rgba(${th.main},0.25)`;
+          ctx.lineWidth = 0.9;
+          ctx.strokeRect(ux + 0.5, blk.ffTop + 1, cw - 1, blk.ffH - 2);
+        } else {
+          ctx.fillStyle = `rgba(${th.main},0.14)`;
+          if (isSharp) ctx.fillRect(ux, blk.ffTop + 1, cw, blk.ffH - 2);
+          else {
+            ctx.beginPath();
+            ctx.roundRect(ux, blk.ffTop + 1, cw, blk.ffH - 2, 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    // SwiGLU gate mark ⊗
+    if (own.swiglu) {
+      const gx = L.coreL + 11;
+      const gy = (blk.ffTop + blk.ffBot) / 2;
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.52)`;
+      ctx.lineWidth = 1;
+      ctx.fillStyle = th.bg;
+      ctx.beginPath(); ctx.arc(gx, gy, 4.2, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(gx - 2.3, gy - 2.3); ctx.lineTo(gx + 2.3, gy + 2.3);
+      ctx.moveTo(gx + 2.3, gy - 2.3); ctx.lineTo(gx - 2.3, gy + 2.3);
+      ctx.stroke();
+    }
+
+    // Norm bar 2 (after Feed forward)
+    if (own.norm) {
+      ctx.fillStyle = `rgba(${th.main},0.28)`;
+      ctx.fillRect(L.coreL + 6, blk.top + 1, L.coreW - 12, 2);
+    }
+
+    // Residual skip connections around Attention and FF on right edge
+    if (own.resid) {
+      const rx = L.coreR + 2;
+      const ox = rx + 9;
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.42)`;
+      ctx.lineWidth = 1.15;
+      // Loop 1: around Attention
+      const a1 = blk.attnBot, a2 = blk.attnTop - 1.5;
+      ctx.beginPath();
+      ctx.moveTo(rx, a1); ctx.lineTo(ox, a1); ctx.lineTo(ox, a2); ctx.lineTo(rx + 4, a2);
+      ctx.stroke();
+      // Loop 2: around FF
+      const f1 = blk.ffBot, f2 = blk.top + 2.5;
+      ctx.beginPath();
+      ctx.moveTo(rx, f1); ctx.lineTo(ox, f1); ctx.lineTo(ox, f2); ctx.lineTo(rx + 4, f2);
+      ctx.stroke();
+      // ⊕ nodes
+      for (const ay of [a2, f2]) {
+        ctx.fillStyle = th.bg;
+        ctx.beginPath(); ctx.arc(rx + 2, ay, 3.6, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(rx, ay); ctx.lineTo(rx + 4, ay);
+        ctx.moveTo(rx + 2, ay - 2); ctx.lineTo(rx + 2, ay + 2);
+        ctx.stroke();
+      }
+    }
+
+    // LoRA thin gold side adapter rail
+    if (own.lora) {
+      const lx = L.coreR + (own.resid ? (L.compact ? 14 : 17) : (L.compact ? 4 : 6));
+      const lw = L.compact ? 3.8 : 4.5;
+      const midY = (blk.top + blk.bot) / 2;
+      ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},0.34)`;
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.65)`;
+      ctx.lineWidth = 1;
+      // Low-rank hourglass A->B
+      ctx.beginPath();
+      ctx.moveTo(lx, blk.bot - 4);
+      ctx.lineTo(lx + lw, blk.bot - 4);
+      ctx.lineTo(lx + lw * 0.68, midY);
+      ctx.lineTo(lx + lw, blk.top + 4);
+      ctx.lineTo(lx, blk.top + 4);
+      ctx.lineTo(lx + lw * 0.32, midY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // Short quiet architectural labels on bottom block only (clean dark pill so text never clashes with cells/arcs)
+  if (L.blocks.length) {
+    const b0 = L.blocks[0];
+    ctx.font = '600 8px "Segoe UI",system-ui,sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const drawMiniLbl = (txt, lx, ly) => {
+      const tw = ctx.measureText(txt).width + 6;
+      ctx.fillStyle = 'rgba(4,12,20,0.86)';
+      ctx.beginPath();
+      ctx.roundRect(lx - 2, ly - 5, tw, 10, 3);
+      ctx.fill();
+      ctx.fillStyle = `rgba(${th.main},0.72)`;
+      ctx.fillText(txt, lx + 1, ly + 0.3);
+    };
+    drawMiniLbl('Attention', L.coreL + 6, b0.attnTop + 5.5);
+    drawMiniLbl(own.moe ? 'MoE' : 'Feed forward', L.coreL + (own.swiglu ? 21 : 6), b0.ffTop + 5.5);
+  }
+
+  // ×N block stack multiplier on right
+  if (s.L >= 2) {
+    const topB = L.blocks[L.visB - 1], botB = L.blocks[0];
+    const bx = L.coreR + (own.resid ? (L.compact ? 13 : 15) : (L.compact ? 3 : 4)) + (own.lora ? (L.compact ? 7 : 10) : 0);
+    const midY = (topB.top + botB.bot) / 2;
+    ctx.strokeStyle = `rgba(${th.main},0.28)`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(bx, topB.top + 4);
+    ctx.lineTo(bx + 2.5, topB.top + 4);
+    ctx.lineTo(bx + 2.5, botB.bot - 4);
+    ctx.lineTo(bx, botB.bot - 4);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(${th.main},0.72)`;
+    ctx.font = `650 ${L.compact ? 9 : 10}px "Segoe UI",system-ui,sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`×${s.L}`, bx + 4.5, midY);
+  }
+
+  // Precision micro-tag if quantized/fp16/fp8
+  if (own.fp8 || own.quant || own.fp16) {
+    const pTag = own.fp8 ? 'FP8' : own.quant ? 'INT4' : 'FP16';
+    ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},0.55)`;
+    ctx.font = '650 8.5px "Segoe UI",system-ui,sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText(pTag, L.coreR - 4, L.blocks[L.visB - 1].top + 2);
+  }
+
+  // Left flank static frames: Speculative draft model, CoT feedback rail, RAG page
+  if (own.spec) {
+    const sx = 6;
+    const sw = Math.min(34, L.coreL - 22);
+    const sy = L.blocks[L.visB - 1].top + 4;
+    const sh = Math.min(44, L.blocks[0].bot - sy);
+    if (sw >= 18) {
+      ctx.fillStyle = 'rgba(10,24,36,0.75)';
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.42)`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(sx, sy, sw, sh, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},0.35)`;
+      ctx.fillRect(sx + 4, sy + 7, sw - 8, 4);
+      ctx.fillRect(sx + 4, sy + 16, sw - 8, 4);
+      ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},0.62)`;
+      ctx.font = '600 7.5px "Segoe UI",system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('Draft', sx + sw / 2, sy + sh - 2);
+      // Dashed arrow to main model
+      ctx.save();
+      ctx.setLineDash([2, 2]);
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.38)`;
+      ctx.beginPath();
+      ctx.moveTo(sx + sw, sy + sh * 0.4);
+      ctx.lineTo(L.coreL - 3, sy + sh * 0.4);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  if (own.cot) {
+    const lx = L.coreL - (L.compact ? 9 : 14);
+    const topY = L.topY + L.probH - 6;
+    const botY = L.tokY + L.tokH / 2;
+    ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.42)`;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(L.coreL - 4, topY);
+    ctx.bezierCurveTo(lx - 8, topY, lx - 8, botY, L.coreL - 2, botY);
+    ctx.stroke();
+    // Arrowhead into token row
+    ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},0.65)`;
+    ctx.beginPath();
+    ctx.moveTo(L.coreL, botY);
+    ctx.lineTo(L.coreL - 5, botY - 3);
+    ctx.lineTo(L.coreL - 5, botY + 3);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (own.rag) {
+    const rx = 6;
+    const rw = Math.min(26, L.coreL - 22);
+    const rh = 30;
+    const ry = L.tokY - 8;
+    if (rw >= 16) {
+      ctx.fillStyle = 'rgba(18,26,34,0.88)';
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.55)`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, rw, rh, 3);
+      ctx.fill();
+      ctx.stroke();
+      // Text lines on mini page
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.42)`;
+      for (let ln = 0; ln < 3; ln++) {
+        ctx.beginPath();
+        ctx.moveTo(rx + 4, ry + 7 + ln * 6);
+        ctx.lineTo(rx + rw - (ln === 2 ? 8 : 4), ry + 7 + ln * 6);
+        ctx.stroke();
+      }
+      // Feed arrow to retrieved token
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.52)`;
+      ctx.beginPath();
+      ctx.moveTo(rx + rw + 1, ry + rh * 0.65);
+      ctx.lineTo(L.coreL + 2, L.tokY + L.tokH / 2);
+      ctx.stroke();
+    }
+  }
+
+  // Right flank: Tool use / Calculator box
+  if (own.calc && !L.compact) {
+    const cxBox = w - 34;
+    const cyBox = L.topY + L.probH + 14;
+    ctx.fillStyle = 'rgba(14,24,34,0.88)';
+    ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.52)`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(cxBox, cyBox, 28, 26, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},0.85)`;
+    ctx.font = '650 9px "Segoe UI",system-ui,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('f(x)', cxBox + 14, cyBox + 13);
+    // Wire to top block
+    ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.35)`;
+    ctx.beginPath();
+    ctx.moveTo(L.coreR + 2, cyBox + 13);
+    ctx.lineTo(cxBox, cyBox + 13);
+    ctx.stroke();
+  }
+
+  // Bottom token pills (resting state), BPE/Digits splits, KV cache bar, RoPE dials
+  if (own.kv && nTok > 1) {
+    const kvEnd = L.tokX[Math.max(0, nTok - 2)] + L.tokSlotW * 0.42;
+    const kvStart = L.tokX[0] - L.tokSlotW * 0.42;
+    const kvY = L.tokY + L.tokH + 2.5;
+    ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},0.28)`;
+    ctx.beginPath();
+    ctx.roundRect(kvStart, kvY, Math.max(12, kvEnd - kvStart), 2.8, 1.5);
+    ctx.fill();
+    if (!L.compact) {
+      ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},0.72)`;
+      ctx.font = '700 7px "Segoe UI",system-ui,sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('KV', kvStart - 3, kvY + 1.5);
+    }
+  }
+
+  const fontSize = own.ctx ? (L.compact ? 7.8 : 8.5) : (L.compact ? 8.8 : 9.8);
+  ctx.font = `600 ${fontSize}px "Segoe UI",system-ui,sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const dynMaxChars = Math.max(2, Math.floor((L.tokSlotW - 6) / (fontSize * 0.57)));
+
+  for (let i = 0; i < nTok; i++) {
+    const tk = tokens[i];
+    const cx = L.tokX[i];
+    const pw = Math.max(13, L.tokSlotW - 3);
+    const px = cx - pw / 2;
+    const isGold = tk.kind === 'rag' || tk.kind === 'cot';
+    const isCached = own.kv && i < nTok - 1;
+    const dispText = archTrunc(tk.text, dynMaxChars);
+
+    if (own.batch) {
+      ctx.fillStyle = 'rgba(111,224,230,0.08)';
+      ctx.fillRect(px + 1.5, L.tokY + 1.5, pw, L.tokH);
+    }
+
+    ctx.fillStyle = isGold ? 'rgba(42,32,14,0.82)' : (tk.digits ? 'rgba(28,36,48,0.88)' : (isCached ? 'rgba(18,38,48,0.85)' : 'rgba(10,26,38,0.85)'));
+    ctx.strokeStyle = isGold ? `rgba(${ARCH_GOLD_RGB},0.55)` : (tk.digits || tk.bpePiece ? `rgba(${ARCH_GOLD_RGB},0.42)` : (isCached ? `rgba(${ARCH_GOLD_RGB},0.26)` : `rgba(${th.main},0.26)`));
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(px, L.tokY, pw, L.tokH, tk.digits ? 2.5 : 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // BPE or Digit split divider lines
+    if (tk.splits && tk.splits.length && dispText.length > 1) {
+      ctx.strokeStyle = tk.digits ? `rgba(${ARCH_GOLD_RGB},0.55)` : `rgba(${ARCH_GOLD_RGB},0.48)`;
+      ctx.lineWidth = 0.85;
+      for (const sp of tk.splits) {
+        if (sp >= dispText.length) continue;
+        const frac = sp / dispText.length;
+        const sx = px + 2 + (pw - 4) * frac;
+        ctx.beginPath();
+        ctx.moveTo(sx, L.tokY + 2);
+        ctx.lineTo(sx, L.tokY + L.tokH - 2);
+        ctx.stroke();
+      }
+    }
+
+    ctx.fillStyle = isGold ? '#ffd89b' : (tk.digits ? '#ffe3ad' : '#cfe3ee');
+    ctx.fillText(dispText, cx, L.tokY + L.tokH / 2 + 0.5);
+
+    // RoPE rotary phase dial under each token
+    if (own.rope) {
+      const ry = L.tokY + L.tokH + L.kvH + 6;
+      const rad = 4;
+      const ang = -Math.PI / 2 + i * 0.62;
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},0.42)`;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(cx, ry, rad, 0, 7);
+      ctx.stroke();
+      ctx.strokeStyle = ARCH_GOLD;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, ry);
+      ctx.lineTo(cx + Math.cos(ang) * rad, ry + Math.sin(ang) * rad);
+      ctx.stroke();
+    }
+  }
+}
+
+// Draw dynamic thinking wave + animated outputs + buy glows + hover previews
+function archRenderDynamic(ctx, w, h, th, L, tokData, own, fronts, outReveal, now, hoverId) {
+  const tokens = tokData.tokens;
+  const nTok = tokens.length;
+  const dropSeed = tokData.hash;
+
+  const waveAt = (center, width) => {
+    if (CALM) return 0.72;
+    let m = 0;
+    for (const f of fronts) m = Math.max(m, archBell(f, center, width));
+    return m;
+  };
+
+  // 1. Active bottom token glow
+  const inWave = waveAt(0.09, 0.10);
+  if (inWave > 0.05) {
+    for (let i = 0; i < nTok; i++) {
+      const tk = tokens[i];
+      const delay = (i / Math.max(1, nTok)) * 0.07;
+      const g = CALM ? 0.45 : fronts.reduce((m, f) => Math.max(m, archBell(f, 0.05 + delay, 0.085)), 0);
+      if (g < 0.06) continue;
+      const cx = L.tokX[i];
+      const pw = Math.max(14, L.tokSlotW - 3);
+      const isGold = tk.kind === 'rag' || tk.kind === 'cot';
+      ctx.strokeStyle = isGold ? `rgba(${ARCH_GOLD_RGB},${(0.45 + g * 0.55).toFixed(2)})` : `rgba(${th.main},${(0.35 + g * 0.65).toFixed(2)})`;
+      ctx.fillStyle = isGold ? `rgba(${ARCH_GOLD_RGB},${(g * 0.22).toFixed(2)})` : `rgba(${th.main},${(g * 0.18).toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(cx - pw / 2, L.tokY, pw, L.tokH, 4);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // 2. Active Transformer blocks wave (Attention -> Norm -> FF/MoE -> Norm -> Resid/LoRA)
+  const bSpan = 0.64 / L.visB;
+  for (let bi = 0; bi < L.visB; bi++) {
+    const blk = L.blocks[bi];
+    const b0 = 0.14 + bi * bSpan;
+    const attnG = waveAt(b0 + bSpan * 0.28, bSpan * 0.34);
+    const ffG = waveAt(b0 + bSpan * 0.74, bSpan * 0.34);
+    const blkG = Math.max(attnG, ffG);
+
+    if (blkG > 0.06) {
+      ctx.strokeStyle = `rgba(${th.main},${(0.16 + blkG * 0.36).toFixed(2)})`;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.roundRect(L.coreL, blk.top, L.coreW, blk.h, 6);
+      ctx.stroke();
+    }
+
+    // Active causal attention arcs
+    if (attnG > 0.06) {
+      const edges = archAttnEdges(nTok, bi, own, tokData.hash);
+      for (const e of edges) {
+        const x1 = L.tokX[e.j], x2 = L.tokX[e.i];
+        const span = Math.abs(x2 - x1);
+        const arcH = Math.min(blk.attnH - 3, 4 + Math.sqrt(span) * 1.15);
+        const strength = e.wt * attnG;
+        if (strength < 0.08) continue;
+        const rgb = own.gqa ? ARCH_GQA[e.grp] : th.main;
+        ctx.strokeStyle = `rgba(${rgb},${Math.min(0.95, strength * 1.05).toFixed(2)})`;
+        ctx.lineWidth = 0.9 + strength * 1.35;
+        ctx.beginPath();
+        ctx.moveTo(x1, blk.attnBot - 1);
+        ctx.quadraticCurveTo((x1 + x2) / 2, blk.attnBot - 1 - arcH * 1.65, x2, blk.attnBot - 1);
+        ctx.stroke();
+        if (strength > 0.42) {
+          ctx.fillStyle = `rgba(255,255,255,${Math.min(0.9, strength).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(x2, blk.attnBot - 1, 1.5, 0, 7);
+          ctx.fill();
+        }
+      }
+      // FlashAttention active tile glow
+      if (own.flash) {
+        const tiles = 4;
+        const tw = (L.coreW - 16) / tiles;
+        const activeTile = Math.floor((CALM ? 2 : (now * 6 + bi) % tiles));
+        const tx = L.coreL + 8 + activeTile * tw;
+        ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},${(attnG * 0.85).toFixed(2)})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(tx + 2, blk.attnBot - 1);
+        ctx.lineTo(tx + tw - 2, blk.attnBot - 1);
+        ctx.stroke();
+      }
+    }
+
+    // Active Norm 1 pulse
+    if (own.norm && attnG > 0.12) {
+      ctx.fillStyle = `rgba(${th.main},${(0.3 + attnG * 0.65).toFixed(2)})`;
+      ctx.fillRect(L.coreL + 6, blk.attnTop - 2.5, L.coreW - 12, 2.2);
+    }
+
+    // Active Feed Forward / MoE units
+    if (ffG > 0.06) {
+      const isSharp = own.quant || own.fp16 || own.fp8;
+      if (own.moe) {
+        const gap = 4;
+        const ew = (L.coreW - 16 - gap * (L.numExp - 1)) / L.numExp;
+        const expA = ((Math.imul(dropSeed + 7, 29) + bi * 17) >>> 0) % L.numExp;
+        const expB = (expA + 1 + (((dropSeed + bi * 5) >>> 0) % (L.numExp - 1))) % L.numExp;
+        const rtrX = L.coreL + L.coreW / 2;
+        const rtrY = blk.ffBot + 1;
+
+        for (const ex of [expA, expB]) {
+          const exX = L.coreL + 8 + ex * (ew + gap);
+          const qVal = archQuantize(ffG, own);
+          // Active router path
+          ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},${(0.45 + qVal * 0.55).toFixed(2)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(rtrX, rtrY);
+          ctx.lineTo(exX + ew / 2, blk.ffBot);
+          ctx.stroke();
+          // Active expert box
+          ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},${(0.18 + qVal * 0.52).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},${(0.55 + qVal * 0.45).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.roundRect(exX, blk.ffTop, ew, blk.ffH, isSharp ? 1 : 3);
+          ctx.fill();
+          ctx.stroke();
+          // Inner active micro-bars inside selected expert (stepped if quantized/fp8)
+          if (isSharp) {
+            const subN = 4;
+            const sw = (ew - 6 - (subN - 1) * 1.5) / subN;
+            for (let sbi = 0; sbi < subN; sbi++) {
+              const sv = archQuantize(((sbi + ex + bi) % 3 + 1) / 3 * ffG, own);
+              if (sv <= 0.1) continue;
+              ctx.fillStyle = `rgba(255,255,255,${(sv * 0.85).toFixed(2)})`;
+              ctx.fillRect(exX + 3 + sbi * (sw + 1.5), blk.ffTop + 2.5, Math.max(1.5, sw), Math.max(2, blk.ffH - 5));
+            }
+          } else {
+            ctx.fillStyle = `rgba(255,255,255,${(qVal * 0.72).toFixed(2)})`;
+            ctx.fillRect(exX + 3, blk.ffTop + 3, Math.max(2, ew - 6), Math.max(2, blk.ffH - 6));
+          }
+        }
+      } else {
+        const padX = own.swiglu ? 20 : 8;
+        const cellArea = L.coreW - padX - 8;
+        const gap = 3;
+        const cw = Math.max(3, (cellArea - gap * (L.visU - 1)) / L.visU);
+        for (let u = 0; u < L.visU; u++) {
+          const dropped = own.drop && (((Math.imul(dropSeed + 19, 31) + bi * 23 + u * 11) >>> 0) % 5 === 0);
+          if (dropped) continue;
+          const rawAct = ((((Math.imul(dropSeed + 3, 59) + bi * 41 + u * 17) >>> 0) % 100) / 100);
+          if (rawAct < 0.25) continue;
+          const val = archQuantize(rawAct * ffG, own);
+          if (val <= 0.05) continue;
+          const ux = L.coreL + padX + u * (cw + gap);
+          ctx.fillStyle = `rgba(${th.main},${(0.24 + val * 0.76).toFixed(2)})`;
+          if (isSharp) ctx.fillRect(ux, blk.ffTop + 1, cw, blk.ffH - 2);
+          else {
+            ctx.beginPath();
+            ctx.roundRect(ux, blk.ffTop + 1, cw, blk.ffH - 2, 2);
+            ctx.fill();
+          }
+          if (val > 0.55) {
+            ctx.fillStyle = `rgba(255,255,255,${((val - 0.5) * 1.2).toFixed(2)})`;
+            ctx.fillRect(ux + 1, blk.ffTop + 2, Math.max(1, cw - 2), Math.max(1, blk.ffH - 4));
+          }
+        }
+      }
+
+      // SwiGLU gate pulse
+      if (own.swiglu) {
+        const gx = L.coreL + 11, gy = (blk.ffTop + blk.ffBot) / 2;
+        ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},${(ffG * 0.65).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(gx, gy, 4.2, 0, 7); ctx.fill();
+      }
+
+      // Norm 2 pulse
+      if (own.norm) {
+        ctx.fillStyle = `rgba(${th.main},${(0.3 + ffG * 0.65).toFixed(2)})`;
+        ctx.fillRect(L.coreL + 6, blk.top + 1, L.coreW - 12, 2.2);
+      }
+    }
+
+    // Residual active pulse
+    if (own.resid && blkG > 0.14) {
+      const rx = L.coreR + 2, ox = rx + 9;
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},${(0.35 + blkG * 0.65).toFixed(2)})`;
+      ctx.lineWidth = 1.5;
+      if (attnG > 0.14) {
+        const a1 = blk.attnBot, a2 = blk.attnTop - 1.5;
+        ctx.beginPath(); ctx.moveTo(rx, a1); ctx.lineTo(ox, a1); ctx.lineTo(ox, a2); ctx.lineTo(rx + 4, a2); ctx.stroke();
+      }
+      if (ffG > 0.14) {
+        const f1 = blk.ffBot, f2 = blk.top + 2.5;
+        ctx.beginPath(); ctx.moveTo(rx, f1); ctx.lineTo(ox, f1); ctx.lineTo(ox, f2); ctx.lineTo(rx + 4, f2); ctx.stroke();
+      }
+    }
+
+    // LoRA active gold pulse
+    if (own.lora && blkG > 0.12) {
+      const lx = L.coreR + (own.resid ? (L.compact ? 14 : 17) : (L.compact ? 4 : 6));
+      const lw = L.compact ? 3.8 : 4.5;
+      ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},${(0.35 + blkG * 0.65).toFixed(2)})`;
+      ctx.fillRect(lx, blk.top + 4, lw, blk.h - 8);
+    }
+
+    // Verifier checkmarks beside each block/step
+    if (own.verif) {
+      const vx = L.coreL - 6;
+      const vy = (blk.top + blk.bot) / 2;
+      const vg = Math.max(0.55, blkG);
+      ctx.fillStyle = th.bg;
+      ctx.strokeStyle = `rgba(${ARCH_OK_RGB},${(vg * 0.75).toFixed(2)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(vx, vy, 4.6, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(${ARCH_OK_RGB},${vg.toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(vx - 2.4, vy + 0.2);
+      ctx.lineTo(vx - 0.4, vy + 2.2);
+      ctx.lineTo(vx + 2.7, vy - 2.1);
+      ctx.stroke();
+    }
+  }
+
+  // CoT feedback pulse along left loop
+  if (own.cot) {
+    const cotG = waveAt(0.62, 0.16);
+    if (cotG > 0.08) {
+      const lx = L.coreL - (L.compact ? 9 : 14);
+      const topY = L.topY + L.probH - 6;
+      const botY = L.tokY + L.tokH / 2;
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},${(0.4 + cotG * 0.6).toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(L.coreL - 4, topY);
+      ctx.bezierCurveTo(lx - 8, topY, lx - 8, botY, L.coreL - 2, botY);
+      ctx.stroke();
+    }
+  }
+
+  // Speculative draft rapid pulse
+  if (own.spec && L.coreL >= 40) {
+    const sx = 6, sw = Math.min(34, L.coreL - 22);
+    const sy = L.blocks[L.visB - 1].top + 4;
+    const specG = CALM ? 0.65 : (0.35 + 0.65 * Math.abs(Math.sin(now * 5.2)));
+    ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},${(specG * 0.7).toFixed(2)})`;
+    ctx.fillRect(sx + 4, sy + 7, sw - 8, 4);
+    ctx.fillRect(sx + 4, sy + 16, sw - 8, 4);
+  }
+
+  // Calc tool box pulse
+  if (own.calc && !L.compact) {
+    const calcG = waveAt(0.72, 0.15);
+    if (calcG > 0.08) {
+      const cxBox = w - 34, cyBox = L.topY + L.probH + 14;
+      ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},${(0.5 + calcG * 0.5).toFixed(2)})`;
+      ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},${(calcG * 0.25).toFixed(2)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(cxBox, cyBox, 28, 26, 4);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // 3. Majority Vote (5 small answers converging into the top probability bars)
+  if (own.vote) {
+    const vy = L.topY + L.probH + L.voteH * 0.55;
+    const vGap = L.compact ? 14 : 20;
+    const vStart = L.coreL + L.coreW / 2 - 2 * vGap;
+    const winOpt = tokData.options.find(o => o.chosen) || tokData.options[0];
+    const winRgb = winOpt.right ? ARCH_OK_RGB : ARCH_BAD_RGB;
+    const vG = Math.max(0.35, outReveal);
+    for (let k = 0; k < 5; k++) {
+      const vx = vStart + k * vGap;
+      const agrees = k !== 3; // 4 of 5 agree on majority
+      ctx.strokeStyle = agrees ? `rgba(${winRgb},${(0.28 + vG * 0.5).toFixed(2)})` : `rgba(${th.main},0.22)`;
+      ctx.lineWidth = agrees ? 1.2 : 0.8;
+      ctx.beginPath();
+      ctx.moveTo(vx, vy - 3);
+      ctx.lineTo(L.coreL + L.coreW / 2, L.topY + L.probH + 2);
+      ctx.stroke();
+      ctx.fillStyle = agrees ? `rgba(${winRgb},${(0.45 + vG * 0.55).toFixed(2)})` : `rgba(${th.main},0.3)`;
+      ctx.beginPath();
+      ctx.roundRect(vx - 5, vy - 3.5, 10, 7, 2.5);
+      ctx.fill();
+    }
+  }
+
+  // 4. Top 3 probability bars
+  archDrawProbBars(ctx, L.coreL, L.topY, L.coreW, L.probH, tokData.options, outReveal, th, L.compact, true);
+
+  // 5. Newly bought part glow + draw-in callout (2.2s)
+  for (const [id, anim] of NET.buyAnims) {
+    const elapsed = now - anim.start;
+    if (elapsed > anim.dur) continue;
+    const drawP = Math.min(1, elapsed / 0.45);
+    const glow = drawP < 1 ? drawP : Math.max(0, 1 - Math.max(0, (elapsed - 1.55) / 0.65));
+    const tag = UPG_MAP[id] ? UPG_MAP[id].tag : id;
+    archDrawPartHighlight(ctx, id, tag, L, w, h, glow, drawP, false);
+  }
+
+  // 6. Hover preview ghost outline for shop items
+  if (hoverItem) {
+    if (hoverItem.type === 'upg' && !own[hoverItem.id]) {
+      const u = UPG_MAP[hoverItem.id];
+      archDrawPartHighlight(ctx, hoverItem.id, u ? u.tag : hoverItem.id, L, w, h, 0.88, 1, true);
+    } else if (hoverItem.type === 'rep') {
+      archDrawRepHover(ctx, hoverItem.kind, L, w, h);
+    }
+  }
+
+  // 7. Quiet bottom data/training feed strip
+  archDrawDataStrip(ctx, w, h, own, hoverId, now, th);
+}
+
+function archDrawRepHover(ctx, kind, L, w, h) {
+  ctx.save();
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = 'rgba(255,180,84,0.68)';
+  ctx.lineWidth = 1.3;
+  const topB = L.blocks[L.visB - 1], botB = L.blocks[0];
+  if (kind === 'L') {
+    const gy = Math.max(L.stackTop - 2, topB.top - 16);
+    ctx.beginPath(); ctx.roundRect(L.coreL, gy, L.coreW, 14, 5); ctx.stroke();
+    archCallout(ctx, L.coreL + L.coreW / 2, gy - 8, '+ Layer', 0.9, w, h, true);
+  } else if (kind === 'W') {
+    ctx.beginPath(); ctx.roundRect(L.coreL - 8, topB.top - 3, L.coreW + 16, botB.bot - topB.top + 6, 7); ctx.stroke();
+    archCallout(ctx, L.coreL + L.coreW / 2, topB.top - 10, '+ Width', 0.9, w, h, true);
+  } else if (kind === 'C') {
+    archCallout(ctx, L.coreL + L.coreW / 2, (topB.top + botB.bot) / 2, 'Faster waves', 0.85, w, h, true);
+  }
+  ctx.restore();
+}
+
+function archDrawPartHighlight(ctx, id, tag, L, w, h, alpha, prog, isGhost) {
+  if (alpha <= 0.03) return;
+  if (DATA_UPG_SET.has(id)) {
+    if (!isGhost) archCallout(ctx, w * 0.5, h - 24, tag, alpha, w, h, false);
+    return;
+  }
+  const topB = L.blocks[L.visB - 1], botB = L.blocks[0];
+  const midB = L.blocks[Math.floor(L.visB / 2)];
+  const midX = L.coreL + L.coreW / 2;
+  const midY = (topB.top + botB.bot) / 2;
+
+  ctx.save();
+  ctx.strokeStyle = `rgba(${ARCH_GOLD_RGB},${(alpha * (isGhost ? 0.72 : 0.95)).toFixed(2)})`;
+  ctx.fillStyle = `rgba(${ARCH_GOLD_RGB},${(alpha * (isGhost ? 0.08 : 0.16)).toFixed(2)})`;
+  ctx.lineWidth = isGhost ? 1.3 : 2;
+  if (isGhost) ctx.setLineDash([4, 3]);
+
+  let cx = midX, cy = midY;
+  if (id === 'resid') {
+    const rx = L.coreR + 2, ox = rx + 10 * prog;
+    for (const blk of L.blocks) {
+      ctx.beginPath();
+      ctx.moveTo(rx, blk.attnBot); ctx.lineTo(ox, blk.attnBot); ctx.lineTo(ox, blk.attnTop - 1); ctx.lineTo(rx + 2, blk.attnTop - 1);
+      ctx.moveTo(rx, blk.ffBot); ctx.lineTo(ox, blk.ffBot); ctx.lineTo(ox, blk.top + 2); ctx.lineTo(rx + 2, blk.top + 2);
+      ctx.stroke();
+    }
+    cx = L.coreR - 20; cy = midY;
+  } else if (id === 'norm') {
+    const nw = (L.coreW - 12) * prog;
+    for (const blk of L.blocks) {
+      ctx.strokeRect(L.coreL + 6, blk.attnTop - 3, nw, 2.5);
+      ctx.strokeRect(L.coreL + 6, blk.top + 1, nw, 2.5);
+    }
+    cx = midX; cy = midB.top - 10;
+  } else if (id === 'lora') {
+    const lx = L.coreR + (s.own.resid ? 17 : 6);
+    for (const blk of L.blocks) {
+      ctx.beginPath(); ctx.roundRect(lx - 1, blk.top + 3, 6.5, (blk.h - 6) * prog, 2); ctx.fill(); ctx.stroke();
+    }
+    cx = lx - 24; cy = midY;
+  } else if (id === 'moe') {
+    const gap = 4, ew = (L.coreW - 16 - gap * (L.numExp - 1)) / L.numExp;
+    for (const blk of L.blocks) {
+      for (let ex = 0; ex < L.numExp; ex++) {
+        ctx.beginPath(); ctx.roundRect(L.coreL + 8 + ex * (ew + gap), blk.ffTop, ew, blk.ffH * prog, 3); ctx.fill(); ctx.stroke();
+      }
+    }
+    cx = midX; cy = midB.ffTop - 11;
+  } else if (id === 'swiglu') {
+    for (const blk of L.blocks) {
+      ctx.beginPath(); ctx.arc(L.coreL + 11, (blk.ffTop + blk.ffBot) / 2, 5.5 * prog, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    cx = L.coreL + 44; cy = midB.ffTop - 8;
+  } else if (id === 'drop' || id === 'quant' || id === 'fp16' || id === 'fp8') {
+    ctx.beginPath(); ctx.roundRect(L.coreL + 5, midB.ffTop - 1, L.coreW - 10, midB.ffH + 2, 3); ctx.fill(); ctx.stroke();
+    cx = midX; cy = midB.ffTop - 12;
+  } else if (id === 'attn' || id === 'gqa' || id === 'flash') {
+    ctx.beginPath(); ctx.roundRect(L.coreL + 4, midB.attnTop, (L.coreW - 8) * prog, midB.attnH, 4); ctx.fill(); ctx.stroke();
+    cx = midX; cy = midB.attnTop - 10;
+  } else if (id === 'ctx' || id === 'bpe' || id === 'digits') {
+    ctx.beginPath(); ctx.roundRect(L.coreL + 4, L.tokY - 2, (L.coreW - 8) * prog, L.tokH + 4, 5); ctx.fill(); ctx.stroke();
+    cx = midX; cy = L.tokY - 14;
+  } else if (id === 'rope') {
+    const ry = L.tokY + L.tokH + L.kvH + 6.5;
+    for (const tx of L.tokX) {
+      ctx.beginPath(); ctx.arc(tx, ry, 4.5 * prog, 0, 7); ctx.stroke();
+    }
+    cx = midX; cy = L.tokY - 12;
+  } else if (id === 'kv') {
+    ctx.beginPath(); ctx.roundRect(L.coreL + 8, L.tokY + L.tokH + 1, (L.coreW - 36) * prog, 4.5, 2); ctx.fill(); ctx.stroke();
+    cx = midX; cy = L.tokY - 12;
+  } else if (id === 'cot') {
+    const lx = L.coreL - (L.compact ? 9 : 14);
+    const ty = L.topY + L.probH - 6, by = L.tokY + L.tokH / 2;
+    ctx.beginPath(); ctx.moveTo(L.coreL - 4, ty); ctx.bezierCurveTo(lx - 8, ty, lx - 8, by, L.coreL - 2, by); ctx.stroke();
+    cx = Math.max(44, lx + 34); cy = midY;
+  } else if (id === 'verif') {
+    const vx = L.coreL - (s.own.cot ? 20 : 12);
+    for (const blk of L.blocks) {
+      const vy = (blk.top + blk.bot) / 2;
+      ctx.beginPath(); ctx.arc(vx, vy, 5 * prog, 0, 7); ctx.stroke();
+    }
+    cx = Math.max(42, vx + 34); cy = midY;
+  } else if (id === 'rag') {
+    const rw = Math.min(26, Math.max(18, L.coreL - 22));
+    ctx.beginPath(); ctx.roundRect(6, L.tokY - 8, rw * prog, 30, 3); ctx.fill(); ctx.stroke();
+    cx = 56; cy = L.tokY - 16;
+  } else if (id === 'spec') {
+    const sw = Math.min(34, Math.max(20, L.coreL - 22));
+    ctx.beginPath(); ctx.roundRect(6, topB.top + 4, sw * prog, 40, 4); ctx.fill(); ctx.stroke();
+    cx = 56; cy = topB.top + 24;
+  } else if (id === 'calc') {
+    const bx = w - 34, by = L.topY + L.probH + 14;
+    ctx.beginPath(); ctx.roundRect(bx, by, 28 * prog, 26, 4); ctx.fill(); ctx.stroke();
+    cx = bx - 22; cy = by + 13;
+  } else if (id === 'vote') {
+    const vy = L.topY + L.probH + 4;
+    ctx.beginPath(); ctx.roundRect(midX - 52, vy, 104 * prog, 12, 4); ctx.fill(); ctx.stroke();
+    cx = midX; cy = vy + 22;
+  } else if (id === 'tp') {
+    ctx.beginPath(); ctx.moveTo(midX, topB.top); ctx.lineTo(midX, botB.bot); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(L.coreL - 2, topB.top - 2, L.coreW + 4, botB.bot - topB.top + 4, 7); ctx.stroke();
+    cx = midX; cy = midY;
+  } else if (id === 'pp') {
+    ctx.beginPath(); ctx.roundRect(L.coreL - 4, topB.top - 3, L.coreW + 8, (botB.bot - topB.top) / 2, 7); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(L.coreL - 4, midY + 2, L.coreW + 8, (botB.bot - topB.top) / 2, 7); ctx.stroke();
+    cx = midX; cy = midY;
+  }
+
+  ctx.restore();
+  archCallout(ctx, cx, cy, isGhost ? `+ ${tag}` : tag, alpha, w, h, isGhost);
+}
+
+// ===== V1 -> V2 MORPH TRANSITION (1.5s) =====
+function archDrawMorph(ctx, w, h, th, card, tokData, t, now) {
+  const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const L = archLayout(w, h, s.own, null, tokData.tokens.length);
+
+  ctx.fillStyle = th.bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // First 42%: v1 plain network compresses gently and fades out cleanly
+  if (ease < 0.44) {
+    const outA = Math.max(0, 1 - ease / 0.44);
+    ctx.save();
+    ctx.globalAlpha = outA;
+    ctx.translate(w * 0.5, h * 0.5);
+    ctx.scale(1 - ease * 0.14, 1 - ease * 0.14);
+    ctx.translate(-w * 0.5, -h * 0.5);
+    archDrawV1(ctx, w, h, THEMES.teal, card, tokData, [0.5], 0.5, now, null);
+    ctx.restore();
+  }
+
+  // From 35% -> 100%: Decoder-only Transformer expands cleanly from center outward
+  const rise = Math.max(0, Math.min(1, (ease - 0.32) / 0.68));
+  if (rise > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = rise;
+    for (let bi = 0; bi < L.visB; bi++) {
+      const blk = L.blocks[bi];
+      const bw = L.coreW * (0.28 + 0.72 * rise);
+      const bx = L.coreL + (L.coreW - bw) / 2;
+      ctx.fillStyle = `rgba(${th.main},0.065)`;
+      ctx.strokeStyle = `rgba(${th.main},${(0.24 + 0.55 * (1 - rise)).toFixed(2)})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.roundRect(bx, blk.top, bw, blk.h, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Attention arcs tracing in progressively
+      const nTok = tokData.tokens.length;
+      const edges = archAttnEdges(nTok, bi, s.own, tokData.hash);
+      const maxEdges = Math.ceil(edges.length * rise);
+      ctx.strokeStyle = `rgba(${th.main},0.55)`;
+      ctx.lineWidth = 1.15;
+      for (let k = 0; k < maxEdges; k++) {
+        const e = edges[k];
+        const x1 = L.tokX[e.j], x2 = L.tokX[e.i];
+        const arcH = Math.min(blk.attnH - 3, 4 + Math.sqrt(Math.abs(x2 - x1)) * 1.15);
+        ctx.beginPath();
+        ctx.moveTo(x1, blk.attnBot - 1);
+        ctx.quadraticCurveTo((x1 + x2) / 2, blk.attnBot - 1 - arcH * 1.65, x2, blk.attnBot - 1);
+        ctx.stroke();
+      }
+    }
+
+    // Tokens sliding cleanly into bottom row
+    const slideY = L.tokY + (1 - rise) * 18;
+    const fontSize = L.compact ? 8.8 : 9.8;
+    const dynMaxChars = Math.max(2, Math.floor((L.tokSlotW - 6) / (fontSize * 0.57)));
+    ctx.font = `600 ${fontSize}px "Segoe UI",system-ui,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < tokData.tokens.length; i++) {
+      const cx = L.tokX[i];
+      const pw = Math.max(13, L.tokSlotW - 3);
+      ctx.fillStyle = 'rgba(10,26,38,0.88)';
+      ctx.strokeStyle = `rgba(${th.main},0.48)`;
+      ctx.beginPath(); ctx.roundRect(cx - pw / 2, slideY, pw, L.tokH, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#cfe3ee';
+      ctx.fillText(archTrunc(tokData.tokens[i].text, dynMaxChars), cx, slideY + L.tokH / 2 + 0.5);
+    }
+
+    // 3 probability bars fading in at top
+    archDrawProbBars(ctx, L.coreL, L.topY, L.coreW, L.probH, tokData.options, rise * 0.85, th, L.compact, true);
+    ctx.restore();
+  }
+
+  // Brief clean architectural transition label
+  const lblAlpha = Math.sin(Math.min(1, t) * Math.PI);
+  if (lblAlpha > 0.05) {
+    archCallout(ctx, w * 0.5, h * 0.5, 'Transformer', lblAlpha, w, h, false);
+  }
+}
+
+function drawNetwork(dt) {
+  const v = $('#net');
+  const f = fitCanvas(v);
+  if (!f) return;
+  const { ctx, w, h } = f;
+  const V = versionInfo(s.ver);
+  const th = THEMES[V.theme] || THEMES.teal;
+  const now = performance.now() / 1000;
+  const nowMs = now * 1000;
+
+  archSyncState(now);
+
+  if (NET.morph.active) {
+    NET.morph.t += dt / NET.morph.dur;
+    if (NET.morph.t >= 1) {
+      NET.morph.t = 1;
+      NET.morph.active = false;
+    }
+  }
+
+  const qps = computeStats(s).qps;
+  netPhase = (netPhase + dt * Math.min(1.05, qps * 0.24)) % 1;
+  const many = qps < 2.2 ? 1 : qps < 12 ? 2 : 3;
+  const fronts = CALM ? [0.92] : (many === 1 ? [Math.min(1, qCarry)] : Array.from({ length: many }, (_, k) => (netPhase + k / many) % 1));
+
+  // Output bar reveal timing: rises smoothly as wave arrives at top, holds briefly when card lands
+  let outReveal;
+  if (CALM) {
+    outReveal = 1;
+  } else if (many === 1) {
+    const rise = Math.max(0, Math.min(1, (qCarry - 0.72) / 0.24));
+    const landed = lastOut ? Math.max(0, 1 - (nowMs - lastOut.at) / 360) : 0;
+    outReveal = Math.max(rise, landed);
+  } else {
+    outReveal = 0.84 + 0.16 * Math.sin(netPhase * Math.PI * 2);
+  }
+
+  const { card } = archActiveCard(V, qps, now);
+  const compact = w < 400;
+  const tokData = archBuildTokens(card, s.own, compact);
+  const hoverId = hoverItem && hoverItem.type === 'upg' ? hoverItem.id : null;
+
+  if (NET.morph.active) {
+    archDrawMorph(ctx, w, h, th, card, tokData, NET.morph.t, now);
+    return;
+  }
+
+  if (s.ver === 1) {
+    archDrawV1(ctx, w, h, th, card, tokData, fronts, outReveal, now, hoverId);
+    return;
+  }
+
+  // V2+ Decoder-only Transformer (static cache + dynamic wave overlay)
+  const L = archLayout(w, h, s.own, hoverId, tokData.tokens.length);
+  const k = Math.min(2, devicePixelRatio || 1);
+  let ownMask = 0;
+  for (let i = 0; i < ARCH_IDS.length; i++) if (s.own[ARCH_IDS[i]]) ownMask |= (1 << i);
+  if (s.own.pre) ownMask |= (1 << 26);
+  if (s.own.batch) ownMask |= (1 << 27);
+
+  const cacheKey = `${w}|${h}|${k}|${s.ver}|${s.L}|${s.W}|${ownMask}|${tokData.hash}|${hoverId === 'spec' || hoverId === 'rag' || hoverId === 'cot' || hoverId === 'lora' || hoverId === 'calc' || hoverId === 'resid' || hoverId === 'vote' || hoverId === 'rope' || hoverId === 'kv' ? hoverId : ''}`;
+
+  if (NET.cacheKey !== cacheKey || !NET.cache) {
+    if (!NET.cache) {
+      NET.cache = document.createElement('canvas');
+      NET.cacheCtx = NET.cache.getContext('2d');
+    }
+    const cw = Math.round(w * k), ch = Math.round(h * k);
+    if (NET.cache.width !== cw || NET.cache.height !== ch) {
+      NET.cache.width = cw;
+      NET.cache.height = ch;
+    }
+    NET.cacheCtx.setTransform(k, 0, 0, k, 0, 0);
+    NET.cacheCtx.clearRect(0, 0, w, h);
+    archRenderStatic(NET.cacheCtx, w, h, th, L, tokData, s.own);
+    NET.cacheKey = cacheKey;
+  }
+
+  ctx.drawImage(NET.cache, 0, 0, w, h);
+  archRenderDynamic(ctx, w, h, th, L, tokData, s.own, fronts, outReveal, now, hoverId);
+}
+
+function drawWaterfall(dt) {
+  const v = $('#waterfall');
+  if (!v || v.offsetParent === null) return;
+  const f = fitCanvas(v);
+  if (!f) return;
+  const { ctx, w, h } = f;
+  ctx.fillStyle = '#051019';
+  ctx.fillRect(0, 0, w, h);
+
+  const st = computeStats(s);
+  if (CALM) {
+    ctx.fillStyle = '#6fe0e6';
+    ctx.font = '700 18px "Segoe UI",system-ui,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${fmt(st.qps)} answers/sec · +${fmt(st.pps)}/s`, w / 2, h / 2);
+    return;
+  }
+
+  // Subtle flowing ocean-tick rain streaks in background
+  const t = performance.now() / 1000;
+  ctx.lineWidth = 1.4;
+  for (let lane = 0; lane < 28; lane++) {
+    const lx = (lane + 0.5) * (w / 28);
+    const speed = 70 + (lane * 29) % 90;
+    const ly = h - ((t * speed + lane * 47) % (h + 36)) + 18;
+    const ok = (lane * 7) % 10 < Math.round(s.acc * 10);
+    ctx.strokeStyle = ok ? 'rgba(111,224,230,0.22)' : 'rgba(255,138,128,0.18)';
+    ctx.beginPath();
+    ctx.moveTo(lx, ly);
+    ctx.lineTo(lx, ly + 14);
+    ctx.stroke();
+  }
+
+  ctx.font = '700 11px "Segoe UI",system-ui,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = waterfallDrops.length - 1; i >= 0; i--) {
+    const d = waterfallDrops[i];
+    d.y -= dt * d.vy;
+    if (d.y < -0.12) { waterfallDrops.splice(i, 1); continue; }
+    const alpha = Math.min(1, d.y * 2.4, (1.12 - d.y) * 3.5);
+    const px = d.x * w, py = d.y * h;
+    ctx.fillStyle = d.ok ? `rgba(14,56,66,${(alpha * 0.85).toFixed(2)})` : `rgba(62,26,32,${(alpha * 0.85).toFixed(2)})`;
+    const tw = Math.max(20, d.txt.length * 6.5 + 8);
+    ctx.beginPath();
+    ctx.roundRect(px - tw / 2, py - 8, tw, 16, 4);
+    ctx.fill();
+    ctx.fillStyle = d.ok ? `rgba(111,224,230,${alpha.toFixed(2)})` : `rgba(255,138,128,${alpha.toFixed(2)})`;
+    ctx.fillText(d.txt, px, py);
+  }
+}
+
+// ===== MAIN LOOP =====
+function loop(nowMs) {
+  const realDt = Math.min(0.25, Math.max(0.001, (nowMs - lastFrame) / 1000));
+  lastFrame = nowMs;
+  const dt = realDt * SIM_SPEED;
+  s.t += dt;
+
+  const st = computeStats(s);
+  s.acc += (st.targetAcc - s.acc) * (1 - Math.exp(-dt / 1.5));
+  s.mem = st.mem;
+
+  // Fire answers cleanly based on qps
+  qCarry += st.qps * dt;
+  if (qCarry >= 1) {
+    const count = Math.floor(qCarry);
+    qCarry -= count;
+    fireAnswer(st, count, nowMs);
+  }
+
+  // Smooth UI refresh (every ~110ms to avoid DOM churn while staying responsive)
+  if (nowMs - lastUiRender > 110) {
+    lastUiRender = nowMs;
+    renderStatus();
+    renderShop();
+    if (hoverItem) updateHoverPreview();
+  }
+
+  drawNetwork(realDt);
+  drawWaterfall(realDt);
+
+  if (Date.now() - lastSave > 5000) {
+    lastSave = Date.now();
+    saveGame();
+  }
+  requestAnimationFrame(loop);
+}
+
+// ===== EVENTS =====
+document.addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  if (btn.dataset.rep) { buyRep(btn.dataset.rep); return; }
+  if (btn.dataset.upg) { buyUpg(btn.dataset.upg); return; }
+  if (btn.dataset.x) { buyQty = +btn.dataset.x; renderShop(); updateHoverPreview(); return; }
+  if (btn.id === 'rel-btn') { openReleaseModal(); return; }
+  if (btn.dataset.rel) { commitRelease(btn.dataset.rel); return; }
+  if ('close' in btn.dataset) { $('#dlg').close(); return; }
+  if ('restart' in btn.dataset) { $('#dlg').close(); resetGame(); return; }
+  if (btn.id === 'btn-about') { openAboutModal(); return; }
+  if (btn.id === 'btn-reset') {
+    if (Date.now() < resetConfirmUntil) {
+      resetConfirmUntil = 0;
+      btn.textContent = 'Reset';
+      resetGame();
+    } else {
+      resetConfirmUntil = Date.now() + 4000;
+      btn.textContent = 'Click again to reset';
+      setTimeout(() => { if (Date.now() >= resetConfirmUntil) btn.textContent = 'Reset'; }, 4100);
+    }
+  }
+});
+
+function setHoverFromTarget(t) {
+  const btn = t && t.closest ? t.closest('button[data-rep],button[data-upg]') : null;
+  if (!btn) {
+    if (hoverItem) { hoverItem = null; updateHoverPreview(); }
+    return;
+  }
+  const next = btn.dataset.rep ? { type: 'rep', kind: btn.dataset.rep } : { type: 'upg', id: btn.dataset.upg };
+  if (!hoverItem || hoverItem.type !== next.type || hoverItem.kind !== next.kind || hoverItem.id !== next.id) {
+    hoverItem = next;
+    updateHoverPreview();
+  }
+}
+document.addEventListener('pointerover', e => setHoverFromTarget(e.target));
+document.addEventListener('focusin', e => setHoverFromTarget(e.target));
+$('#right').addEventListener('pointerleave', () => { hoverItem = null; updateHoverPreview(); });
+
+document.addEventListener('keydown', e => {
+  if ($('#dlg').open || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === '1') buyRep('L');
+  else if (k === '2') buyRep('W');
+  else if (k === '3') buyRep('D');
+  else if (k === '4') buyRep('C');
+  else if (k >= '5' && k <= '8') {
+    const b = $(`button[data-key="${k}"]`);
+    if (b && b.dataset.upg) buyUpg(b.dataset.upg);
+  } else if (k === 'x' && (s.buys >= 8 || s.ver >= 2)) {
+    buyQty = buyQty === 1 ? 10 : 1;
+    renderShop();
+    updateHoverPreview();
+  } else if (k === 'r' && s.acc >= 0.90) {
+    openReleaseModal();
+  }
+});
+
+function resetGame() {
+  s = newState();
+  buyQty = 1;
+  hoverItem = null;
+  lastPairIds = new Set();
+  qCarry = 0;
+  qIdx = 0;
+  streamCards = [];
+  waterfallDrops = [];
+  currentCard = null;
+  funnyHold = { q:'', a:'', r:'', until:0 };
+  try { localStorage.removeItem(KEY); } catch {}
+  const it = pickQuestion();
+  currentCard = { it, right: false, ans: makeWrongAnswer(it), paid: 0 };
+  renderSingleCard(currentCard);
+  renderAll();
+}
+
+// ===== BOOT =====
+loadGame();
+// Show initial card right away so the screen is immediately alive
+{
+  const it = pickQuestion();
+  currentCard = { it, right: false, ans: makeWrongAnswer(it), paid: 0 };
+  renderSingleCard(currentCard);
+}
+renderAll();
+addEventListener('pagehide', saveGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+requestAnimationFrame(loop);
+
+// Expose minimal read-only state hook for automated test harnesses
+window.__GAME__ = {
+  state: () => s,
+  stats: () => computeStats(s),
+  visibleUpgrades: () => visibleUpgrades(s),
+  repCost: (k, q) => repCost(s, k, q),
+  upgCost: u => upgCost(s, u),
+  openFinale: () => openFinaleModal(),
+  fastStep: (sec) => {
+    const step = 0.25;
+    for (let left = sec; left > 0; left -= step) {
+      const dt = Math.min(step, left);
+      s.t += dt;
+      const st = computeStats(s);
+      s.acc += (st.targetAcc - s.acc) * (1 - Math.exp(-dt / 1.5));
+      s.mem = st.mem;
+      const earn = st.pps * dt;
+      s.pts += earn;
+      s.totalPts += earn;
+      s.askedTotal += st.qps * dt;
+      s.rightTotal += st.qps * s.acc * dt;
+    }
+    renderAll();
+  }
+};
+</script>
+<script src="ocean-sound.js"></script>
+<script src="game-sound.js"></script>
+</body>
+</html>

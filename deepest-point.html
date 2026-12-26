@@ -10,6 +10,8 @@ const SETTINGS = {
   moves: 8,            // kept for floor-generation solvability parity with a5
   maxStep: 0.5,        // longest move (1 = the full width of the map)
   lightRadius: 0.11,   // how much floor each landing lights up
+  foundBonus: 300,     // extra points for finding the deepest point
+  foundRadius: 0.05,   // landing within this of the deepest point slides into it
   scoreBy: 'best',     // 'best' = deepest spot you landed on
   minStartDist: 0.52,  // start is at least this far from the deepest point
   arrowToward: 0.25,   // share of floors where start arrow points generally toward the deepest (past a nearer trap)
@@ -44,6 +46,7 @@ function holesOf(f){
 }
 const metres=d=>Math.round(d*SETTINGS.metres);
 const gainOf=(f,d)=>Math.max(0,metres(d)-metres(f.start.d));
+const isFound=(f,p)=>dist(p,f.best)<=SETTINGS.foundRadius;
 function launchCost(ver,d){
   if(ver==='flat') return SETTINGS.costs.flat.perLaunch;
   return Math.round(SETTINGS.costs.dist.base + SETTINGS.costs.dist.span * clamp(d/SETTINGS.maxStep,0,1));
@@ -112,21 +115,23 @@ function solvable(f){ let beam=[f.start]; for(let m=0;m<SETTINGS.moves;m++){ con
       const L=SETTINGS.maxStep*Math.pow(k/6,2),q=land(p,Math.cos(a*Math.PI/12)*L,Math.sin(a*Math.PI/12)*L); q.d=depth(f,q.x,q.y); q.h=q.d-dist(q,f.best); next.push(q) }
     next.sort((a,b)=>b.h-a.h); beam=next.slice(0,4); if(beam.some(q=>pct(f,q.d)>=99)) return m+1 } return 0 }
 function land(p,dx,dy){ const L=Math.hypot(dx,dy),k=L>SETTINGS.maxStep?SETTINGS.maxStep/L:1; return {x:clamp(p.x+dx*k,.02,.98),y:clamp(p.y+dy*k,.02,.98)} }
-// the two real optimizers under the same launch costs, stopping when they stop improving score
+// the two real optimizers under the same launch costs, stopping when they stop improving score or find the deepest point
 function optimizer(f,kind,ver){
   const o=SETTINGS[kind], keep=o.keep||0;
   let {x,y}=f.start, vx=0, vy=0, bestD=f.start.d, spent=0, bestScore=0, stale=0;
-  const path=[{x,y,d:bestD,spent:0,score:0,bestD}];
+  const path=[{x,y,d:bestD,spent:0,score:0,bestD,found:false}];
   for(let i=1;i<=SETTINGS.optMaxSteps;i++){
     const g=slope(f,x,y);
     vx=keep*vx+o.rate*g.x; vy=keep*vy+o.rate*g.y;
     const nx=clamp(x+vx,.02,.98), ny=clamp(y+vy,.02,.98);
     spent+=launchCost(ver,Math.hypot(nx-x,ny-y));
-    x=nx; y=ny;
-    const nd=depth(f,x,y);
+    const hit=isFound(f,{x:nx,y:ny});
+    x=hit?f.best.x:nx; y=hit?f.best.y:ny;
+    const nd=hit?f.best.d:depth(f,x,y);
     if(nd>bestD) bestD=nd;
-    const sc=gainOf(f,bestD)-spent;
-    path.push({x,y,d:nd,spent,score:sc,bestD});
+    const sc=gainOf(f,bestD)-spent+(hit?SETTINGS.foundBonus:0);
+    path.push({x,y,d:nd,spent,score:sc,bestD,found:hit,lx:nx,ly:ny});
+    if(hit) break;
     if(sc>bestScore){ bestScore=sc; stale=0 }
     else { stale++; if(stale>=SETTINGS.optPatience) break }
   }
@@ -152,6 +157,8 @@ body.done,.done #map{touch-action:auto}
 .stat .val{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.025em;margin-top:2px;min-width:2.1ch}
 .stat.deep .val{color:var(--gold)}
 .stat.spent .val{color:var(--rose)}
+.stat.score.won .val{color:var(--gold)}
+#bonusTag{font-style:normal;color:var(--gold);font-weight:700;margin-left:4px;white-space:nowrap}
 .bump{animation:bump .36s ease-out}
 @keyframes bump{0%{transform:scale(1.2)}100%{transform:scale(1)}}
 #pad{margin-top:7vh;text-align:center;color:var(--muted);font-size:16px;pointer-events:none}
@@ -196,7 +203,7 @@ body.done,.done #map{touch-action:auto}
     <div class="stats">
       <div class="stat deep"><span class="lbl">Depth</span><span class="val" id="deepVal">+0</span></div>
       <div class="stat spent"><span class="lbl">Spent</span><span class="val" id="spentVal">0</span></div>
-      <div class="stat score"><span class="lbl">Score</span><span class="val" id="scoreVal">0</span></div>
+      <div class="stat score"><span class="lbl">Score<em id="bonusTag" hidden>+300</em></span><span class="val" id="scoreVal">0</span></div>
     </div>
     <button class="pill go" id="finish" type="button" disabled>Finish</button>
   </div>
@@ -246,7 +253,7 @@ const store={
 const FLOOR_LIT=1350, RACE_DUR=5000;
 
 let ver='dist', curSeed=null, fixedFloorParam=null;
-let f,path,mode,aim=null,fly=null,rev=null,W=0,M=0,LX=0,px=1,floorImg,lit=document.createElement('canvas'),hint=0,touched=false,raf=0,opt,race=null,drops=[],dots=[],wt={d:0,v:0,to:0,hit:0},best,gold={x:0,y:0},over=false,finished=false,last=0,labelMem={};
+let f,path,mode,aim=null,fly=null,rev=null,W=0,M=0,LX=0,px=1,floorImg,lit=document.createElement('canvas'),hint=0,touched=false,raf=0,opt,race=null,drops=[],dots=[],wt={d:0,v:0,to:0,hit:0},best,gold={x:0,y:0},over=false,finished=false,found=false,celebrate=null,revLit=false,last=0,labelMem={};
 let spent=0, hist=[];
 
 const todayKey=()=>PREFIX+day+':'+ver;
@@ -280,10 +287,10 @@ function buildRace(gdPts,momPts){
 
 function evalOpt(floor,pts,sched,elapsed){
   const n=pts.length-1;
-  if(n<=0||elapsed<=0) return {started:false,done:false,step:0,completed:0,x:pts[0].x,y:pts[0].y,d:pts[0].d,bestD:pts[0].d,speed:0,carry:0,seg:0,u:0};
+  if(n<=0||elapsed<=0) return {started:false,done:false,step:0,completed:0,x:pts[0].x,y:pts[0].y,d:pts[0].d,bestD:pts[0].d,speed:0,carry:0,seg:0,u:0,found:false};
   if(elapsed>=sched.total){
     const lastP=pts[n];
-    return {started:true,done:true,step:n,completed:n,x:lastP.x,y:lastP.y,d:lastP.d,bestD:scored(pts).d,speed:0,carry:0,seg:n,u:1};
+    return {started:true,done:true,step:n,completed:n,x:lastP.x,y:lastP.y,d:lastP.d,bestD:scored(pts).d,speed:0,carry:0,seg:n,u:1,found:!!lastP.found};
   }
   let i=1;
   while(i<n&&elapsed>=sched.times[i]) i++;
@@ -292,8 +299,15 @@ function evalOpt(floor,pts,sched,elapsed){
   const moveFrac=0.84;
   const mv=ez(clamp(u/moveFrac,0,1));
   const a=pts[i-1], b=pts[i];
-  const x=lerp(a.x,b.x,mv), y=lerp(a.y,b.y,mv);
-  const d=depth(floor,x,y);
+  let x,y;
+  if(b.found&&b.lx!==undefined){
+    const flyFrac=0.68;
+    if(u<flyFrac){ const fk=ez(u/flyFrac); x=lerp(a.x,b.lx,fk); y=lerp(a.y,b.ly,fk) }
+    else { const sk=ez(clamp((u-flyFrac)/(moveFrac-flyFrac),0,1)); x=lerp(b.lx,b.x,sk); y=lerp(b.ly,b.y,sk) }
+  } else {
+    x=lerp(a.x,b.x,mv); y=lerp(a.y,b.y,mv);
+  }
+  const d=u>=moveFrac&&b.found?b.d:depth(floor,x,y);
   let bestD=pts[0].d;
   for(let k=1;k<i;k++) if(pts[k].d>bestD) bestD=pts[k].d;
   if(d>bestD) bestD=d;
@@ -301,34 +315,46 @@ function evalOpt(floor,pts,sched,elapsed){
   const completed=u>=moveFrac?i:i-1;
   const carry=sched.speeds[i];
   const speed=u<moveFrac?carry*(0.45+0.55*Math.sin(Math.PI*(u/moveFrac))):carry*0.18;
-  return {started:true,done:false,step:i,completed,x,y,d,bestD,speed,carry,seg:i,u,mv};
+  return {started:true,done:false,step:i,completed,x,y,d,bestD,speed,carry,seg:i,u,mv,found:u>=moveFrac&&!!b.found};
 }
 
 function recomputeStats(){
-  spent=0;
+  spent=0; found=false;
   let b=path[0];
-  hist=[{step:0,gain:0,spent:0,score:0,d:b.d}];
+  hist=[{step:0,gain:0,spent:0,score:0,d:b.d,bonus:0,found:false}];
   for(let i=1;i<path.length;i++){
-    const c=launchCost(ver,dist(path[i-1],path[i]));
+    const p=path[i];
+    const landPt=p.lx!==undefined&&p.ly!==undefined?{x:p.lx,y:p.ly}:p;
+    const c=launchCost(ver,dist(path[i-1],landPt));
     spent+=c;
-    if(path[i].d>b.d) b=path[i];
+    const hitNow=!found&&(p.found||isFound(f,landPt)||isFound(f,p));
+    if(hitNow){
+      found=true;
+      p.found=true;
+      if(p.lx===undefined){ p.lx=p.x; p.ly=p.y }
+      p.x=f.best.x; p.y=f.best.y; p.d=f.best.d;
+    }
+    if(p.d>b.d) b=p;
     const gn=gainOf(f,b.d);
-    hist.push({step:i,gain:gn,spent,score:gn-spent,d:path[i].d,cost:c});
+    const bn=found?S.foundBonus:0;
+    hist.push({step:i,gain:gn,spent,score:gn-spent+bn,d:p.d,cost:c,bonus:bn,found:hitNow});
   }
   best=b;
 }
 
 function updateHUD(flash=false){
-  const gn=gainOf(f,best.d), set=(id,s)=>{ const el=$(id); if(el.textContent===s) return; el.textContent=s; if(flash){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump') } };
-  set('deepVal','+'+gn); set('spentVal',spent?'−'+spent:'0'); set('scoreVal',signed(gn-spent));
-  $('finish').disabled=path.length<2||!!fly||!!rev||over;
+  const gn=gainOf(f,best.d), bn=found&&(!celebrate||celebrate.bonusLanded)?S.foundBonus:0;
+  const set=(id,s)=>{ const el=$(id); if(el.textContent===s) return; el.textContent=s; if(flash){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump') } };
+  set('deepVal','+'+gn); set('spentVal',spent?'−'+spent:'0'); set('scoreVal',signed(gn-spent+bn));
+  $('finish').disabled=path.length<2||!!fly||!!rev||!!celebrate||over;
 }
 
 function load(kind,seed){
   mode=kind;
   curSeed=kind==='today'?'drift4-'+day:seed;
   f=makeFloor(curSeed);
-  path=[{...f.start,age:1}]; aim=fly=rev=null; drops=[]; dots=[]; over=finished=false; labelMem={};
+  path=[{...f.start,age:1}]; aim=fly=rev=celebrate=null; drops=[]; dots=[]; over=finished=found=revLit=false; labelMem={};
+  $('bonusTag').hidden=true; document.querySelector('.stat.score').classList.remove('won');
   opt={gd:optimizer(f,'gd',ver),momentum:optimizer(f,'momentum',ver)};
   race=buildRace(opt.gd,opt.momentum);
   hint=performance.now();
@@ -337,11 +363,18 @@ function load(kind,seed){
   syncVersionUI();
   const old=kind==='today'&&store.get(todayKey());
   if(old&&Array.isArray(old.path)){
-    for(const p of old.path) path.push({x:p.x,y:p.y,d:depth(f,p.x,p.y),age:1});
+    for(const p of old.path){
+      if(!p||typeof p.x!=='number'||typeof p.y!=='number') continue;
+      const pt={x:p.x,y:p.y,d:depth(f,p.x,p.y),age:1};
+      if(typeof p.lx==='number'&&typeof p.ly==='number'){ pt.lx=p.lx; pt.ly=p.ly }
+      if(p.found) pt.found=true;
+      path.push(pt);
+    }
     if(old.finished) finished=true;
     touched=true;
   }
   recomputeStats();
+  if(found) finished=true;
   path.forEach(p=>{ if(p!==best) dots.push({d:p.d,a:1}) });
   wt={d:best.d,v:0,to:best.d,hit:0}; gold={x:best.x,y:best.y};
   size(true); updateHUD();
@@ -396,12 +429,12 @@ function text(s,x,y,c,z=13,w=600,al='center'){
   if(al==='center'){ const h=g.measureText(s).width/2+6; x=clamp(x,h,M-h) }
   y=clamp(y,10,M-10); g.lineWidth=4; g.lineJoin='round'; g.strokeStyle='#04182bd8'; g.strokeText(s,x,y); g.fillStyle=c; g.fillText(s,x,y);
 }
-function badge(ctx,s,x,y,col,bg='#04182be6',bd='#ff9db088',maxX=M,maxY=M){
+function badge(ctx,s,x,y,col,bg='#04182be6',bd='#ff9db088',maxX=M,maxY=M,sz=13){
   ctx.save();
-  ctx.font=`700 13px ${FONT}`;
-  const tw=ctx.measureText(s).width, bw=tw+16, bh=24;
+  ctx.font=`700 ${sz}px ${FONT}`;
+  const tw=ctx.measureText(s).width, bw=tw+sz*1.25, bh=sz+11;
   const cx=clamp(x,bw/2+6,maxX-bw/2-6), cy=clamp(y,bh/2+6,maxY-bh/2-6);
-  ctx.beginPath(); ctx.roundRect(cx-bw/2,cy-bh/2,bw,bh,12);
+  ctx.beginPath(); ctx.roundRect(cx-bw/2,cy-bh/2,bw,bh,bh/2);
   ctx.fillStyle=bg; ctx.fill();
   ctx.lineWidth=1.4; ctx.strokeStyle=bd; ctx.stroke();
   ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -568,7 +601,7 @@ function placeMapLabels(items, anchors){
 function getRevealPhase(rt){
   const pm=Math.max(1,path.length-1);
   const pStep=Math.min(105,580/pm);
-  const playerStart=T(FLOOR_LIT);
+  const playerStart=revLit?T(220):T(FLOOR_LIT);
   const playerDur=T(Math.max(320,pm*pStep+120));
   const raceStart=playerStart+playerDur;
   const raceElapsed=calm?race.total+1:Math.max(0,rt-raceStart);
@@ -579,6 +612,12 @@ function getRevealPhase(rt){
 function draw(){ cancelAnimationFrame(raf); raf=requestAnimationFrame(frame) }
 function frame(now){
   if(document.hidden){ draw(); return }
+  if(celebrate&&now-celebrate.t0>=celebrate.dur){
+    celebrate=null;
+    $('bonusTag').hidden=true;
+    document.querySelector('.stat.score').classList.remove('won');
+    reveal(false,true);
+  }
   const dt=Math.min(.034,(now-last)/1000||.016), cur=path.at(-1); last=now; let busy=false;
   g.setTransform(px,0,0,px,0,0); g.clearRect(0,0,W,M);
   g.save(); g.beginPath(); g.roundRect(0,0,M,M,26); g.clip();
@@ -588,34 +627,93 @@ function frame(now){
   const q=lit.getContext('2d'),K=lit.width/M; q.setTransform(K,0,0,K,0,0); q.globalCompositeOperation='source-over'; q.clearRect(0,0,M,M);
   for(const p of path){
     let gr=1; if(p.t0){ const t=clamp((now-p.t0)/T(560),0,1); gr=t<1?back(t):1; if(t<1) busy=true }
-    const want=p===best?1:p===cur&&!rev?.85:.34;
+    const want=p===best?1:p===cur&&!rev&&!celebrate?.85:.34;
     p.a=p.a===undefined?want:p.a+(want-p.a)*(calm?1:1-Math.exp(-dt*2.2));
     if(Math.abs(want-p.a)>.01) busy=true;
     disc(q,p.x*M,p.y*M,Math.max(.01,S.lightRadius*1.14*M*gr),p.a);
   }
 
-  let rt=0, ph=null, gdSt=null, momSt=null;
-  if(rev){
+  let rt=0, ph=null, gdSt=null, momSt=null, ct=0, litK=0;
+  if(celebrate){
+    ct=now-celebrate.t0;
+    busy=true;
+    litK=calm?1:ez(clamp((ct-180)/1340,0,1));
+    if(litK>=1){ q.fillStyle='#fff'; q.fillRect(0,0,M,M) }
+    else if(litK>0) disc(q,f.best.x*M,f.best.y*M,Math.max(S.lightRadius*1.14*M,litK*1.55*M),1);
+    if(!calm&&ct>=460){
+      if(!celebrate.bonusStarted){
+        celebrate.bonusStarted=true;
+        $('bonusTag').hidden=false;
+        document.querySelector('.stat.score').classList.add('won');
+        const sv=$('scoreVal'); sv.classList.remove('bump'); void sv.offsetWidth; sv.classList.add('bump');
+      }
+      const bk=outC(clamp((ct-460)/500,0,1));
+      $('scoreVal').textContent=signed(Math.round(lerp(celebrate.baseSc,celebrate.finalSc,bk)));
+      if(bk>=1&&!celebrate.bonusLanded){
+        celebrate.bonusLanded=true;
+        const sv=$('scoreVal'); sv.classList.remove('bump'); void sv.offsetWidth; sv.classList.add('bump');
+      }
+    }
+  } else if(rev){
     rt=now-rev;
     ph=getRevealPhase(rt);
     if(rt<ph.totalDur) busy=true;
-    const k=ez(clamp(rt/T(FLOOR_LIT),0,1)), r=k*1.5*M+1;
+    const k=revLit?1:ez(clamp(rt/T(FLOOR_LIT),0,1)), r=k*1.5*M+1;
     if(k<1) disc(q,best.x*M,best.y*M,r*1.1,1); else { q.fillStyle='#fff'; q.fillRect(0,0,M,M) }
     gdSt=evalOpt(f,opt.gd,race.gd,ph.raceElapsed);
     momSt=evalOpt(f,opt.momentum,race.mom,ph.raceElapsed);
   }
   q.globalCompositeOperation='source-in'; q.drawImage(floorImg,0,0,M,M); g.drawImage(lit,0,0,M,M);
-  if(rev){ const k=ez(clamp(rt/T(FLOOR_LIT),0,1)); if(k<1){ g.globalAlpha=1-k; dot(best.x*M,best.y*M,k*1.3*M,GOLD,2.5); g.globalAlpha=1 } }
+  if(celebrate){
+    const fx=f.best.x*M, fy=f.best.y*M;
+    if(!calm&&litK>0&&litK<1){
+      g.save();
+      g.globalAlpha=(1-litK)*.9; dot(fx,fy,Math.max(12,litK*1.42*M),GOLD,2.8);
+      g.globalAlpha=(1-litK)*.45; dot(fx,fy,Math.max(8,litK*1.28*M),AQUA,1.8);
+      g.restore();
+    }
+  } else if(rev&&!revLit){
+    const k=ez(clamp(rt/T(FLOOR_LIT),0,1)); if(k<1){ g.globalAlpha=1-k; dot(best.x*M,best.y*M,k*1.3*M,GOLD,2.5); g.globalAlpha=1 }
+  }
 
   const bx=best.x*M,by=best.y*M;
-  if(!rev) path.forEach(p=>{
+  if(!rev&&!celebrate) path.forEach(p=>{
     if(p===best||p.t0&&now-p.t0<T(200)) return;
     const on=p===cur&&!fly; arrow(p,on?1:.5);
     if(!on) dot(p.x*M,p.y*M,3,'#cfe9ee99');
   });
 
-  if(rev){
-    const k1=clamp((rt-T(950))/T(450),0,1);
+  if(celebrate){
+    const fx=f.best.x*M, fy=f.best.y*M;
+    for(let i=0;i<path.length-1;i++) dot(path[i].x*M,path[i].y*M,3,'#cfe9ee99');
+    const slideK=calm?1:outC(clamp(ct/320,0,1));
+    const sx=lerp(celebrate.from.x,f.best.x,slideK)*M, sy=lerp(celebrate.from.y,f.best.y,slideK)*M;
+    if(slideK<1){
+      g.save(); g.strokeStyle=GOLD; g.globalAlpha=.72; g.lineWidth=3.5; g.lineCap='round';
+      g.beginPath(); g.moveTo(celebrate.from.x*M,celebrate.from.y*M); g.lineTo(sx,sy); g.stroke(); g.restore();
+      glow(fx,fy,26,GOLD,.55*slideK);
+      dot(sx,sy,6.5,'#fff');
+    } else {
+      gold.x=f.best.x; gold.y=f.best.y;
+      const rp=clamp((ct-280)/820,0,1);
+      if(!calm&&rp>0&&rp<1){ g.save(); g.globalAlpha=(1-rp)*.9; dot(fx,fy,10+outC(rp)*52,GOLD,2.4); g.restore() }
+      const pulse=calm?0:Math.sin((ct-320)/220)*1.6;
+      glow(fx,fy,52+pulse*4,GOLD,.92);
+      dot(fx,fy,12,'#04182b',3.2);
+      dot(fx,fy,12,'#fff',1.8);
+      star(fx,fy,21+pulse);
+    }
+    const ba=calm?1:outC(clamp((ct-260)/260,0,1));
+    if(ba>0){
+      const wide=innerWidth>=900, lift=calm?0:(1-ba)*10, above=fy>78;
+      const by2=above?fy-38-lift:fy+38+lift, dy2=above?fy+26:fy+68;
+      g.save(); g.globalAlpha=ba;
+      badge(g,'+'+S.foundBonus,fx,by2,GOLD,'#04182bf2','#ffcf70cc',M,M,wide?17:15);
+      text(m(f.best.d)+' m',fx,dy2,GOLD,wide?16:14,650);
+      g.restore();
+    }
+  } else if(rev){
+    const k1=revLit?1:clamp((rt-T(950))/T(450),0,1);
     const pElapsed=rt-ph.playerStart;
     const shownCount=calm?path.length:(pElapsed<0?0:Math.min(path.length,1+Math.floor(pElapsed/Math.max(1,ph.pStep))));
     if(shownCount>1){
@@ -645,25 +743,40 @@ function frame(now){
     drawOptimizerOn(g,f,opt.momentum,momSt,VIOLET,'momentum',0,0,M);
 
     dot(f.start.x*M,f.start.y*M,4,'#fff');
-    if(k1>0){ const e=outC(k1); g.globalAlpha=k1; dot(f.best.x*M,f.best.y*M,8+34*(1-e),'#fff',2); dot(f.best.x*M,f.best.y*M,2.6,'#fff'); g.globalAlpha=1 }
-    star(bx,by,17);
-    if(k1>0){ dot(f.best.x*M,f.best.y*M,8,'#04182b',4.5); dot(f.best.x*M,f.best.y*M,8,'#fff',2) }
+    if(found){
+      if(k1>0){ dot(f.best.x*M,f.best.y*M,11,'#04182b',3.5); dot(f.best.x*M,f.best.y*M,11,'#fff',1.8) }
+      star(bx,by,18);
+    } else {
+      if(k1>0){ const e=outC(k1); g.globalAlpha=k1; dot(f.best.x*M,f.best.y*M,8+34*(1-e),'#fff',2); dot(f.best.x*M,f.best.y*M,2.6,'#fff'); g.globalAlpha=1 }
+      star(bx,by,17);
+      if(k1>0){ dot(f.best.x*M,f.best.y*M,8,'#04182b',4.5); dot(f.best.x*M,f.best.y*M,8,'#fff',2) }
+    }
 
     const names=[], anchors=[];
     if(k1>0){
-      names.push(
-        ['best',f.best,'Deepest '+m(f.best.d)+' m','#fff'],
-        ['you',best,'You '+m(best.d)+' m',GOLD],
-        ['start',f.start,'Start '+m(f.start.d)+' m','#fff']
-      );
-      anchors.push({x:f.best.x*M,y:f.best.y*M},{x:bx,y:by},{x:f.start.x*M,y:f.start.y*M});
+      if(found){
+        names.push(
+          ['best',f.best,'You, deepest '+m(f.best.d)+' m',GOLD],
+          ['start',f.start,'Start '+m(f.start.d)+' m','#fff']
+        );
+        anchors.push({x:f.best.x*M,y:f.best.y*M},{x:f.start.x*M,y:f.start.y*M});
+      } else {
+        names.push(
+          ['best',f.best,'Deepest '+m(f.best.d)+' m','#fff'],
+          ['you',best,'You '+m(best.d)+' m',GOLD],
+          ['start',f.start,'Start '+m(f.start.d)+' m','#fff']
+        );
+        anchors.push({x:f.best.x*M,y:f.best.y*M},{x:bx,y:by},{x:f.start.x*M,y:f.start.y*M});
+      }
     }
     if(gdSt.started&&(M>400||!gdSt.done)){
-      names.push(['gd',{x:gdSt.x,y:gdSt.y},M>400?`Gradient descent, step ${gdSt.step}`:'Gradient descent',ROSE]);
+      const gdLbl=M>400?(gdSt.found?'Gradient descent, found':`Gradient descent, step ${gdSt.step}`):'Gradient descent';
+      names.push(['gd',{x:gdSt.x,y:gdSt.y},gdLbl,ROSE]);
       anchors.push({x:gdSt.x*M,y:gdSt.y*M});
     }
     if(momSt.started&&(M>400||!momSt.done)){
-      names.push(['mom',{x:momSt.x,y:momSt.y},M>400?`Momentum, step ${momSt.step}`:'Momentum',VIOLET]);
+      const momLbl=M>400?(momSt.found?'Momentum, found':`Momentum, step ${momSt.step}`):'Momentum';
+      names.push(['mom',{x:momSt.x,y:momSt.y},momLbl,VIOLET]);
       anchors.push({x:momSt.x*M,y:momSt.y*M});
     }
     if(names.length) placeMapLabels(names,anchors);
@@ -752,7 +865,7 @@ function resolveY(items,minY,maxY){
 function line(now,dt,rt,gdSt,momSt){
   let busy=false;
   const wide=innerWidth>=900, z=wide?22:16, r=wide?9:7;
-  zoom=rev?ez(clamp((rt-T(350))/T(900),0,1)):0;
+  zoom=rev?ez(clamp(revLit?rt/T(750):(rt-T(350))/T(900),0,1)):0;
   drops=drops.filter(o=>{
     const t=(now-o.t0)/T(620); busy=true;
     if(t<0) return true;
@@ -846,10 +959,12 @@ function line(now,dt,rt,gdSt,momSt){
       const items=[];
       items.push({ id:'start', target:y0, h:sm+2, color:'#d5e4ee', alpha:a,
         draw:(cy)=>{ put('Start',cy,'#d5e4ee',sm,400) } });
-      items.push({ id:'you', target:y, h:big+lh+2, color:GOLD, alpha:a,
-        draw:(cy)=>{ put(m(Math.min(wt.d,wt.to))+' m',cy-lh/2+1,GOLD,big,600); put('You',cy+big/2+(wide?0:3),'#e9d3a0',sm,400) } });
+      if(!found){
+        items.push({ id:'you', target:y, h:big+lh+2, color:GOLD, alpha:a,
+          draw:(cy)=>{ put(m(Math.min(wt.d,wt.to))+' m',cy-lh/2+1,GOLD,big,600); put('You',cy+big/2+(wide?0:3),'#e9d3a0',sm,400) } });
+      }
       if(showGd&&wide){
-        const stTxt='step '+gdSt.step;
+        const stTxt=gdSt.found?'found, step '+gdSt.step:'step '+gdSt.step;
         if(wide){
           items.push({ id:'gd', target:gdY, h:sm+sub+3, color:ROSE, alpha:1,
             draw:(cy)=>{ put('Gradient descent',cy-sub*.48,ROSE,sm,600); put(stTxt,cy+sm*.55,'#ffc5d0',sub,400) } });
@@ -859,14 +974,19 @@ function line(now,dt,rt,gdSt,momSt){
         }
       }
       if(showMom&&wide){
-        const stTxt='step '+momSt.step;
+        const stTxt=momSt.found?'found, step '+momSt.step:'step '+momSt.step;
         items.push({ id:'mom', target:momY, h:sm+sub+3, color:VIOLET, alpha:1,
           draw:(cy)=>{ put('Momentum',cy-sub*.48,VIOLET,sm,600); put(stTxt,cy+sm*.55,'#cfc8ff',sub,400) } });
       }
-      items.push({ id:'best', target:yb, h:wide?20+lh-2:14+lh*2-2, color:'#fff', alpha:a,
+      items.push({ id:'best', target:yb, h:wide?20+lh-2:14+lh*2-2, color:found?GOLD:'#fff', alpha:a,
         draw:(cy)=>{
-          if(wide){ put(m(f.best.d)+' m',cy-lh/2+1,'#fff',19,600); put('Deepest point',cy+19/2-1,'#d5e4ee',12,400) }
-          else { put(m(f.best.d)+' m',cy-lh,'#fff',14,600); put('Deepest',cy+2,'#d5e4ee',12,400); put('point',cy+15,'#d5e4ee',12,400) }
+          if(found){
+            if(wide){ put(m(f.best.d)+' m',cy-lh/2+1,GOLD,22,600); put('You, deepest',cy+22/2-1,'#e9d3a0',sm,400) }
+            else { put(m(f.best.d)+' m',cy-lh,GOLD,15,600); put('Deepest',cy+2,'#e9d3a0',12,400); put('You',cy+15,'#e9d3a0',12,400) }
+          } else {
+            if(wide){ put(m(f.best.d)+' m',cy-lh/2+1,'#fff',19,600); put('Deepest point',cy+19/2-1,'#d5e4ee',12,400) }
+            else { put(m(f.best.d)+' m',cy-lh,'#fff',14,600); put('Deepest',cy+2,'#d5e4ee',12,400); put('point',cy+15,'#d5e4ee',12,400) }
+          }
         } });
 
       resolveY(items, 10, M-8);
@@ -967,7 +1087,7 @@ function drawChart(){
 let down=null;
 const TINY=.018; // letting go this close to where you began cancels the launch
 document.addEventListener('pointerdown',e=>{
-  if(fly||rev||over||!e.isPrimary||e.button||helpDlg.open) return;
+  if(fly||rev||celebrate||over||!e.isPrimary||e.button||helpDlg.open) return;
   if(e.target!==cv&&(e.pointerType==='mouse'||e.target.closest('button,a,dialog'))) return;
   touched=true; down={x:e.clientX,y:e.clientY,id:e.pointerId};
   try{cv.setPointerCapture(e.pointerId)}catch{}
@@ -990,7 +1110,7 @@ const letGo=e=>{
 document.addEventListener('pointerup',letGo); document.addEventListener('pointercancel',letGo);
 
 cv.addEventListener('keydown',e=>{
-  if(fly||rev||over||helpDlg.open) return;
+  if(fly||rev||celebrate||over||helpDlg.open) return;
   const step=e.shiftKey?.025:.065;
   let dx=0,dy=0;
   if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') dx=-step;
@@ -1020,18 +1140,55 @@ function showPad(){
   $('pad').hidden=!!store.get(PULLED_KEY);
   $('pad').textContent=matchMedia('(pointer:coarse)').matches?'Pull back anywhere, then let go.':'Pull back on the map, then let go.';
 }
-function saveToday(){ if(mode==='today') store.set({path:path.slice(1).map(({x,y})=>({x,y})),finished},todayKey()) }
+function saveToday(){
+  if(mode==='today') store.set({
+    path:path.slice(1).map(p=>p.lx!==undefined?{x:p.x,y:p.y,lx:p.lx,ly:p.ly,found:!!p.found}:{x:p.x,y:p.y}),
+    finished,
+    found
+  },todayKey());
+}
+function recordToday(){
+  if(mode!=='today') return;
+  const sc=gainOf(f,best.d)-spent+(found?S.foundBonus:0);
+  GameFrame.today('deepest',signed(sc)+' points'+(found?', found':''));
+}
 function landed(now){
   const a=fly.a, b=fly.b;
-  b.d=depth(f,b.x,b.y); b.t0=now; b.a=.95; fly=null; path.push(b);
-  const c=launchCost(ver,dist(a,b));
+  const raw={x:b.x,y:b.y};
+  const c=launchCost(ver,dist(a,raw));
+  const hitFound=isFound(f,raw);
+  if(hitFound){
+    b.lx=raw.x; b.ly=raw.y;
+    b.x=f.best.x; b.y=f.best.y; b.d=f.best.d; b.found=true;
+  } else {
+    b.d=depth(f,b.x,b.y);
+  }
+  b.t0=now; b.a=hitFound?1:.95; fly=null; path.push(b);
   spent+=c;
   const deeper=b.d>best.d;
   const jump=m(b.d)-m(best.d);
-  sound(jump>=60?'dp_record':'dp_land',clamp(b.d,0,1)); if(deeper) sound('depth',clamp(b.d,0,1));
   if(deeper){ dots.push({d:best.d,a:.99}); best=b }
-  const gn=gainOf(f,best.d), sc=gn-spent;
-  hist.push({step:path.length-1,gain:gn,spent,score:sc,d:b.d,cost:c});
+  const gn=gainOf(f,best.d);
+  if(hitFound){
+    found=true; finished=true; over=true; aim=null; cv.classList.add('off');
+    const baseSc=gn-spent, finalSc=baseSc+S.foundBonus;
+    hist.push({step:path.length-1,gain:gn,spent,score:finalSc,d:b.d,cost:c,bonus:S.foundBonus,found:true});
+    sound('dp_found');
+    if(navigator.vibrate) navigator.vibrate([14,50,18,50,32]);
+    $('said').textContent=`Deepest point found at ${m(f.best.d)} meters. Bonus +${S.foundBonus}. Depth +${gn}, spent ${spent}, score ${finalSc}.`;
+    celebrate={t0:now,dur:2100,from:raw,to:{x:f.best.x,y:f.best.y,d:f.best.d},baseSc,finalSc,bonusStarted:calm,bonusLanded:calm};
+    if(calm){
+      wt.d=wt.to=b.d; wt.v=0; wt.hit=0; gold={x:b.x,y:b.y};
+      $('bonusTag').hidden=false; document.querySelector('.stat.score').classList.add('won');
+    } else {
+      drops.push({x:b.x,y:b.y,d:b.d,best:true,t0:now+60});
+    }
+    updateHUD(!calm); saveToday(); recordToday();
+    return;
+  }
+  sound(jump>=60?'dp_record':'dp_land',clamp(b.d,0,1)); if(deeper) sound('depth',clamp(b.d,0,1));
+  const sc=gn-spent;
+  hist.push({step:path.length-1,gain:gn,spent,score:sc,d:b.d,cost:c,bonus:0,found:false});
   drops.push({x:b.x,y:b.y,d:b.d,best:deeper,t0:now+T(160)});
   if(navigator.vibrate) navigator.vibrate(deeper?[10,60,22]:6);
   $('said').textContent=`${m(b.d)} meters. Deepest ${m(best.d)} meters. Depth +${gn}, spent ${spent}, score ${sc}.`;
@@ -1039,16 +1196,22 @@ function landed(now){
 }
 
 // ---- the reveal: score, chart, optimizer scores, and race ----
-function reveal(quick){
+function reveal(quick,fromFound=false){
+  revLit=!!fromFound&&!quick&&!calm;
   rev=performance.now()-(quick||calm?99999:0); over=true; aim=null; labelMem={};
   cv.classList.add('off');
-  const gn=gainOf(f,best.d), sc=gn-spent, launches=path.length-1;
+  const gn=gainOf(f,best.d), bn=found?S.foundBonus:0, sc=gn-spent+bn, launches=path.length-1;
   const me=f;
   document.body.classList.add('done');
   $('again').textContent=mode==='today'?'Practice floor':'Another floor';
   $('replay').style.display=calm?'none':'';
-  $('scSub').innerHTML=`+${gn} depth, −${spent} spent<br>${launches} ${launches===1?'launch':'launches'}`;
-  const row=(c,name,o)=>`<div class="opt-row"><i style="background:${c}"></i>${name} <b style="color:${c}">${signed(o.at(-1).score)}</b><span>${o.length-1} steps</span></div>`;
+  $('scSub').innerHTML=found
+    ? `+${gn} depth, +${bn} found<br>−${spent} spent, ${launches} ${launches===1?'launch':'launches'}`
+    : `+${gn} depth, −${spent} spent<br>${launches} ${launches===1?'launch':'launches'}`;
+  const row=(c,name,o)=>{
+    const st=o.length-1, fnd=o.at(-1).found;
+    return `<div class="opt-row"><i style="background:${c}"></i>${name} <b style="color:${c}">${signed(o.at(-1).score)}</b><span>${st} ${st===1?'step':'steps'}${fnd?', found':''}</span></div>`;
+  };
   $('optList').innerHTML=row(ROSE,'Gradient descent',opt.gd)+row(VIOLET,'Momentum',opt.momentum);
   const t0=performance.now();
   const up=()=>{ const k=quick||calm?1:clamp((performance.now()-t0)/T(650),0,1); $('pc').textContent=signed(Math.round(sc*outC(k))); if(k<1&&f===me) requestAnimationFrame(up) };
@@ -1072,7 +1235,7 @@ function setVersion(nextVer){
 
 $('verFlat').onclick=()=>setVersion('flat');
 $('verDist').onclick=()=>setVersion('dist');
-$('finish').onclick=()=>{ if(fly||rev||over||path.length<2) return; finished=true; saveToday(); sound('dp_finish'); reveal(false); if(mode==='today') GameFrame.today('deepest',signed(gainOf(f,best.d)-spent)+' points') };
+$('finish').onclick=()=>{ if(fly||rev||celebrate||over||path.length<2) return; finished=true; saveToday(); sound('dp_finish'); reveal(false); recordToday() };
 $('again').onclick=()=>{ fixedFloorParam=null; load('practice','p'+Math.random().toString(36).slice(2)) };
 $('segToday').onclick=()=>{ if(mode!=='today'&&!fly){ fixedFloorParam=null; load('today') } };
 $('segPrac').onclick=()=>{ if(mode==='today'&&!fly) $('again').onclick() };
@@ -1082,10 +1245,13 @@ function resultText(){
   let star=pts.indexOf(best); if(star>=n) cells[n-1]=best, star=n-1;
   const at=p=>p===best?rows-1:clamp(Math.floor((p.d-f.start.d)/Math.max(.001,best.d-f.start.d)*(rows-1)),0,rows-2);
   const grid=Array.from({length:rows},(_,r)=>cells.map((p,i)=>at(p)!==r?'🟦':i===star?'⭐':'⚪').join(''));
-  const gn=gainOf(f,best.d), sc=gn-spent, gd=opt.gd.at(-1).score, k=pts.length;
+  const gn=gainOf(f,best.d), bn=found?S.foundBonus:0, sc=gn-spent+bn, gd=opt.gd.at(-1).score, k=pts.length;
+  const summary=found
+    ? `${signed(sc)} points, found in ${k} ${k===1?'launch':'launches'}`
+    : `${signed(sc)} points, ${k} ${k===1?'launch':'launches'}`;
   return ['Deepest Point, '+(mode==='today'?new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}):'practice')+(ver==='flat'?' (flat cost)':''),
     '🌊'.repeat(n), ...grid,
-    `${signed(sc)} points, ${k} ${k===1?'launch':'launches'}`, `Gradient descent: ${signed(gd)}`,
+    summary, `Gradient descent: ${signed(gd)}${opt.gd.at(-1).found?' (found)':''}`,
     GameFrame.site+'deepest-point.html'+(mode==='today'?'':'?floor='+encodeURIComponent(curSeed))].join('\n');
 }
 $('copy').onclick=()=>GameFrame.copy(resultText(),$('copy'));
@@ -1093,6 +1259,7 @@ GameFrame.newDay(()=>mode==='today'&&(over||path.length===1));
 $('replay').onclick=()=>{
   if(!rev||calm) return;
   labelMem={};
+  revLit=false;
   rev=performance.now()-FLOOR_LIT;
   draw();
 };
@@ -1100,7 +1267,7 @@ $('replay').onclick=()=>{
 // ===== HELP SLIDESHOW (5 slides matching cost & stopping rules) =====
 const helpDlg=$('helpDlg'), scv=$('slideCv'), sg=scv.getContext('2d');
 const SLIDES=[
-  {title:'Find the deepest spot',text:'One point for every meter below your start, minus what your launches cost. Press Finish when you think it’s time to stop.'},
+  {title:'Find the deepest spot',text:'One point for every meter below your start, minus launch costs. The deepest point is worth 300 extra, or press Finish to stop.'},
   {title:'Pull back and let go',text:'Pull anywhere on the page. The number in red is what this launch will cost.',flat:'Pull anywhere on the page. Every launch costs the same.',mouse:'Pull back on the map, or use the arrow keys and Enter. The number in red is the cost.'},
   {title:'Read the floor',text:'You only see the floor where you landed. The arrow points downhill.'},
   {title:'Only the deepest counts',text:'A shallower landing costs points but never takes away depth. The next launch starts from where you landed.'},
@@ -1301,7 +1468,7 @@ function drawSlide(now){
     sText('Deepest',ox+slide5Floor.best.x*sz,oy+slide5Floor.best.y*sz-19,'#fff',15,600);
     const rx=236;
     [[ROSE,'Gradient descent',s5.opt.gd,70],[VIOLET,'Momentum',s5.opt.momentum,142]].forEach(([c,name,o,y])=>{
-      dotOn(sg,rx+5,y,5,c); sText(name,rx+18,y,c,17,600,'left'); sText('Score '+o.at(-1).score,rx+18,y+24,'#c2d3e4',16,400,'left');
+      dotOn(sg,rx+5,y,5,c); sText(name,rx+18,y,c,17,600,'left'); sText('Score '+signed(o.at(-1).score),rx+18,y+24,'#c2d3e4',16,400,'left');
     });
   }
   if(!calm&&helpDlg.open) slideRaf=requestAnimationFrame(drawSlide);
@@ -1341,4 +1508,6 @@ if(ask){ fixedFloorParam=ask; load('practice',ask) }
 else load('today');
 if(!store.get(SEEN_KEY)&&!params.get('nohelp')) openHelp();
 </script>
+<script src="ocean-sound.js"></script>
+<script src="game-sound.js"></script>
 </body></html>

@@ -306,6 +306,7 @@ section:not(#ground) .hold:before,#ground .hold:after{mix-blend-mode:screen}
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="About — Tyler Mak">
 <meta name="twitter:description" content="Tyler Mak is a computer science master’s student at the University of Hawaiʻi at Mānoa. He studies how language models learn and generalize and builds software for agricultural robots.">
+<style>@media(max-width:800px){#mainNav:not(.show) #navGames{display:none}}</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -318,7 +319,7 @@ section:not(#ground) .hold:before,#ground .hold:after{mix-blend-mode:screen}
 <div id="world" aria-hidden="true"><canvas id="sea"></canvas><canvas id="light"></canvas></div>
 <header>
 <a class="logo" aria-label="Tyler Mak, home" href="index.html"><svg aria-hidden="true"><use href="#mark"/></svg></a>
-<nav id="mainNav" aria-label="Main"><a href="index.html#research">Research</a><a href="index.html#projects">Projects</a><a href="experience.html">Experience</a><a href="about.html" class="current" aria-current="page">About</a></nav>
+<nav id="mainNav" aria-label="Main"><a href="index.html#research">Research</a><a href="index.html#projects">Projects</a><a href="experience.html">Experience</a><a href="about.html" class="current" aria-current="page">About</a><a href="games.html" id="navGames">Games</a></nav>
 <a class="contactButton" href="#contact">Contact <svg aria-hidden="true"><use href="#out"/></svg></a>
 <button class="mobile" id="menu" hidden aria-label="Navigation" aria-expanded="false" aria-controls="mainNav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
 </header>
@@ -1295,5 +1296,6 @@ document.addEventListener('click',e=>{if(!menu.contains(e.target))openMenu(false
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('show')){openMenu(false);menu.focus()}});
 })();
 </script>
+<script src="site-sound.js" defer></script>
 </body>
 </html>
