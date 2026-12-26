@@ -58,26 +58,6 @@
     Em7:    { n: 'Em7',    b: 9,  t: [-5, -3, 0, 4] },
     Em9:    { n: 'Em9',    b: 9,  t: [-5, -3, -1, 4] }
   };
-  var MIN_D = {
-    Dm9:    { n: 'Dm9',    b: 0,  t: [-5, -2, 0, 2, 3] },
-    C6D:    { n: 'C6/D',   b: 0,  t: [-5, -2, 2, 5] },
-    C6:     { n: 'C6',     b: 10, t: [-5, -2, 2, 5] },
-    Bbmaj7: { n: 'Bbmaj7', b: 8,  t: [-9, -5, -4, 0] },
-    Gm9:    { n: 'Gm9',    b: 5,  t: [-7, -5, -4, 0] },
-    A7sus:  { n: 'A7sus4', b: 7,  t: [-7, -5, 0, 2] },
-    Am7:    { n: 'Am7',    b: 7,  t: [-5, -2, 2, 5] },
-    Fmaj7:  { n: 'Fmaj7',  b: 3,  t: [-9, -5, -2, 2] }
-  };
-  var MIN_E = {
-    Em9:    { n: 'Em9',    b: 0,  t: [-5, -2, 2, 3] },
-    Em9b:   { n: 'Em9',    b: 0,  t: [-5, 0, 2, 3] },
-    Cmaj7:  { n: 'Cmaj7',  b: 8,  t: [-9, -5, -2, 0] },
-    Bm7:    { n: 'Bm7',    b: 7,  t: [-5, -2, 2, 5] },
-    Am9:    { n: 'Am9',    b: 5,  t: [-7, -4, 0, 2] },
-    D6:     { n: 'D6',     b: 10, t: [-7, -5, -2, 2] },
-    D9sus:  { n: 'D9sus4', b: 10, t: [-7, -2, 0, 2] },
-    B7sus:  { n: 'B7sus4', b: 7,  t: [-5, -2, 0, 2] }
-  };
   var MAJ_MOD = {
     Imaj7:  { n: 'Imaj7',  b: 0,  t: [-5, 0, 4, 7] },
     Imaj9:  { n: 'Imaj9',  b: 0,  t: [-5, 0, 2, 4] },
@@ -172,71 +152,10 @@
       }
     },
 
+    /* Deepest Point has no tune and no bars: see THE BED below. root is the note the chords are built from. */
     deepest: {
-      A: {
-        title: 'Bathysphere Pulse',
-        desc: 'D minor, 64 bpm — slow felt pulse, deep bass, sparse sonar Rhodes',
-        key: 'D minor', root: 62, scale: [0, 2, 3, 5, 7, 8, 10],
-        resolvedChord: { n: 'Dmaj9#11', b: 0, t: [0, 4, 6, 7, 11, 14] },
-        bpm: 64, gain: 0.56, reverb: 0.34, style: 'deepA',
-        /* 18 bars @ 64 bpm = 67.50 s */
-        chords: expandChords(MIN_D, [
-          'Dm9','Dm9','C6D','Bbmaj7','Gm9','A7sus',
-          'Bbmaj7','C6','Am7','Dm9','Gm9','A7sus',
-          'Dm9','Fmaj7','Bbmaj7','Gm9','C6','Dm9'
-        ]),
-        melody: [
-          [[0,4,6,.65],[10,2,5,.55]],
-          [[2,1,6,.58]],
-          [[0,4,4,.62],[6,6,6,.6]],
-          [[0,2,8,.62],[12,1,4,.52]],
-          [[0,3,6,.6],[8,2,6,.56]],
-          null,
-          [[0,5,6,.64],[10,4,5,.56]],
-          [[2,4,6,.6],[10,2,5,.54]],
-          [[0,4,8,.62]],
-          [[0,2,6,.6],[8,1,6,.55]],
-          [[0,3,6,.6],[10,0,5,.54]],
-          null,
-          [[0,4,6,.66],[10,2,5,.58]],
-          [[2,1,6,.58],[10,4,5,.6]],
-          [[0,2,8,.6]],
-          [[0,3,5,.58],[8,1,6,.54]],
-          [[0,4,6,.6],[10,2,5,.54]],
-          [[0,0,10,.62]]
-        ]
-      },
-      B: {
-        title: 'Trench Drift',
-        desc: 'E minor, 60 bpm — wide dark electric piano, muted plucked bass, distant echoes',
-        key: 'E minor', root: 64, scale: [0, 2, 3, 5, 7, 8, 10],
-        resolvedChord: { n: 'Emaj9', b: 0, t: [-5, 0, 2, 4, 7, 11] },
-        bpm: 60, gain: 0.54, reverb: 0.36, style: 'deepB',
-        /* 16 bars @ 60 bpm = 64.00 s */
-        chords: expandChords(MIN_E, [
-          'Em9','Em9b','Cmaj7','Bm7','Am9','Em9','D6','B7sus',
-          'Cmaj7','Am9','D9sus','B7sus',
-          'Em9','Cmaj7','D9sus','Em9b'
-        ]),
-        melody: [
-          [[0,2,6,.62],[8,4,6,.6]],
-          null,
-          [[0,4,6,.62],[10,2,5,.56]],
-          [[0,1,8,.58]],
-          [[0,3,6,.6],[8,2,6,.56]],
-          [[2,0,8,.58]],
-          [[0,4,5,.6],[8,1,6,.54]],
-          null,
-          [[0,5,6,.62],[10,4,5,.58]],
-          [[0,3,6,.6],[8,0,6,.55]],
-          [[2,1,6,.58],[10,2,5,.56]],
-          null,
-          [[0,2,6,.64],[8,4,6,.62]],
-          [[0,5,6,.6],[10,4,5,.55]],
-          [[0,1,6,.58],[8,2,6,.56]],
-          [[0,0,10,.6]]
-        ]
-      }
+      A: { title: 'Open Water', desc: 'D major, no beat: soft felt piano swells and a little air', key: 'D major', root: 50, bed: 'felt', chordSec: [13, 19], noteSec: [12, 23], gain: 0.33, reverb: 0.55 },
+      B: { title: 'Warm Current', desc: 'F major, no beat: warm string-like pads', key: 'F major', root: 53, bed: 'strings', chordSec: [16, 24], noteSec: [13, 23], gain: 0.55, reverb: 0.50 }
     },
 
     modle: {
@@ -359,46 +278,6 @@
         evs.push({ step: 14, layer: 4, inst: 'brush', midi: 60, dur: 1, vel: 0.18, pan: -0.24 });
       }
       if (barIdx % 2 === 1) evs.push({ step: 4, layer: 4, inst: 'kalimba', midi: ct(2) + 12, dur: 5, vel: 0.26, pan: 0.35 });
-    } else if (st === 'deepA' || st === 'deepB') {
-      var depth = state ? clamp(state.depth || 0, 0, 1) : 0.3;
-      var octDrop = depth > 0.66 ? -12 : 0;
-      var resolved = state && state.found;
-      var activeCh = resolved ? song.resolvedChord : ch;
-      function act(k) { return root + chordSemi(activeCh, k); }
-      if (st === 'deepA') {
-        evs.push({ step: 0, layer: 0, inst: 'kick', midi: 38 - Math.round(depth * 4), dur: 3, vel: 0.48 + depth * 0.14, pan: 0 });
-        if (!resolved) evs.push({ step: 10, layer: 0, inst: 'kick', midi: 36 - Math.round(depth * 4), dur: 2.5, vel: 0.26 + depth * 0.1, pan: 0 });
-        evs.push({ step: 0, layer: 0, inst: 'bass', midi: root - 24 + activeCh.b, dur: 14, vel: 0.78 + depth * 0.12, pan: 0 });
-        if (barIdx % 2 === 0 || resolved) {
-          evs.push({ step: 0, layer: 1, inst: 'pad', midi: act(0) - (depth > 0.55 && !resolved ? 12 : 0), dur: 16, vel: 0.30, pan: -0.26 });
-          evs.push({ step: 0, layer: 1, inst: 'pad', midi: act(2), dur: 16, vel: 0.26, pan: 0.26 });
-          if (resolved) evs.push({ step: 0, layer: 1, inst: 'pad', midi: act(4), dur: 16, vel: 0.24, pan: 0 });
-        }
-        if (resolved) {
-          evs.push({ step: 0, layer: 2, inst: 'epiano', midi: act(1), dur: 14, vel: 0.34, pan: -0.2 });
-          evs.push({ step: 4, layer: 2, inst: 'kalimba', midi: act(3), dur: 8, vel: 0.32, pan: 0.25 });
-          evs.push({ step: 10, layer: 2, inst: 'epiano', midi: act(5), dur: 8, vel: 0.28, pan: -0.15 });
-        } else if (mel) {
-          for (i = 0; i < mel.length; i++) { n = mel[i]; evs.push({ step: n[0], layer: 2, inst: i % 2 === 0 ? 'epiano' : 'kalimba', midi: sd(n[1]) + octDrop, dur: Math.max(4, n[2]), vel: n[3] * 0.60, pan: i % 2 ? 0.30 : -0.30 }); }
-        }
-        if (!resolved && barIdx % 3 === 1) evs.push({ step: 12, layer: 1, inst: 'pluck', midi: act(3) + octDrop, dur: 5, vel: 0.32, pan: 0.34 });
-      } else {
-        evs.push({ step: 0, layer: 0, inst: 'bass', midi: root - 24 + activeCh.b, dur: 10, vel: 0.76 + depth * 0.12, pan: 0 });
-        evs.push({ step: 8, layer: 0, inst: 'bass', midi: root - 24 + activeCh.b, dur: 7, vel: 0.54, pan: 0 });
-        evs.push({ step: 0, layer: 0, inst: 'kick', midi: 40 - Math.round(depth * 4), dur: 2.5, vel: 0.42 + depth * 0.12, pan: 0 });
-        evs.push({ step: 0, layer: 1, inst: 'epiano', midi: act(0), dur: 14, vel: 0.32, pan: -0.32 });
-        evs.push({ step: 2, layer: 1, inst: 'epiano', midi: act(2), dur: 13, vel: 0.28, pan: 0.32 });
-        if (barIdx % 2 === 0 || resolved) {
-          evs.push({ step: 0, layer: 1, inst: 'pad', midi: act(1), dur: 16, vel: 0.26, pan: 0 });
-          if (resolved) evs.push({ step: 4, layer: 1, inst: 'epiano', midi: act(4), dur: 12, vel: 0.28, pan: 0.18 });
-        }
-        if (resolved) {
-          evs.push({ step: 6, layer: 2, inst: 'kalimba', midi: act(3), dur: 9, vel: 0.30, pan: -0.25 });
-          evs.push({ step: 12, layer: 2, inst: 'marimba', midi: act(5), dur: 6, vel: 0.26, pan: 0.25 });
-        } else if (mel) {
-          for (i = 0; i < mel.length; i++) { n = mel[i]; evs.push({ step: n[0], layer: 2, inst: 'marimba', midi: sd(n[1]) + octDrop, dur: Math.max(4, n[2]), vel: n[3] * 0.58, pan: i % 2 ? -0.28 : 0.28 }); }
-        }
-      }
     } else if (st === 'modleA' || st === 'modleB') {
       var bm = barIdx % 24, isRest = bm >= 8 && bm <= 15, isC = bm >= 16;
       if (st === 'modleA') {
@@ -622,6 +501,138 @@
       o.start(t); o.stop(t + dec + (inst === 'pad' ? 0.26 : 0.12));
     }
 
+    /* ===== THE BED (Deepest Point): slow warm chords, now and then a soft note, never a tune =====
+       Every chord is major or open. Two chords that sound together always share a scale without half steps:
+       from I the way to IV or V goes over a chord made only of notes both have. Steps are semitones from the song's root. */
+    var BED_CHORDS = {
+      I:   { v: [[0, 7, 16, 24], [-5, 0, 7, 16], [0, 7, 12, 16], [0, 16, 19, 24], [-5, 7, 12, 16]], c: [14, 21], to: ['I', 'I4', 'I5'] },
+      I4:  { v: [[0, 7, 12, 19], [-5, 0, 7, 12], [0, 7, 12, 24]], c: [], to: ['IV'], back: 'I' },
+      IV:  { v: [[-7, 0, 9, 17], [-7, 5, 9, 12], [0, 5, 9, 17], [-7, 5, 12, 21]], c: [14, 19], to: ['I4b', 'IV'] },
+      I4b: { v: [[0, 7, 12, 19], [-5, 0, 7, 12], [0, 7, 12, 24]], c: [], to: ['I'] },
+      I5:  { v: [[-5, 7, 14, 19], [-5, 2, 7, 14], [-5, 2, 7, 19]], c: [], to: ['V'] },
+      V:   { v: [[-5, 2, 11, 19], [-5, 7, 11, 14], [2, 7, 11, 19]], c: [16, 21], to: ['I5b'] },
+      I5b: { v: [[-5, 7, 14, 19], [-5, 2, 7, 14], [-5, 2, 7, 19]], c: [], to: ['I'] }
+    };
+    var bed = null;
+    function buildBed() {
+      var out = ctx.createGain(), sky = ctx.createGain(), wet = ctx.createGain(), hall = ctx.createConvolver(), airGain = ctx.createGain();
+      var len = Math.floor(3.6 * SR), hb = ctx.createBuffer(2, len, SR), seed = 90211, i, c, x;
+      for (c = 0; c < 2; c++) { /* a long dark hall, soft at its start */
+        var d = hb.getChannelData(c), y1 = 0, y2 = 0, k = 1 - Math.exp(-2 * Math.PI * 1500 / SR), h = 1 - Math.exp(-2 * Math.PI * 160 / SR);
+        for (i = 0; i < len; i++) { seed = (seed * 16807) % 2147483647; x = seed / 1073741823.5 - 1; var tt = i / SR; y1 += k * (x * Math.min(1, tt / 0.12) * Math.exp(-tt * 1.9) - y1); y2 += h * (y1 - y2); d[i] = (y1 - y2) * 0.10 * Math.min(1, (len - i) / (0.3 * SR)); }
+      }
+      hall.buffer = hb;
+      out.gain.value = 1; sky.gain.value = 0; wet.gain.value = 0.5; airGain.gain.value = 0;
+      sky.connect(out); out.connect(musicBus); out.connect(wet); wet.connect(hall); hall.connect(musicBus);
+      var fx = ctx.createGain(); fx.gain.value = 0.5; fx.connect(hall);
+      bed = { out: out, sky: sky, wet: wet, fx: fx, airGain: airGain, airOn: false, voices: [], deg: 'I', last: '', chord: [0, 7, 16, 24], nextChord: 0, nextNote: 0, nextAir: 0, phrases: [], fxLast: [] };
+      return bed;
+    }
+    /* one water-soft noise, 9 s, joined to itself without a seam */
+    var waterBuf = null;
+    function water() {
+      if (waterBuf) return waterBuf;
+      var n = Math.floor(9 * SR), f = Math.floor(1 * SR), b = ctx.createBuffer(2, n, SR), seed = 7331;
+      for (var c = 0; c < 2; c++) {
+        var raw = new Float32Array(n + f), y = 0, d = b.getChannelData(c), i;
+        for (i = 0; i < n + f; i++) { seed = (seed * 16807) % 2147483647; y = 0.985 * y + 0.17 * (seed / 1073741823.5 - 1); raw[i] = y; }
+        for (i = 0; i < n; i++) { var u = i < f ? i / f : 1; d[i] = i < f ? raw[i] * Math.sqrt(u) + raw[n + i] * Math.sqrt(1 - u) : raw[i]; }
+      }
+      return (waterBuf = b);
+    }
+    var FELT = makeWave([0, 1, 0.22, 0.10, 0.035, 0.015]), STRING = makeWave([0, 1, 0.52, 0.34, 0.20, 0.13, 0.08, 0.05]), PURE = makeWave([0, 1, 0.04]);
+    function range(p) { return p[0] + (p[1] - p[0]) * rng(); }
+    /* one long voice: rises over atk (never under 0.8 s), stands, and falls away */
+    function bedVoice(kind, midi, t, atk, hold, rel, vel, pan, dest) {
+      atk = Math.max(0.8, atk);
+      var fr = m2f(midi), g = ctx.createGain(), f = ctx.createBiquadFilter(), end = t + atk + hold + rel, k = kind === 'strings' ? 0 : 1, oscs = [], i;
+      var det = kind === 'strings' ? [-5.5, 0.8, 6] : kind === 'sky' ? [-2, 2.4] : [-1.2, 1.4];
+      f.type = 'lowpass'; f.Q.value = 0.4;
+      var hi = kind === 'strings' ? Math.min(1500, 420 + fr * 2.0) : kind === 'sky' ? 2600 : Math.min(1900, 500 + fr * 2.6);
+      f.frequency.setValueAtTime(hi * 0.6, t); f.frequency.linearRampToValueAtTime(hi, t + atk);
+      if (k) f.frequency.setTargetAtTime(hi * 0.5, t + atk, 2.2); /* the felt darkens after it has bloomed */
+      f.frequency.setTargetAtTime(hi * 0.45, t + atk + hold, rel * 0.5);
+      /* raised-cosine edges, so that nothing starts or stops with a corner */
+      var up = new Float32Array(33), dn = new Float32Array(65), peak = vel / det.length;
+      for (i = 0; i < 33; i++) up[i] = peak * (0.5 - 0.5 * Math.cos(Math.PI * i / 32));
+      var sus = kind === 'felt' ? 0.55 : 1;
+      for (i = 0; i < 65; i++) dn[i] = peak * sus * Math.pow(0.5 + 0.5 * Math.cos(Math.PI * i / 64), 1.4);
+      g.gain.setValueAtTime(0, t); g.gain.setValueCurveAtTime(up, t, atk);
+      if (sus < 1 && hold > 0.1) g.gain.linearRampToValueAtTime(peak * sus, t + atk + hold);
+      g.gain.setValueCurveAtTime(dn, t + atk + hold + 0.01, rel);
+      for (i = 0; i < det.length; i++) {
+        var o = ctx.createOscillator(); o.setPeriodicWave(kind === 'strings' ? STRING : kind === 'sky' ? PURE : FELT);
+        o.frequency.setValueAtTime(fr, t); o.detune.setValueAtTime(det[i], t);
+        o.connect(f); o.start(t); o.stop(end + 0.05); oscs.push(o);
+      }
+      var cut = ctx.createGain(); cut.gain.setValueAtTime(1, t); f.connect(g); g.connect(cut); connectOut(cut, dest || bed.out, pan);
+      var voice = { midi: midi, t: t, end: end, cut: cut, kind: kind }; bed.voices.push(voice);
+      if (opts.log) opts.log.push({ kind: kind, midi: midi, t: t, atk: atk, on: t + atk * 0.35, off: t + atk + hold + rel * 0.55, end: end, vel: vel });
+      return voice;
+    }
+    function bedHush(t, sec, keep) { /* fade what is sounding, all of it or only what would rub */
+      if (!bed) return;
+      for (var i = 0; i < bed.voices.length; i++) { var v = bed.voices[i]; if (v.end < t || (keep && keep(v.midi))) continue; v.cut.gain.cancelScheduledValues(t); v.cut.gain.setValueAtTime(v.cut.gain.value, t); v.cut.gain.linearRampToValueAtTime(0, t + sec); v.end = t + sec;
+        if (opts.log) for (var q = 0; q < opts.log.length; q++) { var L = opts.log[q]; if (L.midi === v.midi && L.t === v.t) L.off = Math.min(L.off, t + sec * 0.5); } }
+    }
+    function bedChord(song, t, sec, big) {
+      var deg = BED_CHORDS[bed.deg], tries = 0, v, key;
+      do { v = deg.v[Math.floor(rng() * deg.v.length)].slice(); if (big) v = [-5, 0, 7, 16, 19, 24]; else if (deg.c.length && rng() < 0.15) v.push(deg.c[Math.floor(rng() * deg.c.length)] + (rng() < 0.3 ? 12 : 0)); key = bed.deg + v.join(); } while (key === bed.last && !big && ++tries < 8);
+      bed.last = key; bed.chord = v;
+      var strings = song.bed === 'strings', atk = strings ? 4.6 : 3.2, rel = strings ? 7 : 6.5, n = v.length;
+      for (var i = 0; i < n; i++) {
+        var at = t + (strings ? rng() * 1.4 : i * 0.35 + rng() * 0.9), low = v[i] <= 0 ? 1 : 0.86 - i * 0.07;
+        bedVoice(song.bed, song.root + v[i], at, big ? 1.1 : atk * (0.85 + rng() * 0.4), Math.max(1, sec - atk), rel, (strings ? 0.040 : 0.052) * low * song.gain, (i % 2 ? 1 : -1) * (0.12 + 0.12 * i));
+      }
+      /* the high shimmer: always there, only heard as the sub goes deeper */
+      var top = v.filter(function (q) { return q >= 5; });
+      for (i = 0; i < 2; i++) bedVoice('sky', song.root + top[(i + Math.floor(rng() * top.length)) % top.length] % 12 + 36 + (i ? 0 : 12) - (song.root > 51 ? 12 : 0), t + 1 + rng() * 2, 4.5, Math.max(1, sec - 4), 6, 0.0065 * song.gain, i ? 0.8 : -0.8, bed.sky);
+    }
+    function bedAdvance(horizon) {
+      var song = currentSong(), i;
+      bed.voices = bed.voices.filter(function (v) { return v.end > ctx.currentTime; });
+      if (song.bed === 'felt' && bed.nextAir < horizon) {
+        if (!bed.airOn) { /* air: far, soft water */
+          var a = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), hi = ctx.createBiquadFilter(); a.buffer = water(); a.loop = true;
+          bp.type = 'lowpass'; bp.frequency.value = 620; bp.Q.value = 0.3; hi.type = 'highpass'; hi.frequency.value = 190; hi.Q.value = 0.4;
+          a.connect(hi); hi.connect(bp); bp.connect(bed.airGain); bed.airGain.connect(bed.out); a.start(bed.nextAir); bed.airOn = true;
+        }
+        bed.airGain.gain.setTargetAtTime(0.010 + 0.012 * rng(), bed.nextAir, 2.6); bed.nextAir += 5 + rng() * 6;
+      }
+      while (bed.nextChord < horizon) {
+        var sec = range(song.chordSec), t = Math.max(bed.nextChord, ctx.currentTime + 0.02);
+        if (bed.fresh) bed.fresh = false;
+        else { var to = BED_CHORDS[bed.deg].to; bed.deg = st.found ? 'I' : to[Math.floor(rng() * to.length)]; }
+        bedChord(song, t, sec, false); bed.nextChord = t + sec;
+        if (bed.nextNote < t + 3 && bed.nextNote > t - 1.5) bed.nextNote = t + 3 + rng() * 2; /* let the new chord arrive first */
+      }
+      while (bed.nextNote < horizon) {
+        var tn = Math.max(bed.nextNote, ctx.currentTime + 0.02), pool = [], key, notes, tries = 0;
+        if (bed.nextChord - tn > 2.5) {
+          for (i = 0; i < bed.chord.length; i++) { var pc = ((bed.chord[i] % 12) + 12) % 12; for (var o = 12; o <= 24; o += 12) if (pool.indexOf(pc + o) < 0 && pc + o <= 31) pool.push(pc + o); }
+          do { notes = [pool[Math.floor(rng() * pool.length)]]; if (rng() < 0.45) { var w = pool[Math.floor(rng() * pool.length)]; if (w !== notes[0]) notes.push(w); } key = notes.join('-'); } while (bed.phrases.indexOf(key) >= 0 && ++tries < 30);
+          bed.phrases.push(key); if (bed.phrases.length > 9) bed.phrases.shift();
+          var gap = 0, last = 0;
+          for (i = 0; i < notes.length; i++) { bedVoice(song.bed === 'strings' ? 'strings' : 'felt', song.root + notes[i], tn + gap, 0.85 + rng() * 0.5, 0.5, 4.2, 0.030 * song.gain * (i ? 0.75 : 1), (rng() - 0.5) * 0.9); if (opts.log) opts.log[opts.log.length - 1].solo = true; last = gap; gap += 1.3 + rng() * 1.9; }
+          bed.nextNote = tn + last + range(song.noteSec); /* the silence counts from the last note */
+        } else bed.nextNote = bed.nextChord + 2.5 + rng() * 2;
+      }
+    }
+    function bedStart(t0) {
+      if (!bed) buildBed(); else bedHush(ctx.currentTime, 0.7);
+      bed.deg = 'I'; bed.fresh = true; bed.nextChord = t0; bed.nextNote = t0 + 9 + rng() * 9; bed.nextAir = Math.max(t0, bed.airOn ? 0 : t0); bed.phrases = [];
+    }
+    /* the deepest point is found: what would rub falls silent, the home chord opens, and the music stays home */
+    function bedHome(t) {
+      if (bed.homeAt !== undefined && Math.abs(t - bed.homeAt) < 3) return;
+      bed.homeAt = t; st.found = true; applyMusicTone(t);
+      if (!st.playing) return;
+      bedHush(t, 0.6, inHome); bed.deg = 'I'; bed.nextChord = t + 16; bed.nextNote = t + 9 + rng() * 5;
+      bedChord(currentSong(), t + 0.05, 16, true);
+    }
+    /* what may ring over the I chord: its own notes and the two soft colors, no half step from any of them */
+    function inHome(m) { var p = ((m - currentSong().root) % 12 + 12) % 12; return p === 0 || p === 2 || p === 4 || p === 7 || p === 9; }
+
     var st = {
       game: 'pond', ver: 'A', progress: 0.5, depth: 0.3, found: false, version: 1,
       barIdx: 0, nextBarTime: 0, playing: false, musicOn: true, sfxOn: true,
@@ -630,14 +641,20 @@
     function currentSong() { var g = SONGS[st.game] || SONGS.pond; return g[st.ver] || g.A; }
     function currentChord() {
       var song = currentSong();
-      if (st.game === 'deepest' && st.found && song.resolvedChord) return song.resolvedChord;
+      if (song.bed) return { n: bed ? bed.deg : 'I', b: 0, t: bed ? bed.chord : [0, 7, 16, 24] };
       var idx = st.barIdx > 0 ? (st.barIdx - 1) % song.chords.length : 0;
       return song.chords[idx];
     }
     function applyMusicTone(t) {
       t = t !== undefined ? t : ctx.currentTime;
       var song = currentSong(), cut = 3800;
-      if (st.game === 'deepest') cut = st.found ? 3400 : (2300 * Math.pow(0.28, clamp(st.depth, 0, 1)));
+      if (song.bed) { /* deeper opens the sound: a little brighter, wider, and the shimmer comes in */
+        var deep = st.found ? 1 : clamp((st.depth - 0.25) / 0.55, 0, 1);
+        cut = 2600 + 1200 * deep;
+        if (!bed) buildBed();
+        bed.sky.gain.setTargetAtTime(0.15 + 0.85 * deep, t, 1.6); bed.wet.gain.setTargetAtTime((song.reverb || 0.5) * (0.8 + 0.4 * deep), t, 1.6);
+        musicTone.frequency.setTargetAtTime(cut, t, 1.2); wetSend.gain.setTargetAtTime(0, t, 0.25); return;
+      }
       else if (st.game === 'modle') cut = 2800 + Math.min(5, st.version - 1) * 180;
       if (musicTone.frequency.setTargetAtTime) {
         musicTone.frequency.setTargetAtTime(clamp(cut, 520, 4000), t, 0.35);
@@ -659,10 +676,12 @@
     }
     function advance(horizon) {
       if (!st.playing) return;
+      if (currentSong().bed) { bedAdvance(horizon); return; }
       var song = currentSong(), barSec = (60 / song.bpm) * 4;
       while (st.nextBarTime < horizon) { scheduleBar(st.barIdx, st.nextBarTime); st.barIdx++; st.nextBarTime += barSec; }
     }
     function startSong(game, ver, t0, initState) {
+      if (bed) { bedHush(ctx.currentTime, 0.7); if (bed.airOn) bed.airGain.gain.setTargetAtTime(0, ctx.currentTime, 0.25); bed.nextAir = 1e9; }
       if (game && SONGS[game]) st.game = game;
       if (ver && SONGS[st.game][ver]) st.ver = ver;
       if (initState) {
@@ -672,13 +691,66 @@
         if (initState.version !== undefined) st.version = Math.max(1, initState.version | 0);
       }
       st.barIdx = 0; st.nextBarTime = t0 !== undefined ? t0 : ctx.currentTime + 0.05; st.playing = true;
+      if (currentSong().bed) bedStart(st.nextBarTime);
       applyMusicTone(st.nextBarTime);
+    }
+
+    /* ===== DEEPEST POINT EFFECTS: moving water, soft sand, and one or two warm notes from the chord that is sounding ===== */
+    function swish(t, sec, vel, f0, f1, f2, pan) { /* water going by: rises, passes, thins out */
+      var n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), lp2 = ctx.createBiquadFilter(), hp2 = ctx.createBiquadFilter(), g = ctx.createGain(), w = 0.9 + rng() * 0.2, i, c = new Float32Array(49);
+      n.buffer = water(); n.loop = true; f.type = 'bandpass'; f.Q.value = 0.55; lp2.type = 'lowpass'; lp2.frequency.value = 1100; lp2.Q.value = 0.3; hp2.type = 'highpass'; hp2.frequency.value = 95; hp2.Q.value = 0.6;
+      f.frequency.setValueAtTime(f0 * w, t); f.frequency.exponentialRampToValueAtTime(f1 * w, t + sec * 0.4); f.frequency.exponentialRampToValueAtTime(f2 * w, t + sec);
+      for (i = 0; i < 49; i++) { var u = i / 48; c[i] = vel * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.62)), 1.6); } c[0] = c[48] = 0;
+      g.gain.setValueAtTime(0, t); g.gain.setValueCurveAtTime(c, t, sec);
+      var cut = ctx.createGain(); cut.gain.setValueAtTime(1, t);
+      n.connect(f); f.connect(hp2); hp2.connect(lp2); lp2.connect(g); g.connect(cut); connectOut(cut, sfxBus, pan || 0); cut.connect(bed.fx); n.start(t, rng() * 7); n.stop(t + sec + 0.05);
+      return cut;
+    }
+    function warm(midi, t, atk, sec, vel, pan) { /* a felt note: round, no click, no bright edge */
+      var o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), i, c = new Float32Array(97), a = atk / sec;
+      o.setPeriodicWave(FELT); o.frequency.setValueAtTime(m2f(midi), t); f.type = 'lowpass'; f.frequency.value = Math.min(1300, 360 + m2f(midi) * 1.8); f.Q.value = 0.3;
+      for (i = 0; i < 97; i++) { var u = i / 96; c[i] = vel * (u < a ? 0.5 - 0.5 * Math.cos(Math.PI * u / a) : Math.exp(-3.6 * (u - a) / (1 - a)) * Math.min(1, (1 - u) * 6)); } c[96] = 0;
+      g.gain.setValueAtTime(0, t); g.gain.setValueCurveAtTime(c, t, sec);
+      o.connect(f); f.connect(g); connectOut(g, sfxBus, pan || 0); g.connect(bed.fx); o.start(t); o.stop(t + sec + 0.05);
+      return midi;
+    }
+    function fresh(lo, hi) { /* a note of the sounding chord, not one of the last two; barring more would send the few notes round in a circle, which is a tune */
+      var root = currentSong().root, pool = [], i, o, m;
+      for (i = 0; i < bed.chord.length; i++) for (o = -12; o <= 24; o += 12) { m = root + bed.chord[i] % 12 + o; if (m >= lo && m <= hi && pool.indexOf(m) < 0) pool.push(m); }
+      var left = pool.filter(function (q) { return bed.fxLast.indexOf(q) < 0; }); if (!left.length) left = pool;
+      m = left[Math.floor(rng() * left.length)]; bed.fxLast.push(m); if (bed.fxLast.length > 2) bed.fxLast.shift();
+      return m;
+    }
+    function bedSfx(name, v, t) {
+      if (!bed) buildBed();
+      var d = clamp(v, 0, 1), pan = (rng() - 0.5) * 0.3, notes = [];
+      if (/^dp_(land|record|found|throw)$/.test(name) && st.flightGain) {
+        try { st.flightGain.gain.setTargetAtTime(0, t, 0.06); } catch (e) {}
+        st.flightGain = null;
+      }
+      if (name === 'dp_flight') st.flightGain = swish(t, clamp(v, 0.3, 1.1) + 0.25, 0.085, 230, 520, 260, pan); /* the launch itself is this rush of water */
+      else if (name === 'dp_throw') swish(t, clamp(v, 0.3, 0.8) + 0.45, 0.105, 170, 400, 190, pan);
+      else if (name === 'dp_land') { swish(t, 0.42, 0.095, 340 - d * 110, 230, 150, pan); if (rng() < 0.6) notes.push(warm(fresh(50, 69), t + 0.03, 0.06, 1.3, 0.042, pan)); }
+      else if (name === 'dp_record') {
+        swish(t, 0.42, 0.095, 340 - d * 110, 230, 150, pan);
+        var lo = fresh(50, 64); notes.push(warm(lo, t + 0.03, 0.07, 1.9, 0.052, -0.15)); notes.push(warm(fresh(lo + 3, lo + 16), t + 0.24, 0.09, 2.1, 0.046, 0.18));
+      } else if (name === 'dp_found') {
+        /* the one that blooms: the music comes home and opens */
+        var song = currentSong(); bedHome(t);
+        swish(t, 1.7, 0.12, 200, 620, 240, 0);
+        var home = [0, 7, 16, 19, 24];
+        for (var i = 0; i < home.length; i++) notes.push(warm(song.root + home[i], t + 0.06 + i * 0.17, 0.16, 3.6, 0.054 - i * 0.005, (i - 2) * 0.2));
+      } else if (name === 'dp_finish') { notes.push(warm(fresh(50, 59), t, 0.12, 1.8, 0.048, 0)); }
+      else if (name === 'dp_race') swish(t, 1.1, 0.075, 180, 420, 200, 0);
+      /* dp_pull, dp_launch and dp_race_step are silent on purpose: ticks while pulling, a second sound on top of the water, and a pip per step */
+      return notes;
     }
 
     /* ===== CHORD-LOCKED PHYSICAL SOUND EFFECTS ===== */
     function playSfx(name, value, at) {
       var t = at !== undefined ? at : ctx.currentTime + 0.006, v = value !== undefined ? +value : 0.5;
       if (isNaN(v)) v = 0.5;
+      if (currentSong().bed) return bedSfx(name, v, t);
       var song = currentSong(), ch = currentChord(), root = song.root, sc = song.scale;
       var varV = opts.deterministic ? 1 : (0.93 + rng() * 0.14), panJ = opts.deterministic ? 0 : (rng() - 0.5) * 0.24, notes = [];
       function hit(inst, midi, dt, dur, vel, pan, extra) {
@@ -687,15 +759,6 @@
       }
       function ct(k) { return root + chordSemi(ch, k); }
       function sd(d) { return root + deg2semi(sc, d); }
-
-      if ((name === 'dp_land' || name === 'dp_record' || name === 'dp_found' || name === 'dp_finish') && st.flightGain) {
-        try {
-          st.flightGain.gain.cancelScheduledValues(t);
-          st.flightGain.gain.setValueAtTime(Math.max(0.0001, st.flightGain.gain.value), t);
-          st.flightGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-        } catch (e) {}
-        st.flightGain = null;
-      }
 
       if (name === 'pond_grab') {
         hit('pluck', ct(0), 0, 0.13, 0.44, -0.08, { cutoff: 1450 });
@@ -740,50 +803,6 @@
         } else {
           hit('epiano', ct(2), 0, 0.65, 0.36, -0.15, { cutoff: 1100 }); hit('marimba', ct(0), 0.12, 0.65, 0.36, 0.15, { cutoff: 960 });
         }
-      } else if (name === 'dp_pull') {
-        var pIdx = Math.min(4, Math.floor(clamp(v, 0, 1) * 4.2));
-        hit('pluck', ct(pIdx), 0, 0.13, 0.30 + clamp(v, 0, 1) * 0.14, panJ * 0.5, { cutoff: 1050 + clamp(v, 0, 1) * 650, attack: 0.008 });
-      } else if (name === 'dp_launch') {
-        hit('kick', root - 24 + ch.b, 0, 0.22, 0.44, 0);
-        hit('epiano', ct(0), 0.01, 0.26, 0.38, 0, { glideTo: ct(2), attack: 0.014, cutoff: 1200 });
-      } else if (name === 'dp_flight') {
-        var fDur = clamp(v > 0.15 ? v : 0.55, 0.25, 1.25);
-        var fo = ctx.createOscillator(), ff = ctx.createBiquadFilter(), fg = ctx.createGain();
-        fo.setPeriodicWave(WAVES.pad);
-        fo.frequency.setValueAtTime(m2f(ct(2)), t); fo.frequency.exponentialRampToValueAtTime(m2f(ct(0)), t + fDur);
-        ff.type = 'lowpass'; ff.frequency.setValueAtTime(1050, t); ff.frequency.exponentialRampToValueAtTime(480, t + fDur);
-        fg.gain.setValueAtTime(0.0001, t); fg.gain.linearRampToValueAtTime(0.032, t + Math.min(0.09, fDur * 0.28));
-        fg.gain.exponentialRampToValueAtTime(0.0001, t + fDur);
-        fo.connect(ff); ff.connect(fg); fg.connect(sfxBus); fo.start(t); fo.stop(t + fDur + 0.04);
-        st.flightGain = fg; notes.push(ct(2), ct(0));
-      } else if (name === 'dp_land') {
-        var d = clamp(v, 0, 1), octOff = d > 0.66 ? -12 : d > 0.33 ? -5 : 0;
-        var landMidi = (d > 0.5 ? ct(0) : ct(2)) + octOff, lCut = 1550 - d * 950;
-        hit('kick', root - 24 + ch.b, 0, 0.22, 0.42, 0);
-        hit('marimba', landMidi, 0.01, 0.42, 0.50, panJ * 0.4, { cutoff: lCut });
-        hit('epiano', ct(0) - 12, 0.018, 0.48, 0.30, 0, { cutoff: lCut });
-      } else if (name === 'dp_record') {
-        var rd = clamp(v, 0, 1), rCut = 1750 - rd * 650;
-        hit('kick', root - 24 + ch.b, 0, 0.24, 0.42, 0);
-        hit('epiano', ct(0) - (rd > 0.6 ? 12 : 0), 0.01, 0.65, 0.46, -0.14, { cutoff: rCut });
-        hit('kalimba', ct(2), 0.085, 0.72, 0.46, 0.16, { cutoff: rCut + 350 });
-        hit('kalimba', ct(0) + 12, 0.18, 0.85, 0.42, 0, { cutoff: rCut + 450 });
-      } else if (name === 'dp_found') {
-        st.found = true; applyMusicTone(t);
-        var rch = song.resolvedChord || ch, rtones = rch.t;
-        hit('bass', root - 24 + rch.b, 0, 2.2, 0.50, 0);
-        for (var fi = 0; fi < Math.min(5, rtones.length); fi++) hit(fi < 3 ? 'epiano' : 'kalimba', root + rtones[fi], 0.04 + fi * 0.11, 2.0 - fi * 0.15, 0.35 - fi * 0.025, (fi - 2) * 0.18, { attack: 0.025 });
-        hit('pad', root + rtones[0], 0.08, 2.4, 0.28, -0.25);
-        hit('pad', root + rtones[Math.min(3, rtones.length - 1)], 0.12, 2.4, 0.25, 0.25);
-      } else if (name === 'dp_finish') {
-        hit('epiano', ct(2), 0, 0.65, 0.38, -0.14, { cutoff: 1200 });
-        hit('epiano', ct(0), 0.14, 0.85, 0.40, 0.14, { cutoff: 1050 });
-      } else if (name === 'dp_race') {
-        hit('marimba', ct(0), 0, 0.22, 0.38, -0.18);
-        hit('marimba', ct(2), 0.09, 0.28, 0.42, 0.18);
-      } else if (name === 'dp_race_step') {
-        var isMom = v >= 0.5;
-        hit(isMom ? 'kalimba' : 'wood', isMom ? ct(2) : ct(1), 0, 0.12, 0.36, isMom ? 0.28 : -0.28, { cutoff: 1450, attack: 0.007 });
       } else if (name === 'bm_buy') {
         if (t - st.lastBuyT > 1.55) st.buyStreak = 0;
         st.lastBuyT = t;
@@ -829,7 +848,7 @@
       currentSong: currentSong, currentChord: currentChord,
       setProgress: function (p) { st.progress = clamp(p, 0, 1); },
       setDepth: function (d) { st.depth = clamp(d, 0, 1); if (d <= 0.31 && st.found) st.found = false; applyMusicTone(); },
-      setFound: function (on) { st.found = !!on; applyMusicTone(); },
+      setFound: function (on) { if (on && currentSong().bed) { if (!bed) buildBed(); bedHome(ctx.currentTime + 0.01); } st.found = !!on; applyMusicTone(); },
       setVersion: function (v) { st.version = Math.max(1, Math.round(v || 1)); applyMusicTone(); },
       setMusicEnabled: function (on) {
         st.musicOn = !!on;
@@ -853,7 +872,7 @@
   var MIN_GAP = {
     pond_grab: 80, pond_drag: 165, pond_release: 90, pond_bend: 120, pond_sorted: 120,
     pond_lost: 180, pond_all: 600, pond_swim: 400, pond_arrive: 80, pond_result: 600,
-    dp_pull: 180, dp_launch: 180, dp_flight: 200, dp_land: 120, dp_record: 200,
+    dp_pull: 180, dp_launch: 180, dp_flight: 200, dp_throw: 200, dp_land: 120, dp_record: 200,
     dp_found: 800, dp_finish: 500, dp_race: 500, dp_race_step: 115,
     bm_buy: 75, bm_cant: 140, bm_unlock: 350, bm_right: 1300, bm_release: 800, bm_finish: 800, bm_gen: 800
   };
@@ -861,7 +880,7 @@
     dp_found: 100, bm_release: 100, bm_finish: 100, bm_gen: 100, pond_all: 95,
     pond_result: 90, dp_record: 85, bm_unlock: 82, dp_finish: 80, pond_swim: 75,
     dp_launch: 70, dp_land: 68, pond_bend: 65, pond_sorted: 60, bm_buy: 58,
-    pond_lost: 55, dp_race: 52, pond_grab: 48, pond_release: 46, dp_flight: 44,
+    pond_lost: 55, dp_race: 52, pond_grab: 48, pond_release: 46, dp_flight: 44, dp_throw: 72,
     bm_cant: 40, pond_arrive: 35, dp_pull: 30, pond_drag: 25, dp_race_step: 22, bm_right: 10
   };
   var lastPlayed = {}, batch = [], batchTimer = null;
@@ -1056,6 +1075,7 @@
     onChange: function (fn) { if (typeof fn === 'function') listeners.push(fn); },
     _SONGS: SONGS, _DEFAULT_VER: DEFAULT_VER, _barEvents: barEvents, _layerGain: layerGain, _createEngine: createEngine,
     _auditSong: function (game, ver, state) {
+      if (SONGS[game][ver].bed) return { game: game, ver: ver, title: SONGS[game][ver].title, bed: true };
       var song = SONGS[game][ver], barSec = (60 / song.bpm) * 4, totalSec = barSec * song.chords.length;
       var scaleSet = {}, totalNotes = 0, outOfScale = 0, strongBeatNonChord = 0, layerBars = {};
       for (var s = 0; s < song.scale.length; s++) scaleSet[((song.root + song.scale[s]) % 12 + 12) % 12] = 1;

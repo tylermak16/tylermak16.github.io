@@ -30,14 +30,19 @@ const SETTINGS = {
   shrinkDecay: 0.84,   // shrinking steps: max reach multiplier per launch
   shrinkFloor: 0.14,   // shrinking steps: minimum max reach
   cliffSlope: 1.85,    // cliffs: slope threshold that throws the sub downhill
+  throwLen: 0.225,     // cliffs: every throw goes this far, whatever the launch was
+  sandFrom: 0.13,      // plateau: sand covers this share of the way down, from-to
+  sandTo: 0.72,
+  sandSteps: 4,        // plateau: the sand lies in this many level steps
+  sandLight: 0.15,     // plateau: how much floor a landing on sand lights up
   noisyMaxRad: 1.55    // noisy gradient: max arrow angle error (radians)
 };
 const CONDITIONS={
-  clear:{id:'clear',name:'Clear water',short:'Clear',note:'No condition today.',color:'#5bf4dc'},
-  noisy:{id:'noisy',name:'Noisy gradient',short:'Noisy',note:'The arrow is a little off.',color:'#ff9db0'},
-  plateau:{id:'plateau',name:'Plateau',short:'Plateau',note:'Flat sand hides the arrow.',color:'#e6cb8e'},
-  cliffs:{id:'cliffs',name:'Cliffs',short:'Cliffs',note:'Steep spots throw you downhill.',color:'#ffb067'},
-  shrink:{id:'shrink',name:'Shrinking steps',short:'Shrinking',note:'Each launch reaches less far.',color:'#b5a8ff'}
+  clear:{id:'clear',name:'Clear water',short:'Clear',note:'No condition. The arrow points straight downhill.',keeps:'Every launch can cross up to half the map.',ai:'AI models learn like this: read the slope of the error, take a step down, repeat.',color:'#5bf4dc'},
+  noisy:{id:'noisy',name:'Noisy gradient',short:'Noisy',note:'The arrow points the wrong way: 40 to 89 degrees left or right of downhill.',keeps:'Depths, colors and costs are exact.',ai:'Training looks at a few examples at a time, so each step points partly the wrong way.',color:'#ff9db0'},
+  plateau:{id:'plateau',name:'Plateau',short:'Plateau',note:'On flat sand there is no arrow. Landing on sand lights up a wider circle.',keeps:'Depths are exact, and off the sand the arrow points downhill.',ai:'Training follows the slope of the error. Where the error is flat, there is no slope to follow.',color:'#e6cb8e'},
+  cliffs:{id:'cliffs',name:'Cliffs',short:'Cliffs',note:'Land on a steep edge and you are thrown almost a quarter of the map downhill, for free.',keeps:'The arrow points downhill. You pay only for your own launch.',ai:'Where the error drops very steeply, one training step can throw a model far away.',color:'#ffb067'},
+  shrink:{id:'shrink',name:'Shrinking steps',short:'Shrinking',note:'Each launch reaches less far than the one before, down to a seventh of the map.',keeps:'The arrow points downhill. The same distance costs the same.',ai:'Training often starts with big steps and makes them smaller, so that it can settle.',color:'#b5a8ff'}
 };
 const COND_IDS=['clear','noisy','plateau','cliffs','shrink'];
 // ===== THE FLOOR =====
@@ -57,12 +62,16 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v, dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 // raw Gaussian sea floor (used untouched on clear days)
 function rawDepth(f,x,y){ let d=f.base; for(const h of f.hills){ const u=x-h.x,v=y-h.y; d+=h.a*Math.exp(-(u*u+v*v)/(2*h.s*h.s)) } return d }
 function rawSlope(f,x,y){ let gx=0,gy=0; for(const h of f.hills){ const u=x-h.x,v=y-h.y,s2=h.s*h.s,e=h.a*Math.exp(-(u*u+v*v)/(2*s2))/s2; gx-=u*e; gy-=v*e } return {x:gx,y:gy} }
+// Rules 1 is how Plateau and Cliffs worked until Dec 25, 2026. Kept so that rounds saved then still read the same.
+function onSand(f,x,y){ if(f.cond!=='plateau'||f.rules===1) return false; const d=rawDepth(f,x,y); return d>f.pLo&&d<f.pHi }
+function sandDepth(f,d){ const h=(f.pHi-f.pLo)/SETTINGS.sandSteps; return f.pLo+(Math.floor((d-f.pLo)/h)+.5)*h }
+const lightAt=(f,x,y)=>onSand(f,x,y)?SETTINGS.sandLight:SETTINGS.lightRadius;
 function plateauMap(d,lo,hi){ const mid=(lo+hi)/2,hw=(hi-lo)/2,u=(d-mid)/hw; return Math.abs(u)<1?mid+hw*(0.02*u+0.98*Math.pow(u,5)):d }
 function plateauDeriv(d,lo,hi){ const mid=(lo+hi)/2,hw=(hi-lo)/2,u=(d-mid)/hw; return Math.abs(u)<1?0.02+4.9*Math.pow(u,4):1 }
 // depth: 0 is shallow, bigger is deeper. slope points downhill (towards deeper).
 function depth(f,x,y){
   const d=rawDepth(f,x,y);
-  if(f.cond==='plateau') return plateauMap(d,f.pLo,f.pHi);
+  if(f.cond==='plateau') return f.rules===1?plateauMap(d,f.pLo,f.pHi):d>f.pLo&&d<f.pHi?sandDepth(f,d):d;
   if(f.cond==='cliffs'){
     const sp=Math.max(.2,f.rawBestD-f.rawStartD), u=clamp((d-f.rawStartD)/sp,0,1);
     return d+0.045*Math.sin(u*Math.PI*3)*u;
@@ -71,6 +80,7 @@ function depth(f,x,y){
 }
 function slope(f,x,y){
   const g=rawSlope(f,x,y);
+  if(f.cond==='plateau'&&f.rules!==1) return onSand(f,x,y)?{x:0,y:0}:g;
   if(f.cond==='plateau'){
     const k=plateauDeriv(rawDepth(f,x,y),f.pLo,f.pHi);
     return {x:g.x*k,y:g.y*k};
@@ -102,8 +112,9 @@ function maxStepFor(cond,stepIdx){
 function cliffThrow(f,nx,ny,pullDist){
   const g=slope(f,nx,ny), gm=Math.hypot(g.x,g.y);
   if(f.cond==='cliffs'&&gm>SETTINGS.cliffSlope){
-    const sk=0.18+2.6*clamp(pullDist/SETTINGS.maxStep,0,1);
-    const td=clamp((gm-(SETTINGS.cliffSlope-0.3))*0.115*sk,0.03,0.44);
+    let td=SETTINGS.throwLen;
+    if(f.rules===1){ const sk=0.18+2.6*clamp(pullDist/SETTINGS.maxStep,0,1); td=clamp((gm-(SETTINGS.cliffSlope-0.3))*0.115*sk,0.03,0.44) }
+    else if(f.best&&isFound(f,{x:nx,y:ny})) return {x:nx,y:ny,flung:false,gm};
     return {x:clamp(nx+(g.x/gm)*td,.02,.98),y:clamp(ny+(g.y/gm)*td,.02,.98),flung:true,gm};
   }
   return {x:nx,y:ny,flung:false,gm};
@@ -140,7 +151,7 @@ function pct(f,d){
   const raw=100*(d-f.start.d)/(f.best.d-f.start.d);
   return clamp(Math.min(99,Math.round(raw)),0,99);
 }
-function makeFloor(seed,cond='clear'){
+function makeFloor(seed,cond='clear',rules=2){
   const r=rng(seed), R=(a,b)=>a+(b-a)*r();
   const wantToward=r()<SETTINGS.arrowToward;
   for(let tries=1;tries<2000;tries++){
@@ -190,12 +201,12 @@ function makeFloor(seed,cond='clear'){
       if(!solvable(f)) continue;
       f.home=home; f.trapped=true; f.tries=tries;
       const c=CONDITIONS[cond]?cond:'clear';
-      f.cond=c;
+      f.cond=c; f.rules=rules;
       f.rawStartD=start.d; f.rawBestD=best.d;
       if(c==='plateau'){
         const span=best.d-start.d;
-        f.pLo=start.d+span*0.13;
-        f.pHi=start.d+span*0.72;
+        f.pLo=start.d+span*SETTINGS.sandFrom;
+        f.pHi=start.d+span*SETTINGS.sandTo;
         f.start={...start,d:depth(f,start.x,start.y)};
         f.best={...best,d:depth(f,best.x,best.y)};
       } else if(c==='cliffs'){
@@ -263,6 +274,17 @@ body.done,.done #map{touch-action:auto}
 #map{position:relative;display:block;touch-action:none;cursor:grab}
 #map.pull{cursor:grabbing} #map.off{cursor:default}
 #side{padding-top:10px}
+#condDlg{margin:auto;width:min(94vw,490px);max-height:94dvh;overflow:auto;background:#071b32;color:var(--ink);border:1px solid color-mix(in srgb,var(--cond-c,#5bf4dc) 55%,#0b2a3f);border-radius:24px;padding:16px 20px 16px;box-shadow:0 24px 60px #010814cc}
+#condDlg::backdrop{background:#01091acd;backdrop-filter:blur(5px)}
+#condDlg h2{display:flex;align-items:center;gap:9px;color:var(--cond-c)}
+#condDlg h2 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#condCv{display:block;width:100%;height:auto;aspect-ratio:440/236;border-radius:16px}
+#condLines{margin:12px 0 14px;display:grid;gap:9px}
+#condLines dt{font-size:13px;color:var(--muted);line-height:1.3}
+#condLines dd{margin:0;font-size:15.5px;line-height:1.36;color:#dbe9f3}
+#condLines div:first-child dd{font-size:17px;font-weight:600;color:var(--ink)}
+.done #condNote{display:none}
+.cond-tag .q{display:grid;place-items:center;width:15px;height:15px;margin:0 -3px 0 1px;border-radius:50%;border:1.3px solid currentColor;font-size:10.5px;line-height:1;opacity:.85}
 #playbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .stats{position:relative;display:flex;align-items:baseline;gap:15px}
 .stat{display:flex;flex-direction:column;line-height:1.1}
@@ -276,6 +298,7 @@ body.done,.done #map{touch-action:auto}
 .receipt div{display:flex;justify-content:space-between;gap:12px;white-space:nowrap;line-height:1.5}
 .receipt dt{color:#dcebf4}.receipt dd{margin:0;font-weight:650}.receipt .dim{opacity:.55}
 .why{font-size:13px;color:var(--muted);margin-bottom:9px}
+#costWhy:has(+#condFact:not([hidden])){margin-bottom:1px}#condFact{color:var(--cond-c,#c2d3e4)}@media(min-width:800px){#end:has(#condFact:not([hidden])) :is(.receipt div,.why){line-height:1.3}#end #condFact{margin-bottom:5px}}
 #wb{display:none}body.wb #wb{display:block}body.wb #end{display:none}
 .wb-title{font-size:17px;font-weight:650}
 #wbScore{font-size:52px;font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
@@ -329,7 +352,7 @@ body.done,.done #map{touch-action:auto}
 </style></head><body data-game="deepest"><div class="rays"></div>
 <header class="gh">
   <nav class="gnav"><a class="back" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Games</a><button class="gbtn" id="helpBtn" type="button">Help</button></nav>
-  <div class="title-row"><h1>Deepest Point<span>.</span></h1><button type="button" id="condTag" class="cond-tag" aria-expanded="false"></button></div>
+  <div class="title-row"><h1>Deepest Point<span>.</span></h1><button type="button" id="condTag" class="cond-tag" aria-haspopup="dialog"></button></div>
   <p id="condNote" class="cond-note" hidden></p>
   <div class="seg" role="group" aria-label="Which floor"><button type="button" id="segToday" aria-pressed="true">Today</button><button type="button" id="segPrac" aria-pressed="false">Practice</button></div>
   <div id="condPick" class="cond-pick" role="group" aria-label="Floor condition" hidden></div>
@@ -350,6 +373,7 @@ body.done,.done #map{touch-action:auto}
     <div class="rhead"><div id="pc" class="rbig"></div></div>
     <dl id="scSub" class="receipt"></dl>
     <p id="costWhy" class="why"></p>
+    <p id="condFact" class="why" hidden></p>
     <div id="chartWrap"><p>Your score after each launch</p><canvas id="chartCv"></canvas></div>
     <div id="optList"></div>
     <div class="acts">
@@ -387,6 +411,13 @@ body.done,.done #map{touch-action:auto}
   <p class="dlg-alt">Launch cost: <button type="button" id="verDist">By distance</button><button type="button" id="verFlat">Flat</button></p>
 </dialog>
 
+<dialog id="condDlg" tabindex="-1" aria-labelledby="condTitle">
+  <div class="dlg-top"><h2 id="condTitle"></h2><button class="xbtn" id="condClose" type="button" aria-label="Close">&times;</button></div>
+  <canvas id="condCv" width="440" height="236" aria-hidden="true"></canvas>
+  <dl id="condLines"></dl>
+  <button class="pill go" id="condOk" type="button">Back to the floor</button>
+</dialog>
+
 <script src="game-frame.js"></script>
 <script>
 'use strict';
@@ -394,7 +425,7 @@ const $=id=>document.getElementById(id), cv=$('map'), g=cv.getContext('2d'), S=S
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches, T=ms=>calm?1:ms;
 const GOLD='#ffcf70',AQUA='#5bf4dc',ROSE='#ff9db0',VIOLET='#a79bff',PALE='#dff9ff',FONT='"Segoe UI",system-ui,sans-serif', sound=GameFrame.sound, signed=n=>n<0?"−"+-n:String(n);
 const day=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
-const PREFIX='deepest-point:', SEEN_KEY=PREFIX+'seen-help', VER_KEY=PREFIX+'ver', PULLED_KEY=PREFIX+'pulled', SEEN_COND_KEY=PREFIX+'seen-conds', m=metres;
+const PREFIX='deepest-point:', SEEN_KEY=PREFIX+'seen-help', VER_KEY=PREFIX+'ver', PULLED_KEY=PREFIX+'pulled', SEEN_COND_KEY=PREFIX+'seen-cards', m=metres;
 const store={
   get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},
   set(v,k){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
@@ -410,7 +441,7 @@ const COND_ICONS={
 
 const FLOOR_LIT=1350, RACE_DUR=5000;
 
-let ver='dist', curSeed=null, fixedFloorParam=null, pracCond='clear', condNoteOpen=false;
+let ver='dist', curSeed=null, fixedFloorParam=null, pracCond='clear';
 let f,path,mode,aim=null,fly=null,rev=null,W=0,M=0,LX=0,px=1,floorImg,lit=document.createElement('canvas'),hint=0,touched=false,raf=0,opt,race=null,drops=[],dots=[],wt={d:0,v:0,to:0,hit:0},best,gold={x:0,y:0},over=false,finished=false,found=false,celebrate=null,revLit=false,last=0,labelMem={};
 let spent=0, hist=[], welcome=false;
 
@@ -421,13 +452,10 @@ function syncCondUI(){
   const c=CONDITIONS[f.cond]||CONDITIONS.clear;
   const tag=$('condTag');
   tag.style.setProperty('--cond-c',c.color);
-  tag.innerHTML=(COND_ICONS[c.id]||'')+'<span>'+c.name+'</span>';
-  tag.title=c.note;
-  const seen=store.get(SEEN_COND_KEY)||{};
-  const show=condNoteOpen||!seen[c.id];
+  tag.innerHTML=(COND_ICONS[c.id]||'')+'<span>'+c.name+'</span><span class="q" aria-hidden="true">?</span>';
+  tag.setAttribute('aria-label',c.name+'. What it does');
   $('condNote').textContent=c.note;
-  $('condNote').hidden=!show;
-  tag.setAttribute('aria-expanded',show?'true':'false');
+  $('condNote').hidden=mode!=='practice';
   const pick=$('condPick');
   pick.hidden=mode!=='practice';
   if(!pick.childElementCount){
@@ -438,12 +466,6 @@ function syncCondUI(){
   }
   for(const b of pick.querySelectorAll('button')) b.setAttribute('aria-pressed',b.dataset.c===f.cond?'true':'false');
 }
-function markCondSeen(id){
-  const seen=store.get(SEEN_COND_KEY)||{};
-  if(!seen[id]){ seen[id]=1; store.set(seen,SEEN_COND_KEY) }
-  if(!condNoteOpen) $('condNote').hidden=true;
-}
-
 function syncVersionUI(){
   $('verFlat').setAttribute('aria-pressed',ver==='flat'?'true':'false');
   $('verDist').setAttribute('aria-pressed',ver==='dist'?'true':'false');
@@ -551,8 +573,8 @@ function load(kind,seed,cond){
   curSeed=kind==='today'?'drift4-'+day:seed;
   const useCond=kind==='today'?dayCondition(day):(CONDITIONS[cond]?cond:pracCond);
   if(kind==='practice') pracCond=useCond;
-  condNoteOpen=false;
-  f=makeFloor(curSeed,useCond);
+  const old=kind==='today'&&store.get(todayKey());
+  f=makeFloor(curSeed,useCond,old&&Array.isArray(old.path)&&old.path.length&&old.rules!==2?1:2);
   path=[{...f.start,age:1}]; aim=fly=rev=celebrate=null; drops=[]; dots=[]; over=finished=found=revLit=false; labelMem={};
   $('bonusTag').hidden=true; document.querySelector('.stat.score').classList.remove('won');
   opt={gd:optimizer(f,'gd',ver),momentum:optimizer(f,'momentum',ver)};
@@ -562,7 +584,7 @@ function load(kind,seed,cond){
   $('segToday').setAttribute('aria-pressed',kind==='today'); $('segPrac').setAttribute('aria-pressed',kind!=='today'); showPad();
   syncVersionUI();
   syncCondUI();
-  const old=kind==='today'&&store.get(todayKey());
+  sound('depth',0);
   if(old&&Array.isArray(old.path)){
     for(const p of old.path){
       if(!p||typeof p.x!=='number'||typeof p.y!=='number') continue;
@@ -583,6 +605,7 @@ function load(kind,seed,cond){
   size(true); updateHUD();
   if(finished) welcomeBack();
   draw();
+  firstCard();
 }
 
 const ez=t=>t*t*(3-2*t), lerp=(a,b,k)=>a+(b-a)*k;
@@ -627,6 +650,15 @@ function paintFloorTo(floor,n){
     let r0=c3[0]*sh, g0=c3[1]*sh, b0=c3[2]*sh;
     r0+=(hr-r0)*ln; g0+=(hg-g0)*ln; b0+=(hb-b0)*ln;
     if(cond==='plateau'){
+      if(floor.rules!==1){
+        if(R[k]>floor.pLo&&R[k]<floor.pHi){
+          FL[k]=1;
+          const rp=Math.sin(y*205+Math.sin(x*24)*2.2)*6+Math.sin(x*130-y*60)*2+grain*10, l0=clamp(sh,.72,1.35), up=clamp((d-floor.pLo)/(floor.pHi-floor.pLo),0,1);
+          r0=(c3[0]*.62+34+26*up)*l0+rp*.8; g0=(c3[1]*.72+30+14*up)*l0+rp; b0=(c3[2]*.7+36-10*up)*l0+rp;
+        }
+        im.data[k*4]=clamp(r0,0,255); im.data[k*4+1]=clamp(g0,0,255); im.data[k*4+2]=clamp(b0,0,255); im.data[k*4+3]=255;
+        continue;
+      }
       const drv=plateauDeriv(R[k],floor.pLo,floor.pHi), gm=s*n;
       const flat=ez(Math.max(R[k]<floor.pHi+0.05?clamp(1-(gm-0.1)/0.75,0,1):0, clamp(1-(drv-0.02)/0.55,0,1)));
       FL[k]=flat;
@@ -781,6 +813,7 @@ function badge(ctx,s,x,y,col,bg='#04182be6',bd='#ff9db088',maxX=M,maxY=M,sz=13){
   ctx.fillStyle=col; ctx.fillText(s,cx,cy+0.5);
   ctx.restore();
 }
+const helpDlg=$('helpDlg'), condDlg=$('condDlg'), dlgOpen=()=>helpDlg.open||condDlg.open;
 const outC=t=>1-Math.pow(1-t,3), back=t=>1+2.2*Math.pow(t-1,3)+1.2*Math.pow(t-1,2);
 
 let zoom=0;
@@ -797,13 +830,10 @@ function arrowOn(ctx,floor,p,sz,a,col='#fff',maxL=sz*.075,now=0,off=10){
   if(noisy){
     ctx.save();
     const ar=off+L*0.88;
-    ctx.beginPath(); ctx.arc(x,y,ar,ang-0.68,ang+0.68);
-    ctx.setLineDash([3,3]); ctx.strokeStyle=ROSE; ctx.globalAlpha*=0.86; ctx.lineWidth=1.8; ctx.stroke();
+    const a0=Math.atan2(s.y,s.x);
+    ctx.strokeStyle=ROSE; ctx.globalAlpha*=0.86; ctx.lineWidth=1.8; ctx.setLineDash([3,3]);
+    for(const side of [-1,1]){ const p0=a0+side*.45*SETTINGS.noisyMaxRad, p1=a0+side*SETTINGS.noisyMaxRad; ctx.beginPath(); ctx.arc(x,y,ar,Math.min(p0,p1),Math.max(p0,p1)); ctx.stroke() }
     ctx.setLineDash([]);
-    for(const side of [-0.68,0.68]){
-      const bx=x+Math.cos(ang+side)*ar, by=y+Math.sin(ang+side)*ar;
-      ctx.beginPath(); ctx.arc(bx,by,2.1,0,TAU); ctx.fillStyle=ROSE; ctx.fill();
-    }
     ctx.restore();
   }
   ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(ex,ey);
@@ -989,7 +1019,7 @@ function water(now){ // the same over every floor: it never says anything about 
   g.globalAlpha=1;
 }
 function livingLight(p,now,isBest,a){ // every landing leaves light behind: warmer and stronger the deeper it is
-  const t=calm?0:now/1000, col=ink(p.d), s=clamp((p.d-.12)/.6,0,1), x=p.x*M, y=p.y*M, R=S.lightRadius*M;
+  const t=calm?0:now/1000, col=ink(p.d), s=clamp((p.d-.12)/.6,0,1), x=p.x*M, y=p.y*M, R=lightAt(f,p.x,p.y)*M;
   const breathe=isBest?1+.05*Math.sin(t*2):1;
   glow(x,y,R*(isBest?1.3:.62+.3*s)*breathe,col,(isBest?.34+.24*s:.06+.2*s)*a);
   const n=Math.round(3+s*9)+(isBest?10:0), seed=Math.round(p.x*997)*31+Math.round(p.y*991);
@@ -1043,7 +1073,7 @@ function frame(now){
     const want=p===best?1:welcome?.55:p===cur&&!rev&&!celebrate?.95:.6;
     p.a=p.a===undefined?want:p.a+(want-p.a)*(calm?1:1-Math.exp(-dt*2.2));
     if(Math.abs(want-p.a)>.01) busy=true;
-    lamps.push([p.x*M,p.y*M,Math.max(.01,S.lightRadius*1.14*M*gr),Math.round(p.a*80)/80]);
+    lamps.push([p.x*M,p.y*M,Math.max(.01,lightAt(f,p.x,p.y)*1.14*M*gr),Math.round(p.a*80)/80]);
   }
 
   let rt=0, ph=null, gdSt=null, momSt=null, ct=0, litK=0;
@@ -1333,6 +1363,7 @@ function frame(now){
           G.addColorStop(0,'#ffb06700'); G.addColorStop(1,'#ffb067');
           g.strokeStyle=G; g.lineWidth=6.5; g.lineCap='round'; g.beginPath(); g.moveTo(tx,ty); g.lineTo(at.x*M,at.y*M); g.stroke();
           glow(at.x*M,at.y*M,20,'#ffb067',.85);
+          if(!fly.thrown){ fly.thrown=true; sound('dp_throw',fly.dur2/1000) }
           sail(at,Math.atan2(fly.b.y-fly.c.y,fly.b.x-fly.c.x),Math.sin(Math.PI*e)*.7,now);
           if(el>=tot) landed(now);
         }
@@ -1345,7 +1376,7 @@ function frame(now){
       }
     }
     let a=aim,demo=false;
-    if(!a&&!fly&&path.length===1&&!touched&&!helpDlg.open&&!calm){
+    if(!a&&!fly&&path.length===1&&!touched&&!dlgOpen()&&!calm){
       busy=demo=true; const t=((now-hint)/1000)%2.8,ang=Math.atan2(.5-cur.y,.5-cur.x),L=Math.min(.22,ms*.7)*(t<1.3?outC(clamp((t-.2)/1.1,0,1)):t<1.7?1:0);
       if(L>0) a={mx:Math.cos(ang)*L,my:Math.sin(ang)*L};
     }
@@ -1367,6 +1398,16 @@ function frame(now){
         dot(tx_,ty_,rr,'#04182b99',4.5);
         g.save(); g.setLineDash([rr*TAU/28*.64,rr*TAU/28*.36]); g.lineDashOffset=calm?0:-now/60; dot(tx_,ty_,rr,'#eafcff',2); g.restore();
         dot(tx_,ty_,5,'#04182bcc'); dot(tx_,ty_,3,'#fff');
+        if(f.cond==='cliffs'&&f.rules!==1&&!demo&&path.some(p=>dist(p,to)<S.lightRadius*.95)){
+          const w=cliffThrow(f,to.x,to.y,dist(cur,to));
+          if(w.flung){
+            const wx=w.x*M, wy=w.y*M, wl=Math.hypot(wx-tx_,wy-ty_)||1, vx=(wx-tx_)/wl, vy=(wy-ty_)/wl;
+            g.globalAlpha=1; g.lineCap='round';
+            for(const [c,lw] of [['#04182bcc',5],['#ffb067',2.4]]){ g.strokeStyle=c; g.lineWidth=lw; g.setLineDash(c==='#ffb067'?[6,6]:[]);
+              g.beginPath(); g.moveTo(tx_+vx*8,ty_+vy*8); g.lineTo(wx-vx*12,wy-vy*12); g.stroke(); g.setLineDash([]);
+              g.beginPath(); g.moveTo(wx-vx*12-vy*7,wy-vy*12+vx*7); g.lineTo(wx-vx*3,wy-vy*3); g.lineTo(wx-vx*12+vy*7,wy-vy*12-vx*7); g.stroke() }
+          }
+        }
         // Show launch cost before letting go!
         const c=launchCost(ver,dist(cur,to));
         const byOff=to.y>0.22?-S.lightRadius*M*.9-16:S.lightRadius*M*.9+16;
@@ -1387,7 +1428,7 @@ function frame(now){
   }
   g.restore(); g.beginPath(); g.roundRect(.5,.5,M-1,M-1,26); g.lineWidth=1; g.strokeStyle='#a3d5e02e'; g.stroke();
   if(line(now,dt,rt,gdSt,momSt)) busy=true;
-  if(busy||!calm&&!helpDlg.open) draw();
+  if(busy||!calm&&!dlgOpen()) draw();
 }
 
 // ---- the depth line: a weight that only ever sinks + live optimizer marks + non-overlapping labels ----
@@ -1647,7 +1688,7 @@ function drawChart(){
 let down=null;
 const TINY=.018; // letting go this close to where you began cancels the launch
 document.addEventListener('pointerdown',e=>{
-  if(fly||rev||celebrate||over||!e.isPrimary||e.button||helpDlg.open) return;
+  if(fly||rev||celebrate||over||!e.isPrimary||e.button||dlgOpen()) return;
   if(e.target!==cv&&(e.pointerType==='mouse'||e.target.closest('button,a,dialog'))) return;
   touched=true; down={x:e.clientX,y:e.clientY,id:e.pointerId};
   try{cv.setPointerCapture(e.pointerId)}catch{}
@@ -1671,7 +1712,7 @@ const letGo=e=>{
 document.addEventListener('pointerup',letGo); document.addEventListener('pointercancel',letGo);
 
 cv.addEventListener('keydown',e=>{
-  if(fly||rev||celebrate||over||helpDlg.open) return;
+  if(fly||rev||celebrate||over||dlgOpen()) return;
   const step=e.shiftKey?.025:.065, ms=curMaxStep();
   let dx=0,dy=0;
   if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') dx=-step;
@@ -1699,7 +1740,7 @@ function launch(mx,my){
   } else {
     fly={a,b:{x:res.pt.x,y:res.pt.y,pd:res.pullDist},t0:performance.now(),dur:T(300+res.pullDist*900),flung:false,pullDist:res.pullDist};
   }
-  $('finish').disabled=true; sound('dp_launch'); sound('dp_flight',fly.dur/1000); $('pad').hidden=true; store.set(1,PULLED_KEY); markCondSeen(f.cond);
+  $('finish').disabled=true; sound('dp_launch'); sound('dp_flight',fly.dur/1000); $('pad').hidden=true; store.set(1,PULLED_KEY);
 }
 function showPad(){
   $('pad').hidden=!!store.get(PULLED_KEY);
@@ -1715,7 +1756,8 @@ function saveToday(){
       return o;
     }),
     finished,
-    found
+    found,
+    rules:f.rules
   },todayKey());
 }
 function recordToday(){
@@ -1773,6 +1815,24 @@ const deeperWords=gn=>`Went ${gn} m deeper`, foundWords=()=>found?FOUND_WORDS:'D
 const costWords=()=>ver==='flat'?`Every launch costs ${SETTINGS.costs.flat.perLaunch}.`:f.cond==='cliffs'?'Longer launches cost more. Cliff throws are free.':'Longer launches cost more.';
 const ICONS={[ROSE]:`<svg viewBox="0 0 20 14" width="20" height="14" aria-hidden="true"><path d="M9 4 2 2M9 7H1M9 10l-7 2" stroke="${ROSE}" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="13" cy="7" r="5.5" fill="${ROSE}"/></svg>`,
   [VIOLET]:`<svg viewBox="0 0 20 14" width="20" height="14" aria-hidden="true"><path d="M19 7C16 1 10 3 6 6L1 2q3 5 0 10l5-4c4 3 10 5 13-1Z" fill="${VIOLET}"/></svg>`};
+function condFact(){ // what the condition did to this round, counted from the path
+  const n=path.length-1; if(n<1) return '';
+  if(f.cond==='noisy'){
+    const a=path.slice(0,n).map(p=>Math.abs(noisyAngle(f.seed,p.x,p.y))*180/Math.PI);
+    return `The arrow was off by ${Math.round(a.reduce((x,y)=>x+y,0)/n)}° ${n===1?'at your launch':'on average'}.`;
+  }
+  if(f.cond==='plateau'){
+    if(f.rules===1) return '';
+    const k=path.slice(0,n).filter(p=>onSand(f,p.x,p.y)).length;
+    return k?`No arrow on sand at ${k} of ${launchWords(n)}.`:'No launch started from sand.';
+  }
+  if(f.cond==='cliffs'){
+    const t=path.filter(p=>p.cx!==undefined), way=t.reduce((q,p)=>q+Math.hypot((p.lx??p.x)-p.cx,(p.ly??p.y)-p.cy),0);
+    return t.length?`${t.length} cliff ${t.length===1?'throw':'throws'}: ${Math.round(way*100)}% of the map's width for 0 points.`:'No cliff throws.';
+  }
+  if(f.cond==='shrink') return n===1?'One launch, so the reach never shrank.':`Your reach went from ${Math.round(S.maxStep*100)}% to ${Math.round(maxStepFor('shrink',n-1)*100)}% of the map.`;
+  return '';
+}
 function reveal(quick,fromFound=false){
   revLit=!!fromFound&&!quick&&!calm;
   rev=performance.now()-(quick||calm?99999:0); over=true; aim=null; labelMem={}; race._s=!!quick; race._g=0; race._m=0;
@@ -1785,6 +1845,7 @@ function reveal(quick,fromFound=false){
   $('scSub').innerHTML=[[deeperWords(gn),'+'+gn],[foundWords(),found?'+'+bn:'0',!found],[launchWords(launches),spent?'−'+spent:'0']]
     .map(([a,b,dim])=>`<div${dim?' class="dim"':''}><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   $('costWhy').textContent=costWords();
+  const fact=condFact(); $('condFact').textContent=fact; $('condFact').hidden=!fact; $('condFact').style.setProperty('--cond-c',(CONDITIONS[f.cond]||CONDITIONS.clear).color);
   if(!quick) $('said').textContent=`${deeperWords(gn)}: +${gn}. ${foundWords()}: ${found?'+'+bn:'0'}. ${launchWords(launches)}: minus ${spent}. Score ${sc}.`;
   const row=(c,name,o)=>{
     const st=o.length-1, fnd=o.at(-1).found;
@@ -1832,7 +1893,7 @@ $('finish').onclick=()=>{ if(fly||rev||celebrate||over||path.length<2) return; f
 $('again').onclick=()=>{ fixedFloorParam=null; load('practice','p'+Math.random().toString(36).slice(2),pracCond) };
 $('segToday').onclick=()=>{ if(mode!=='today'&&!fly){ fixedFloorParam=null; load('today') } };
 $('segPrac').onclick=()=>{ if(mode==='today'&&!fly){ pracCond=f.cond; $('again').onclick() } };
-$('condTag').onclick=()=>{ condNoteOpen=!condNoteOpen; const show=condNoteOpen; $('condNote').hidden=!show; $('condTag').setAttribute('aria-expanded',show?'true':'false') };
+$('condTag').onclick=()=>{ if(!fly&&!celebrate) openCard() };
 $('condPick').onclick=e=>{
   const b=e.target.closest('button[data-c]');
   if(!b||fly||b.dataset.c===f.cond) return;
@@ -1867,7 +1928,7 @@ $('replay').onclick=()=>{
 };
 
 // ===== HELP SLIDESHOW (6 slides: core rules + daily sea conditions) =====
-const helpDlg=$('helpDlg'), scv=$('slideCv'), sg=scv.getContext('2d');
+const scv=$('slideCv'), sg=scv.getContext('2d');
 const SLIDES=[
   {title:'Find the deepest spot',text:'1 point for every meter you go deeper than your start. Found the deepest point: +300. Launches cost points. Press Finish to stop.'},
   {title:'Pull back and let go',text:'Pull anywhere on the page. Longer launches cost more. The number in red is the cost.',flat:'Pull anywhere on the page. Every launch costs the same.',mouse:'Pull back on the map, or use the arrow keys and Enter. Longer launches cost more, shown in red.'},
@@ -2138,7 +2199,7 @@ $('helpClose').onclick=closeHelp;
 $('slideBack').onclick=()=>setSlide(slideIdx-1);
 $('slideNext').onclick=()=>{ if(slideIdx===SLIDES.length-1) closeHelp(); else setSlide(slideIdx+1) };
 $('dots').onclick=e=>{ const b=e.target.closest('button[data-i]'); if(b) setSlide(+b.dataset.i) };
-helpDlg.addEventListener('close',()=>{ cancelAnimationFrame(slideRaf); draw() });
+helpDlg.addEventListener('close',()=>{ cancelAnimationFrame(slideRaf); draw(); firstCard() });
 helpDlg.addEventListener('click',e=>{ if(e.target===helpDlg) closeHelp() });
 helpDlg.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'){ e.preventDefault(); if(slideIdx<SLIDES.length-1) setSlide(slideIdx+1) }
@@ -2156,6 +2217,88 @@ $('slideWrap').addEventListener('pointerup',e=>{
   }
 });
 $('slideWrap').addEventListener('pointercancel',()=>{ sw=null });
+
+// ===== THE CONDITION CARD: the same launches in Clear water and in today's water, played by the real rules =====
+const ccv=$('condCv'), cg=ccv.getContext('2d');
+const CARD_HILLS={
+  noisy:{hills:[{x:.70,y:.62,s:.24,a:.62}],start:[.24,.3]},
+  plateau:{hills:[{x:.72,y:.42,s:.27,a:.66}],start:[.13,.74],pulls:[[.24,-.16],[.19,-.02],[.10,-.10]],sand:[.24,.66]},
+  cliffs:{hills:[{x:.62,y:.5,s:.115,a:.66},{x:.16,y:.8,s:.12,a:.14}],start:[.16,.24],pulls:[[.33,.13]]},
+  shrink:{hills:[{x:.76,y:.3,s:.17,a:.6},{x:.3,y:.7,s:.14,a:.36}],start:[.18,.3],pulls:[[.34,.36],[.32,-.32],[-.36,.2],[.34,.1]]},
+  clear:{hills:[{x:.68,y:.56,s:.2,a:.66}],start:[.24,.3]}
+};
+const cardCache={}, cardLit=document.createElement('canvas');
+function cardScene(id){
+  if(cardCache[id]) return cardCache[id];
+  const src=CARD_HILLS[id], make=cond=>{
+    const q={seed:'card7',base:.17,hills:src.hills,cond,rules:2}, [x,y]=src.start;
+    q.rawStartD=rawDepth(q,x,y); q.rawBestD=.85; if(src.sand){ q.pLo=src.sand[0]; q.pHi=src.sand[1] }
+    const path=[{x,y}];
+    for(let k=0;k<(src.pulls?src.pulls.length:3);k++){
+      const a=path.at(-1); let mx,my;
+      if(src.pulls) [mx,my]=src.pulls[k]; else { const v=shownSlope(q,a.x,a.y),L=Math.hypot(v.x,v.y); mx=v.x/L*.17; my=v.y/L*.17 }
+      const res=resolveLaunch(q,a,mx,my,k); path.push({x:res.pt.x,y:res.pt.y,c:res.flung?res.raw:null});
+    }
+    return {f:q,path,img:paintFloorTo(q,300)};
+  };
+  return cardCache[id]={clear:make('clear'),cond:id==='clear'?null:make(id)};
+}
+let cardId='clear', cardRaf=0, cardT0=0;
+function drawCard(now){
+  cancelAnimationFrame(cardRaf);
+  const dpr=Math.min(devicePixelRatio||1,2), CW=440, CH=236, sc=cardScene(cardId), one=!sc.cond;
+  if(ccv.width!==CW*dpr){ ccv.width=CW*dpr; ccv.height=CH*dpr }
+  cg.setTransform(dpr,0,0,dpr,0,0); cg.fillStyle='#031426'; cg.fillRect(0,0,CW,CH);
+  const n=sc.clear.path.length-1, per=1700, end=n*per+1300, t=calm?end-1:Math.max(0,now-cardT0)%end;
+  const panel=(scene,ox,title,col)=>{
+    const sz=208, oy=26, {f:fl,path:pp,img}=scene, k=Math.min(n,Math.floor(t/per)), u=k<n?clamp((t-k*per-700)/620,0,1):0;
+    cg.font=`600 14px ${FONT}`; cg.textAlign='center'; cg.textBaseline='middle'; cg.fillStyle=col; cg.fillText(title,ox+sz/2,13);
+    // light
+    const q=(cardLit.width=cardLit.height=sz*dpr,cardLit.getContext('2d')); q.setTransform(dpr,0,0,dpr,0,0);
+    for(let i=0;i<=k;i++) disc(q,pp[i].x*sz,pp[i].y*sz,lightAt(fl,pp[i].x,pp[i].y)*1.75*sz*(i===k&&!calm?.6+.4*outC(clamp((t-k*per)/420,0,1)):1),i===k?1:.62);
+    q.globalCompositeOperation='source-in'; q.drawImage(img,0,0,sz,sz);
+    cg.save(); cg.beginPath(); cg.roundRect(ox,oy,sz,sz,14); cg.clip(); cg.fillStyle='#04182b'; cg.fillRect(ox,oy,sz,sz); cg.drawImage(cardLit,ox,oy,sz,sz);
+    // way so far
+    const X=p=>ox+p.x*sz, Y=p=>oy+p.y*sz, seg=(a,b,c,d)=>{ cg.strokeStyle=c; cg.lineWidth=2; cg.setLineDash(d||[]); cg.beginPath(); cg.moveTo(X(a),Y(a)); cg.lineTo(X(b),Y(b)); cg.stroke(); cg.setLineDash([]) };
+    for(let i=1;i<=k;i++){ const a=pp[i-1],b=pp[i]; if(b.c){ seg(a,b.c,'#dff9ff66'); seg(b.c,b,'#ffb067',[4,4]); dotOn(cg,X(b.c),Y(b.c),3.4,'#ffb067',1.4) } else seg(a,b,'#dff9ff66') }
+    for(let i=0;i<k;i++) dotOn(cg,X(pp[i]),Y(pp[i]),3,'#fff');
+    // the sub
+    const a=pp[k], b=pp[Math.min(n,k+1)]; let at=a, lift=0, ang=k?Math.atan2(a.y-(a.c||pp[k-1]).y,a.x-(a.c||pp[k-1]).x):Math.atan2(b.y-a.y,b.x-a.x);
+    if(u>0){
+      if(b.c){ const m1=u<.5, v=outC(m1?u*2:u*2-1), s0=m1?a:b.c, s1=m1?b.c:b; at={x:lerp(s0.x,s1.x,v),y:lerp(s0.y,s1.y,v)}; ang=Math.atan2(s1.y-s0.y,s1.x-s0.x); if(!m1) seg(b.c,at,'#ffb067') }
+      else { const v=outC(u); at={x:lerp(a.x,b.x,v),y:lerp(a.y,b.y,v)}; ang=Math.atan2(b.y-a.y,b.x-a.x) }
+      lift=Math.sin(Math.PI*u);
+    }
+    if(fl.cond==='shrink'||cardId==='shrink'){ const ms=maxStepFor(fl.cond,Math.min(k,n)); cg.setLineDash([6,5]); cg.strokeStyle=fl.cond==='shrink'?'#d8d0ff':'#cfe9ee88'; cg.lineWidth=1.8; cg.beginPath(); cg.arc(X(a),Y(a),ms*sz,0,TAU); cg.stroke(); cg.setLineDash([]) }
+    if(!u&&cardId!=='shrink'){ cg.save(); cg.translate(ox,oy); arrowOn(cg,fl,a,sz,1,'#fff',sz*.12,0,19); cg.restore() }
+    subOn(cg,X(at),Y(at),ang,.74,lift,now);
+    cg.restore();
+    cg.beginPath(); cg.roundRect(ox+.5,oy+.5,sz-1,sz-1,14); cg.lineWidth=1; cg.strokeStyle='#a3d5e033'; cg.stroke();
+  };
+  if(one) panel(sc.clear,116,'Clear water',CONDITIONS.clear.color);
+  else { panel(sc.clear,6,'Clear water','#c2d3e4'); panel(sc.cond,226,CONDITIONS[cardId].name,CONDITIONS[cardId].color) }
+  if(!calm&&condDlg.open) cardRaf=requestAnimationFrame(drawCard);
+}
+function openCard(){
+  const c=CONDITIONS[f.cond]||CONDITIONS.clear; cardId=c.id;
+  const seen=store.get(SEEN_COND_KEY)||{}; seen[c.id]=1; store.set(seen,SEEN_COND_KEY);
+  condDlg.style.setProperty('--cond-c',c.color);
+  $('condTitle').innerHTML=COND_ICONS[c.id]+'<b></b>'; $('condTitle').lastChild.textContent=c.name;
+  $('condLines').innerHTML=''; 
+  const lines=[[c.id==='clear'?'How it is':'What changes',c.note],['What stays',c.keeps],['In AI training',c.ai]];
+  if(f.rules===1&&(c.id==='plateau'||c.id==='cliffs')) lines.push(['This round','You began it before the rule changed, so it keeps the older rule.']);
+  for(const [a,b] of lines){ const d=document.createElement('div'), t=document.createElement('dt'), e=document.createElement('dd'); t.textContent=a; e.textContent=b; d.append(t,e); $('condLines').append(d) }
+  aim=null; if(!condDlg.open){ condDlg.showModal(); condDlg.focus() }
+  cardT0=performance.now(); drawCard(cardT0);
+}
+const quiet=new URLSearchParams(location.search).get('nohelp');
+function firstCard(){ // once per condition, when a round with it begins
+  if(quiet||dlgOpen()||f.cond==='clear'||path.length>1||over||!store.get(SEEN_KEY)) return;
+  if(!(store.get(SEEN_COND_KEY)||{})[f.cond]) openCard();
+}
+$('condClose').onclick=$('condOk').onclick=()=>condDlg.close();
+condDlg.addEventListener('click',e=>{ if(e.target===condDlg) condDlg.close() });
+condDlg.addEventListener('close',()=>{ cancelAnimationFrame(cardRaf); hint=performance.now(); draw(); cv.focus({preventScroll:true}) });
 
 addEventListener('resize',()=>{ size(); draw() });
 const params=new URLSearchParams(location.search);
