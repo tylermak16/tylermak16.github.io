@@ -3,9 +3,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pond | Tyler Mak</title>
 <meta name="description" content="A small game about overfitting: shape the water so that each fish sits in its own color, then see where new fish land.">
-<meta name="theme-color" content="#0a4654"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="game-frame.css">
+<meta name="theme-color" content="#0a4654"><script>try{if(JSON.parse(localStorage.getItem('pond:look'))==='day'){document.documentElement.className='day';document.querySelector('meta[name=theme-color]').content='#dcefe6'}}catch{}</script><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="game-frame.css">
 <style>
-:root{--rose:#ff7d9b}
+:root{--rose:#ff9d85;--best:#ffe6a3;--gd:#ffb3e0;--line-you:#f2fffd}
 body{display:grid;grid-template:auto auto auto auto auto/minmax(0,1fr);justify-items:center;align-content:start;padding:max(4px,env(safe-area-inset-top)) 0 12px;gap:8px}
 .gh,#top,#pond-wrap,#net-wrap,#bottom{position:relative;width:min(100% - 20px,460px)}
 #goal{font-size:15.5px;line-height:1.32;color:#e4f1fa}
@@ -15,12 +15,16 @@ body{display:grid;grid-template:auto auto auto auto auto/minmax(0,1fr);justify-i
 #sc-train.perfect b{color:var(--gold)}
 .legend{display:flex;gap:13px;font-size:14px;color:var(--muted)}
 .leg,.ek{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.leg svg{width:20px;height:12px}
-.ek i{width:18px;height:0;border-top:2.4px solid #f2fffd}
-.ek.dash i{border-top:2.4px dashed var(--gold)}
-.ek.dash-w i{border-top:2.4px dashed #f2fffdcc}
-.ek.gd i{border-top-color:var(--rose)}
-.ek.best i{border-top-color:var(--gold)}
+.leg svg{width:24px;height:14px}
+.leg .dart{fill:#9fe6bd}.leg .sun{fill:#c6b2ff}
+.look-btn{width:36px;padding:0}
+.look-btn .moon,html.day .look-btn .sun-i{display:none}
+html.day .look-btn .moon{display:block}
+.ek i{width:18px;height:0;border-top:2.4px solid var(--line-you)}
+.ek.dash i{border-top:2.4px dashed var(--best)}
+.ek.dash-w i{border-top:2.4px dashed var(--line-you)}
+.ek.gd i{border-top-color:var(--gd)}
+.ek.best i{border-top-color:var(--best)}
 #edge-legend{display:none}
 .done #edge-legend{display:flex}
 .done #fish-legend,.done #goal{display:none}
@@ -38,7 +42,7 @@ body{display:grid;grid-template:auto auto auto auto auto/minmax(0,1fr);justify-i
 #add-bend.lit{background:var(--aqua);border-color:var(--aqua);color:#031931;animation:bendPulse 1.5s ease-in-out infinite}
 #add-bend.lit small{color:#031931}
 #add-bend.soft{border-color:var(--aqua);animation:bendPulse 1.8s ease-in-out 3}
-@keyframes bendPulse{0%,100%{box-shadow:0 0 0 2px #5bf4dc33,0 0 14px #5bf4dc55}50%{box-shadow:0 0 0 5px #5bf4dc55,0 0 26px #5bf4dc99}}
+@keyframes bendPulse{0%,100%{box-shadow:0 0 0 2px color-mix(in srgb,var(--aqua) 20%,transparent),0 0 14px color-mix(in srgb,var(--aqua) 33%,transparent)}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--aqua) 33%,transparent),0 0 26px color-mix(in srgb,var(--aqua) 60%,transparent)}}
 #one-bend{display:flex;align-items:center;gap:16px;font-size:14.5px;color:var(--muted)}
 #one-bend b{color:var(--ink);font-weight:600}
 
@@ -64,7 +68,40 @@ body{display:grid;grid-template:auto auto auto auto auto/minmax(0,1fr);justify-i
 .cmp .lbl{display:block;font-size:13px;line-height:1.2;color:var(--muted)}
 .cmp .big{display:block;font-size:22px;font-weight:650;line-height:1.25}
 .cmp .sub{display:block;font-size:12.5px;color:#c9dbe8;line-height:1.3}
-.cmp.best .big{color:var(--gold)}
+.cmp.best .big{color:var(--best)}
+
+/* Day: the same page in soft light. Dusk keeps the site's dark page. */
+html.day{--ink:#102f35;--muted:#3d585d;--aqua:#0a685c;--gold:#7d5300;--rose:#a93a26;--best:#23343a;--gd:#96285f;--line-you:#fff;--line:#1d4a4a30;color-scheme:light;background:#f3efe5}
+html.day body{background:linear-gradient(#d9eee4 0,#e9f2e9 28%,#f4f1e7 64%,#f3efe5)}
+html.day .rays{opacity:.9}
+html.day .rays::before{background:repeating-linear-gradient(101deg,#fff0 0 70px,#ffffff80 96px,#fff0 140px 190px,#ffffff55 214px,#fff0 250px 330px)}
+html.day :focus-visible{outline-color:#8a4b00}
+html.day .gbtn{border-color:#1d4a4a55;background:#ffffffa6}
+html.day .gbtn:hover,html.day .pill:hover:not(:disabled){background:#fff}
+html.day .seg{border-color:#1d4a4a3d;background:#ffffff80}
+html.day .seg button[aria-pressed=true]{background:#cfe8da;box-shadow:inset 0 0 0 1px #0a685c80}
+html.day .pill{border-color:#0a685c80;background:#ffffffb3}
+html.day .pill.go{background:#0a685c;border-color:#0a685c;color:#fff}
+html.day .pill.go:hover:not(:disabled){background:#084f46;border-color:#084f46}
+html.day #goal{color:#1b3b41}
+html.day .gm-switches button[aria-pressed=false]{opacity:.72!important}
+html.day .leg .dart{fill:#1f6a4a}
+html.day .leg .sun{fill:#5a3ea4}
+html.day #pond-box{border-color:#1d4a4a2e;background:#dcebdc;box-shadow:0 16px 38px #2a3c2e22}
+html.day #nudge-line{color:#08554b}
+html.day #add-bend.lit,html.day #add-bend.lit small{color:#fff}
+html.day #add-bend.lit{background:#0a685c}
+html.day #net-wrap,html.day .cmp{border-color:#1d4a4a30;background:#ffffff8c}
+html.day .cmp:hover{border-color:#1d4a4a80}
+html.day .cmp[aria-pressed=true]{border-color:var(--aqua);background:#d6ecdf}
+html.day .cmp .sub{color:#35525a}
+html.day .ek i{filter:drop-shadow(0 0 1px #173a30)}
+html.day dialog#helpDlg{background:#fbf9f2;border-color:#8fae9f;box-shadow:0 24px 60px #1c302055}
+html.day dialog#helpDlg::backdrop{background:#d9e6dccc}
+html.day #slideWrap{background:#eef3e8;border-color:#1d4a4a2e}
+html.day #slideText{color:#1b3b41}
+html.day #dots button::after{background:#1d4a4a45}
+html.day #dots button[aria-current=true]::after{background:var(--aqua)}
 
 @media (min-width:900px){
   body{grid-template:1fr auto auto auto auto 1fr/372px auto;column-gap:clamp(28px,4.5vw,72px);row-gap:14px;justify-content:center;justify-items:start;align-content:center;padding:14px 24px}
@@ -84,7 +121,7 @@ body{display:grid;grid-template:auto auto auto auto auto/minmax(0,1fr);justify-i
 <body data-game="pond">
 <div class="rays"></div>
 <header class="gh">
-  <nav class="gnav"><a class="back" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Games</a><button class="gbtn" id="helpBtn" type="button">Help</button></nav>
+  <nav class="gnav"><a class="back" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Games</a><button class="gbtn look-btn" id="lookBtn" type="button"><svg class="sun-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z"/></svg></button><button class="gbtn" id="helpBtn" type="button">Help</button></nav>
   <h1>Pond<span>.</span></h1>
   <div class="seg" role="group" aria-label="Which pond"><button type="button" id="segToday" aria-pressed="false">Today</button><button type="button" id="segPrac" aria-pressed="false">Practice</button></div>
 </header>
@@ -98,8 +135,8 @@ body{display:grid;grid-template:auto auto auto auto auto/minmax(0,1fr);justify-i
   <div id="status">
     <span id="sc-train"></span>
     <div class="legend" id="fish-legend">
-      <span class="leg"><svg viewBox="0 0 22 12" aria-hidden="true"><path d="M20 6 C15 1.5 8 2 4 6 C8 10 15 10.5 20 6 Z M4 6 L0.5 2.2 L2 6 L0.5 9.8 Z" fill="#5bf4dc"/></svg>Dart</span>
-      <span class="leg"><svg viewBox="0 0 22 12" aria-hidden="true"><path d="M18 6 C15 0.6 7 0.6 4.5 6 C7 11.4 15 11.4 18 6 Z M4.5 6 L1 3 L1 9 Z" fill="#ffcf70"/></svg>Sunfish</span>
+      <span class="leg"><svg viewBox="0 0 24 14" aria-hidden="true"><path class="dart" d="M22 7C20 3.6 13 4.2 8 6.2C5 5.6 3 2.4 1 2.6C3 4.6 3.6 6 4.4 7C3.600 8 3 9.4 1 11.4C3 11.6 5 8.400 8 7.8C13 9.8 20 10.4 22 7Z"/></svg>Dart</span>
+      <span class="leg"><svg viewBox="0 0 24 14" aria-hidden="true"><path class="sun" d="M22 7C22 2.800 18 1.6 14 1.6C11 1.6 8.600 3.400 7 5.4C5.400 4.4 3 2.400 2 4C.8 5.800 .8 8.200 2 10C3 11.600 5.400 9.600 7 8.600C8.600 10.600 11 12.400 14 12.400C18 12.400 22 11.200 22 7Z"/></svg>Sunfish</span>
     </div>
     <div class="legend" id="edge-legend"></div>
   </div>
@@ -160,6 +197,307 @@ body{display:grid;grid-template:auto auto auto auto auto/minmax(0,1fr);justify-i
 <script src="game-frame.js"></script>
 <script>
 'use strict';
+// ===== The look: water, fish, lily pads. No game rules here. =====
+// Kinds of fish: 0 Dart, 1 Sunfish, 2 Veiltail (kept for a third color).
+const PondLook = (() => {
+  const P2I = Math.PI * 2;
+  const LOOKS = {
+    day: {
+      water: [[201,229,197], [220,208,238], [248,208,192]], deep: [[170,210,172], [193,176,222], [236,180,163]],
+      caustic: [255,253,240], causticA: 0.34, shadow: 'rgba(30,52,44,0.16)',
+      fish: [
+        { back:'#17503a', belly:'#4f9b72', fin:'rgba(42,112,80,0.72)', rim:'rgba(12,52,36,0.55)', spot:'rgba(214,246,224,0.75)', eye:'#06170f', ray:'rgba(220,245,228,0.35)' },
+        { back:'#44287f', belly:'#8a6ac6', fin:'rgba(104,76,170,0.70)', rim:'rgba(48,26,96,0.55)', spot:'rgba(236,226,255,0.75)', eye:'#120a28', ray:'rgba(236,228,255,0.35)' },
+        { back:'#a83f2a', belly:'#e8836a', fin:'rgba(214,98,74,0.62)', rim:'rgba(112,38,24,0.5)', spot:'rgba(255,228,218,0.75)', eye:'#2c0e06', ray:'rgba(255,230,220,0.4)' }
+      ],
+      pale: [
+        { back:'#d3ead0', belly:'#f4faee', fin:'rgba(232,246,226,0.82)', rim:'rgba(70,116,84,0.70)', eye:'#5d7f68' },
+        { back:'#ded3f4', belly:'#f8f4fd', fin:'rgba(238,232,251,0.82)', rim:'rgba(104,86,148,0.70)', eye:'#75669b' },
+        { back:'#fbd9cd', belly:'#fff4ef', fin:'rgba(255,232,224,0.82)', rim:'rgba(160,90,72,0.70)', eye:'#97695c' }
+      ],
+      pad: ['#b7d69f', '#8cb879', '#6c9a5e'], vein: 'rgba(240,250,226,0.45)', bloom: '#fbe3da', heart: '#f0bd52'
+    },
+    dusk: {
+      water: [[39,75,65], [60,49,90], [89,53,57]], deep: [[27,56,48], [43,35,68], [64,37,43]],
+      caustic: [165,190,202], causticA: 0.15, shadow: 'rgba(4,8,14,0.30)',
+      fish: [
+        { back:'#6fdcaa', belly:'#e2fff0', fin:'rgba(150,240,194,0.66)', rim:'rgba(214,255,234,0.6)', spot:'rgba(255,255,255,0.9)', eye:'#0b2b20', ray:'rgba(255,255,255,0.35)', glow:'#82ebb6' },
+        { back:'#ac90f6', belly:'#efe8ff', fin:'rgba(190,168,255,0.66)', rim:'rgba(232,222,255,0.6)', spot:'rgba(255,255,255,0.9)', eye:'#1c1240', ray:'rgba(255,255,255,0.35)', glow:'#bca4ff' },
+        { back:'#ff9678', belly:'#ffe9e0', fin:'rgba(255,168,140,0.66)', rim:'rgba(255,224,214,0.6)', spot:'rgba(255,255,255,0.9)', eye:'#40140a', ray:'rgba(255,255,255,0.35)', glow:'#ffa282' }
+      ],
+      pale: [
+        { back:'#93b3a1', belly:'#c3d8cc', fin:'rgba(163,190,176,0.74)', rim:'rgba(36,58,50,0.75)', eye:'#33463d' },
+        { back:'#a597c6', belly:'#cdc5e2', fin:'rgba(174,162,204,0.74)', rim:'rgba(48,40,72,0.75)', eye:'#433b5c' },
+        { back:'#b89a96', belly:'#d6c4c0', fin:'rgba(192,168,164,0.72)', rim:'rgba(76,46,46,0.75)', eye:'#5a3c38' }
+      ],
+      pad: ['#4d7a68', '#365e51', '#27483f'], vein: 'rgba(196,232,216,0.20)', bloom: '#e9c8ca', heart: '#e8cf95'
+    }
+  };
+  const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+
+  // ----- Water -----
+  // cell: Uint8Array(N*N) of region numbers. px: how wide the pond is on screen. Paints an N x N picture that is scaled up.
+  const scratch = {};
+  function water(img, cell, N, px, look) {
+    const L = LOOKS[look], n = N * N;
+    const s = scratch[N] || (scratch[N] = { d: new Float32Array(n), o: new Uint8Array(n) });
+    const d = s.d, o = s.o;
+    for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
+      d[i] = 1e6; o[i] = cell[i];
+      const c = cell[i];
+      if (x && cell[i-1] !== c) { d[i] = .5; o[i] = cell[i-1]; }
+      else if (x < N-1 && cell[i+1] !== c) { d[i] = .5; o[i] = cell[i+1]; }
+      else if (y && cell[i-N] !== c) { d[i] = .5; o[i] = cell[i-N]; }
+      else if (y < N-1 && cell[i+N] !== c) { d[i] = .5; o[i] = cell[i+N]; }
+    }
+    const look1 = (i, j, w) => { if (d[j] + w < d[i] && cell[j] === cell[i]) { d[i] = d[j] + w; o[i] = o[j]; } };
+    for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
+      if (x) look1(i, i-1, 1);
+      if (y) { look1(i, i-N, 1); if (x) look1(i, i-N-1, 1.414); if (x < N-1) look1(i, i-N+1, 1.414); }
+    }
+    for (let y = N-1, i = n-1; y >= 0; y--) for (let x = N-1; x >= 0; x--, i--) {
+      if (x < N-1) look1(i, i+1, 1);
+      if (y < N-1) { look1(i, i+N, 1); if (x < N-1) look1(i, i+N+1, 1.414); if (x) look1(i, i+N-1, 1.414); }
+    }
+    const data = img.data, texel = px / N;
+    for (let y = 0, i = 0; y < N; y++) {
+      const ey = Math.min(y + .5, N - y - .5) / N;
+      for (let x = 0; x < N; x++, i++) {
+        const c = cell[i], dist = d[i] * texel, ex = Math.min(x + .5, N - x - .5) / N;
+        const rx = Math.max(0, 1 - ex / .2), ry = Math.max(0, 1 - ey / .2);
+        const rim = Math.min(1, rx * rx + ry * ry);
+        const mid = smooth((dist - 12) / (px * .24)) * .55;
+        const k = Math.max(mid, rim * .95);
+        const a = L.water[c], b = L.deep[c];
+        let r = a[0] + (b[0] - a[0]) * k, g = a[1] + (b[1] - a[1]) * k, bl = a[2] + (b[2] - a[2]) * k;
+        if (dist < 10) {                                   // about 20 px of soft blend between two colors
+          const m = .5 * (1 - smooth(dist / 10)), q = L.water[o[i]], qd = L.deep[o[i]];
+          const qr = q[0] + (qd[0] - q[0]) * k, qg = q[1] + (qd[1] - q[1]) * k, qb = q[2] + (qd[2] - q[2]) * k;
+          r += (qr - r) * m; g += (qg - g) * m; bl += (qb - bl) * m;
+        }
+        const p = i * 4; data[p] = r; data[p+1] = g; data[p+2] = bl; data[p+3] = 255;
+      }
+    }
+  }
+
+  // Slow, large, soft caustic light: one small tile that wraps, drawn twice and drifting.
+  const tiles = {};
+  function tile(look) {
+    if (tiles[look]) return tiles[look];
+    const S = 96, c = canvas(S, S), g = c.getContext('2d'), im = g.createImageData(S, S), col = LOOKS[look].caustic;
+    for (let y = 0, p = 0; y < S; y++) for (let x = 0; x < S; x++, p += 4) {
+      const u = x / S * P2I, v = y / S * P2I;
+      const a = Math.sin(2*u + 1.3*Math.sin(v + .7) + .6*Math.sin(2*v)), b = Math.sin(2*v + 1.2*Math.sin(u*2 + 2.1) + u), e = Math.sin(u - v + 1.4*Math.sin(u + v));
+      const k = Math.max(0, 1 - Math.abs(a + b + e) * .75);
+      im.data[p] = col[0]; im.data[p+1] = col[1]; im.data[p+2] = col[2]; im.data[p+3] = 255 * k * k * LOOKS[look].causticA;
+    }
+    g.putImageData(im, 0, 0);
+    return tiles[look] = c;
+  }
+  // The light is laid over the small water picture, so the screen gets one picture per frame, not three.
+  const light = canvas(144, 144), lg = light.getContext('2d', { alpha: false }), patterns = {};
+  function caustics(ctx, water, x, y, size, t, look) {
+    const S = light.width, p = patterns[look] || (patterns[look] = lg.createPattern(tile(look), 'repeat'));
+    lg.setTransform(1, 0, 0, 1, 0, 0);
+    lg.drawImage(water, 0, 0, S, S);
+    for (const [k, vx, vy] of [[1.15, .011, .007], [.8, -.009, .012]]) {
+      const z = S * k / 96;
+      p.setTransform(new DOMMatrix([z, 0, 0, z, (t * vx * S) % (S * k), (t * vy * S) % (S * k)]));
+      lg.fillStyle = p; lg.fillRect(0, 0, S, S);
+    }
+    ctx.drawImage(light, x, y, size, size);
+  }
+
+  // ----- Fish -----
+  const SPEC = [
+    { body: .70, wide: .120, a: .56, b: .95, ped: .026, amp: .075, k: 3.0, len: 1.00 },   // Dart: slim little koi
+    { body: .72, wide: .265, a: .50, b: .66, ped: .050, amp: .050, k: 2.2, len: .84 },    // Sunfish: round and plump
+    { body: .52, wide: .150, a: .50, b: .80, ped: .030, amp: .055, k: 2.4, len: 1.20 }    // Veiltail: long veil
+  ];
+  const N = 18;
+  function spine(sp, L, ph) {
+    const S = SPEC[sp], pts = [];
+    let norm = 0; for (let i = 1; i < 40; i++) { const u = i / 40; norm = Math.max(norm, u ** S.a * (1 - u) ** S.b); }
+    const nose = .5 * L, len = S.body * L;
+    const at = u => Math.sin(ph - u * S.k) * S.amp * L * (.1 + .9 * u * u) - Math.sin(ph) * S.amp * L * .12 * (1 - u);
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, e = .5 - .5 * Math.cos(u * Math.PI), v = u * .5 + e * .5;     // more points at the round nose
+      pts.push({ u: v, x: nose - v * len, y: at(v), w: S.wide * L * (v ** S.a * (1 - v) ** S.b) / norm + S.ped * L * v });
+    }
+    for (let i = 0; i <= N; i++) {
+      const p = pts[i], q = pts[Math.min(N, i+1)], r = pts[Math.max(0, i-1)];
+      const dx = q.x - r.x, dy = q.y - r.y, d = Math.hypot(dx, dy) || 1;
+      p.nx = dy / d; p.ny = -dx / d;
+    }
+    return { pts, at, S, len, nose };
+  }
+  // One closed curve through the midpoints: no corners anywhere.
+  function loop(g, P) {
+    const n = P.length;
+    g.beginPath();
+    g.moveTo((P[n-1][0] + P[0][0]) / 2, (P[n-1][1] + P[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i+1) % n]; g.quadraticCurveTo(a[0], a[1], (a[0]+b[0]) / 2, (a[1]+b[1]) / 2); }
+    g.closePath();
+  }
+  function bodyPath(g, s) {
+    const P = [];
+    for (let i = 1; i <= N; i++) { const p = s.pts[i]; P.push([p.x + p.nx * p.w, p.y + p.ny * p.w]); }
+    for (let i = N; i >= 1; i--) { const p = s.pts[i]; P.push([p.x - p.nx * p.w, p.y - p.ny * p.w]); }
+    const a = s.pts[1];
+    P.push([s.nose + a.w * .06, a.y - a.w * .55], [s.nose + a.w * .06, a.y + a.w * .55]);
+    loop(g, P);
+  }
+  function finPaths(g, sp, L, ph, s, draw) {
+    const end = s.pts[N], tx = end.x, ty = end.y, sw = Math.sin(ph - s.S.k - 1.1), sw2 = Math.sin(ph - s.S.k - 2.2), flap = Math.sin(ph - 1.2);
+    const root = u => { let i = 0; while (i < N - 1 && s.pts[i].u < u) i++; return s.pts[i]; };
+    // side fins
+    const F = [[.30, .17, .085, .9], [.30, .21, .12, .9], [.34, .24, .10, 1]][sp];
+    for (const side of [-1, 1]) {
+      const p = root(F[0]), bx = p.x, by = p.y + side * p.w * .82, fl = F[1] * L, fw = F[2] * L, f = flap * side * L * .022;
+      g.beginPath();
+      g.moveTo(bx + fw * .35, by - side * p.w * .2);
+      g.bezierCurveTo(bx + fw * .25, by + side * fw * .9 + f, bx - fl * .55, by + side * fw * 1.35 + f * 1.6, bx - fl, by + side * fw * .95 + f * 2);
+      g.bezierCurveTo(bx - fl * .95, by + side * fw * .35 + f, bx - fl * .55, by + side * fw * .05, bx - fw * .45, by - side * p.w * .25);
+      g.closePath(); draw();
+    }
+    if (sp === 0) {                       // soft tail with two lobes
+      const l = .31 * L, sp_ = .155 * L, y1 = ty + sw * .055 * L, y2 = ty + sw2 * .085 * L, w = end.w;
+      g.beginPath();
+      g.moveTo(tx + .03 * L, ty - w);
+      g.bezierCurveTo(tx - l * .35, y1 - sp_ * .35, tx - l * .5, y2 - sp_ * 1.05, tx - l, y2 - sp_);
+      g.bezierCurveTo(tx - l * 1.02, y2 - sp_ * .45, tx - l * .62, y2 - sp_ * .18, tx - l * .52, y1);
+      g.bezierCurveTo(tx - l * .62, y2 + sp_ * .18, tx - l * 1.02, y2 + sp_ * .45, tx - l, y2 + sp_);
+      g.bezierCurveTo(tx - l * .5, y2 + sp_ * 1.05, tx - l * .35, y1 + sp_ * .35, tx + .03 * L, ty + w);
+      g.closePath(); draw();
+    } else if (sp === 1) {                // short round fan
+      const l = .24 * L, sp_ = .19 * L, y2 = ty + sw * .07 * L, w = end.w;
+      g.beginPath();
+      g.moveTo(tx + .04 * L, ty - w);
+      g.bezierCurveTo(tx - l * .35, ty - sp_ * .5, tx - l * .75, y2 - sp_ * 1.15, tx - l, y2 - sp_ * .62);
+      g.bezierCurveTo(tx - l * 1.22, y2 - sp_ * .2, tx - l * 1.22, y2 + sp_ * .2, tx - l, y2 + sp_ * .62);
+      g.bezierCurveTo(tx - l * .75, y2 + sp_ * 1.15, tx - l * .35, ty + sp_ * .5, tx + .04 * L, ty + w);
+      g.closePath(); draw();
+    } else {                              // long veil
+      const l = .56 * L, y1 = ty + sw * .08 * L, y2 = ty + sw2 * .13 * L, w = end.w;
+      for (const side of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(tx + .03 * L, ty + side * w * .2);
+        g.bezierCurveTo(tx - l * .2, y1 + side * .17 * L, tx - l * .6, y2 + side * .21 * L, tx - l, y2 + side * .12 * L);
+        g.bezierCurveTo(tx - l * .72, y2 + side * .07 * L, tx - l * .45, y1 + side * .01 * L, tx + .03 * L, ty - side * w * .4);
+        g.closePath(); draw();
+      }
+    }
+  }
+  function paintFish(g, sp, sorted, L, ph, look) {
+    const s = spine(sp, L, ph), C = sorted ? LOOKS[look].fish[sp] : LOOKS[look].pale[sp];
+    const lw = Math.max(1, L * .028);
+    g.lineJoin = g.lineCap = 'round';
+    g.fillStyle = C.fin; g.strokeStyle = C.rim;
+    finPaths(g, sp, L, ph, s, () => { g.fill(); if (!sorted) { g.lineWidth = lw * .8; g.stroke(); } });
+    const W = s.S.wide * L, gr = g.createLinearGradient(0, -W * 1.1, 0, W * 1.1);
+    gr.addColorStop(0, C.back); gr.addColorStop(.32, C.back); gr.addColorStop(1, C.belly);
+    bodyPath(g, s); g.fillStyle = gr; g.fill();
+    g.strokeStyle = C.rim; g.lineWidth = sorted ? lw * .6 : lw * 1.15; g.stroke();
+    const p = i => { let k = 0; while (k < N - 1 && s.pts[k].u < i) k++; return s.pts[k]; };
+    if (sorted) {
+      const a = p(.34);                                   // one small light spot
+      g.fillStyle = C.spot; g.beginPath(); g.ellipse(a.x, a.y - a.w * .34, L * .055, a.w * .24, Math.atan(Math.cos(ph) * .15), 0, P2I); g.fill();
+      g.strokeStyle = C.ray; g.lineWidth = lw * .8; g.beginPath();
+      g.moveTo(p(.46).x, p(.46).y); g.quadraticCurveTo(p(.62).x, p(.62).y, p(.82).x, p(.82).y); g.stroke();
+    }
+    const e = p(.15), er = Math.max(.9, L * (sp === 1 ? .029 : .022));
+    for (const side of [-1, 1]) {
+      const ex = e.x, ey = e.y + side * e.w * .62;
+      if (sorted) { g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(ex, ey, er * 1.35, 0, P2I); g.fill(); }
+      g.fillStyle = C.eye; g.beginPath(); g.arc(ex + er * .2, ey, er, 0, P2I); g.fill();
+    }
+  }
+  // Each pose of each fish is painted once, then reused.
+  const FRAMES = 20;
+  const cache = new Map();
+  function sprite(key, L, dpr, paint, tall = .86) {
+    let c = cache.get(key);
+    if (c) return c;
+    const w = Math.ceil(L * 1.2), h = Math.ceil(L * tall);
+    c = canvas(Math.ceil(w * dpr), Math.ceil(h * dpr)); c.w = w; c.h = h;
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, c.width / 2, c.height / 2);
+    paint(g);
+    if (cache.size > 900) cache.clear();
+    cache.set(key, c);
+    return c;
+  }
+  const glows = {};
+  function glow(col) {
+    if (glows[col]) return glows[col];
+    const c = canvas(64, 64), g = c.getContext('2d'), G = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    G.addColorStop(.06, col + '6b'); G.addColorStop(.45, col + '29'); G.addColorStop(.94, col + '00');
+    g.fillStyle = G; g.fillRect(0, 0, 64, 64);
+    return glows[col] = c;
+  }
+  // L: length of a Dart in css px (the others follow from it). phase: the swim cycle. k: draw smaller or larger without repainting.
+  function fish(ctx, x, y, ang, sp, sorted, L, phase, look, dpr, k = 1, lit = sorted ? 1 : 0) {
+    const l = Math.round(L * SPEC[sp].len * 2) / 2;
+    const f = ((Math.round(phase / P2I * FRAMES) % FRAMES) + FRAMES) % FRAMES, ph = f / FRAMES * P2I;
+    const im = sprite(`f${look}${sp}${+sorted}:${l}:${dpr}:${f}`, l, dpr, g => paintFish(g, sp, sorted, l, ph, look), [.58, .78, .70][sp]);
+    const S = SPEC[sp];                                  // the shadow on the floor: a soft oval, cheap to draw
+    ctx.fillStyle = LOOKS[look].shadow;
+    ctx.beginPath(); ctx.ellipse(x + l * .09 * k + Math.cos(ang) * l * k * (.5 - S.body / 2), y + l * .17 * k + Math.sin(ang) * l * k * (.5 - S.body / 2), l * S.body * k / 2, l * S.wide * k * .9, ang, 0, P2I); ctx.fill();
+    if (lit > .01 && look === 'dusk') {                   // a sorted fish glows its color; the glow swells in and fades out
+      const e = smooth(lit), r = L * k * 1.04 * (.55 + .45 * e), a = ctx.globalAlpha;
+      ctx.globalAlpha = a * e; ctx.drawImage(glow(LOOKS.dusk.fish[sp].glow), x - r, y - r, 2 * r, 2 * r); ctx.globalAlpha = a;
+    }
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(ang);
+    ctx.drawImage(im, -im.w * k / 2, -im.h * k / 2, im.w * k, im.h * k);
+    ctx.restore();
+  }
+
+  // ----- Lily pads, kept to the rim -----
+  const PADS = [
+    { x: .045, y: .055, r: .056, notch: .72 }, { x: .125, y: .022, r: .032, notch: 1.95 },
+    { x: .955, y: .060, r: .048, notch: 2.6, bloom: true }, { x: .958, y: .935, r: .058, notch: 3.95 },
+    { x: .885, y: .975, r: .034, notch: 5.1 }, { x: .040, y: .950, r: .044, notch: 5.75 }
+  ];
+  function padArt(look, i, R, dpr) {
+    return sprite(`p${look}${i}:${R}:${dpr}`, R * 2.2, dpr, g => {
+      const L = LOOKS[look], p = PADS[i], a0 = p.notch + .26, a1 = p.notch + P2I - .26;
+      const shape = (dx, dy) => { g.beginPath(); g.moveTo(dx, dy); g.arc(dx, dy, R, a0, a1); g.closePath(); };
+      g.lineJoin = 'round';
+      g.fillStyle = L.shadow; shape(R * .16, R * .22); g.fill();
+      const G = g.createRadialGradient(-R * .3, -R * .3, R * .1, 0, 0, R);
+      G.addColorStop(0, L.pad[0]); G.addColorStop(.7, L.pad[1]); G.addColorStop(1, L.pad[2]);
+      g.fillStyle = G; shape(0, 0); g.fill();
+      g.strokeStyle = L.vein; g.lineWidth = Math.max(.8, R * .03);
+      for (let k = 1; k <= 7; k++) { const a = a0 + (a1 - a0) * k / 8; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * R * .82, Math.sin(a) * R * .82); g.stroke(); }
+      if (p.bloom) {
+        const br = R * .34;
+        g.fillStyle = L.bloom;
+        for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + .3; g.beginPath(); g.ellipse(-R*.12 + Math.cos(a) * br * .5, R*.14 + Math.sin(a) * br * .5, br * .58, br * .3, a, 0, P2I); g.fill(); }
+        g.fillStyle = L.heart; g.beginPath(); g.arc(-R*.12, R*.14, br * .26, 0, P2I); g.fill();
+      }
+    }, 1.24);
+  }
+  // spots: where the fish are, in css px. A pad shrinks away from them and turns faint if one is still near.
+  function pads(ctx, size, spots, reach, look, dpr) {
+    PADS.forEach((p, i) => {
+      const x = p.x * size, y = p.y * size, R = Math.round(p.r * size);
+      let gap = 1e9;
+      for (const s of spots) gap = Math.min(gap, Math.hypot(s.x - x, s.y - y) - reach);
+      const k = Math.max(.55, Math.min(1, gap / R));
+      const im = padArt(look, i, R, dpr);
+      ctx.save();
+      ctx.globalAlpha = gap < R * .55 ? .32 : gap < R * 1.05 ? .55 : .96;
+      ctx.drawImage(im, x - im.w * k / 2, y - im.h * k / 2, im.w * k, im.h * k);
+      ctx.restore();
+    });
+  }
+  return { LOOKS, PADS, water, caustics, fish, pads };
+})();
+</script>
+<script>
+'use strict';
 
 // ===== Utilities & Constants =====
 const $ = id => document.getElementById(id);
@@ -168,13 +506,23 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const outC = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 const TAU = Math.PI * 2;
 const sound = GameFrame.sound;
-const AQUA = '#5bf4dc', GOLD = '#ffcf70', VIOLET = '#a79bff', ROSE = '#ff7d9b';
+// Canvas colors for the two looks. All six digit hex, so that an alpha can be added.
+const THEMES = {
+  dusk: { acc:'#5bf4dc', warn:'#ffe08a', dart:'#9fe6bd', sun:'#c6b2ff', miss:'#ff9d85', best:'#ffe6a3', gd:'#ffb3e0',
+    line:'#f7fffb', halo:'#e6fff236', ink:'#f5fbff', soft:'#c2d8e6', faint:'#8aa5bb', edge:'#04192c', card:'#04192c', cardLine:'#a3d5e040',
+    dartFill:'#143c30', dartLit:'#2b7358', sunFill:'#2e2452', sunLit:'#594694', inFill:'#062233', knob:'#ffffff', endDot:'#cfeee2', slide:'#031426', on:'#04222a' },
+  day: { acc:'#0a685c', warn:'#9a6400', dart:'#24704e', sun:'#5f42ab', miss:'#b23d27', best:'#23343a', gd:'#96285f',
+    line:'#ffffff', halo:'#1f463847', ink:'#102f35', soft:'#35525a', faint:'#48666d', edge:'#2d5047', card:'#fdfcf7', cardLine:'#1d4a4a3d',
+    dartFill:'#d5ecd8', dartLit:'#b4dfbe', sunFill:'#e5ddf6', sunLit:'#cfc0ef', inFill:'#ffffff', knob:'#ffffff', endDot:'#e1f0e6', slide:'#eef3e8', on:'#ffffff' }
+};
+let look = 'dusk', TH = THEMES.dusk;
 const FONT = '"Segoe UI",system-ui,-apple-system,sans-serif';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const D = new Date();
 const dayStr = [D.getFullYear(), D.getMonth()+1, D.getDate()].map(v => String(v).padStart(2,'0')).join('-');
 const dayNum = Math.floor(Date.UTC(D.getFullYear(), D.getMonth(), D.getDate()) / 864e5);
 const Q = new URLSearchParams(location.search);
+const LOOK_KEY = 'pond:look';
 const SEEN_HELP = 'pond:seen-help';
 const SEEN_DAILY_NUDGE = 'pond:daily-nudge';
 const FIRST_KEY = 'pond:first';
@@ -286,7 +634,7 @@ function closestOnContour(segs, px, py) {
 }
 
 // ===== The border: a chain of corner points =====
-// net.pts = [end, corner, ..., end]; both ends lie beyond the rim; net.side says which hand the blue water is on.
+// net.pts = [end, corner, ..., end]; both ends lie beyond the rim; net.side says which hand the Dart water is on.
 // n nodes = n straight pieces = n-1 corners. netFromCorners turns the points into exact weights.
 // net.near is set when weights dragged in the network drawing made a shape that no chain matches.
 // A border given as corner points becomes the exact weights of the pond's network: sum v*relu(wx*x+wy*y+b)+b0.
@@ -380,7 +728,7 @@ function shapeNet(pts, side, prev) {
   const r = netFromCorners(pts, side);
   if (r.bad > 1e-9) return null;
   const net = r.net;
-  for (let k = 0; k < m; k++) {                                          // blue on one hand, amber on the other
+  for (let k = 0; k < m; k++) {                                          // Dart water on one hand, Sunfish water on the other
     const c = clipSeg(pts[k], pts[k + 1], 0.99); if (!c) continue;
     const n = normalOf(pts[k], pts[k + 1]), e = 0.006 * side;
     for (let t = 0.04; t < 1; t += 0.092) {
@@ -753,7 +1101,7 @@ function makeTutorialPond(idx) {
     const startNet = { b0: -0.55, nodes: [{ wx: 1.55, wy: 0.72, b: 0.28, v: 1.5, t: 0 }] };
     return {
       seed: 7001, mode: 'first', level: 0, maxNodes: 1, recNodes: 1,
-      goal: 'Darts belong in blue water, Sunfish in amber. Drag the edge to slide it.',
+      goal: 'Darts belong in green water, Sunfish in lavender. Drag the edge to slide it.',
       train: decorateFish(rawTr, rng, false),
       test: decorateFish(rawTe, rng, true),
       startNet
@@ -879,6 +1227,7 @@ let nodeActivity = [];
 
 // Offscreen water bitmap + Marching Squares contour caches
 const GRID = 144, CG = 72;
+const cells = {};
 const waterCv = document.createElement('canvas');
 waterCv.width = waterCv.height = GRID;
 const wg = waterCv.getContext('2d');
@@ -955,45 +1304,26 @@ function computeContour(netObj) {
   return segs;
 }
 
-function paintWaterBitmap(netObj, cvTarget, imgTarget) {
-  const gT = cvTarget.getContext('2d');
-  const d = imgTarget.data;
-  const Wg = cvTarget.width, Hg = cvTarget.height;
+// The picture of the water: the network says which color each point is, PondLook shades it.
+function paintWaterBitmap(netObj, cvTarget, imgTarget, px) {
+  const N = cvTarget.width, cell = cells[N] || (cells[N] = new Uint8Array(N * N));
   const ns = netObj.nodes, K = ns.length, b0 = netObj.b0;
-  let ptr = 0;
-  for (let iy = 0; iy < Hg; iy++) {
-    const y = -1 + 2 * (iy + 0.5) / Hg, y2 = y * y;
-    for (let ix = 0; ix < Wg; ix++) {
-      const x = -1 + 2 * (ix + 0.5) / Wg;
+  for (let iy = 0, i = 0; iy < N; iy++) {
+    const y = -1 + 2 * (iy + 0.5) / N;
+    for (let ix = 0; ix < N; ix++, i++) {
+      const x = -1 + 2 * (ix + 0.5) / N;
       let out = b0;
-      for (let k = 0; k < K; k++) {
-        const n = ns[k], z = n.wx * x + n.wy * y + n.b;
-        if (z > 0) out += n.v * z;
-      }
-      const t = 0.5 + 0.5 * Math.tanh(out * 3.8);
-      const mag = Math.min(1, Math.abs(out) * 0.55);
-      const vig = 1 - 0.24 * Math.min(1, (x * x + y2) * 0.52);
-      let tex = 0;
-      if (t > 0.55) tex = Math.sin(iy * 0.52 + ix * 0.08) * 3.8 * (t - 0.5) * 2;
-      else if (t < 0.45) {
-        const st = ((ix & 3) === 0 && (iy & 3) === 0) ? 7.5 : (((ix + 2) & 3) === 0 && ((iy + 2) & 3) === 0 ? 4.5 : 0);
-        tex = st * (0.5 - t) * 2;
-      }
-      const aR = 11 + mag * 15, aG = 68 + mag * 60, aB = 84 + mag * 58;
-      const bR = 88 + mag * 76, bG = 54 + mag * 46, bB = 18 + mag * 14;
-      const rim = Math.exp(-out * out * 24) * 22;
-      d[ptr++] = clamp((bR + (aR - bR) * t) * vig + tex + rim, 0, 255);
-      d[ptr++] = clamp((bG + (aG - bG) * t) * vig + tex + rim * 1.1, 0, 255);
-      d[ptr++] = clamp((bB + (aB - bB) * t) * vig + tex + rim * 1.05, 0, 255);
-      d[ptr++] = 255;
+      for (let k = 0; k < K; k++) { const n = ns[k], z = n.wx * x + n.wy * y + n.b; if (z > 0) out += n.v * z; }
+      cell[i] = out >= 0 ? 0 : 1;                       // 0 is Dart water, 1 is Sunfish water
     }
   }
-  gT.putImageData(imgTarget, 0, 0);
+  PondLook.water(imgTarget, cell, N, px, look);
+  cvTarget.getContext('2d').putImageData(imgTarget, 0, 0);
 }
 
 function rebuildField() {
   const cur = activeNet();
-  paintWaterBitmap(cur, waterCv, waterImg);
+  paintWaterBitmap(cur, waterCv, waterImg, PW);
   contourSegs = computeContour(cur);
   const ov = overlayNet();
   overlaySegs = ov ? computeContour(ov) : [];
@@ -1019,133 +1349,38 @@ function drawGlow(ctx, x, y, r, col, a = 1) {
   }
   ctx.save();
   ctx.globalAlpha *= a;
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = look === 'day' ? 'source-over' : 'lighter';
   ctx.drawImage(s, x - r, y - r, 2 * r, 2 * r);
   ctx.restore();
 }
 
-// ===== Fish Drawing (Top-Down Pond View, Highlighted Lost New Fish at End) =====
-function drawFish(ctx, x, y, ang, species, sorted, isNew, scale, wiggle, opts = {}) {
-  const dim = opts.dim || 1;
-  const lostByTwist = !!opts.lostByTwist;
-  const pulse = opts.pulse || 0;
-
-  // Missed new fish spotlight backdrop (makes lost new fish unmistakably stand out!)
-  if (isNew && !sorted) {
-    ctx.save();
-    drawGlow(ctx, x, y, (26 + pulse * 5) * scale, ROSE, lostByTwist ? 0.85 : 0.62);
-    ctx.beginPath();
-    ctx.arc(x, y, 14.5 * scale, 0, TAU);
-    ctx.fillStyle = '#2d081688';
-    ctx.fill();
-    ctx.restore();
+// ===== Fish (shapes and colors are in PondLook) =====
+// species: 1 Dart, 0 Sunfish. len: a Dart's length on screen.
+function drawFish(ctx, x, y, ang, species, sorted, isNew, len, phase, opts = {}) {
+  const dim = opts.dim || 1, k = opts.k || 1, r = len * k * 0.45, missed = isNew && !sorted;
+  if (missed) {                                          // a missed new fish: coral spotlight
+    drawGlow(ctx, x, y, r * (1.75 + (opts.pulse || 0) * 0.3), TH.miss, opts.lostByTwist ? 0.9 : 0.65);
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+    ctx.fillStyle = look === 'day' ? '#fff2ecb0' : '#2a101699'; ctx.fill(); ctx.restore();
   }
-
   ctx.save();
   ctx.globalAlpha *= dim;
-  ctx.translate(x, y);
-  ctx.rotate(ang);
-  ctx.scale(scale, scale);
-
-  if (species === 1) {
-    if (sorted) drawGlow(ctx, 0, 0, 21, AQUA, isNew ? 0.56 : 0.40);
-    const tail = wiggle * 3.2;
-    ctx.fillStyle = sorted ? '#5bf4dcbb' : '#58909c99';
-    ctx.beginPath();
-    ctx.moveTo(3, -3); ctx.quadraticCurveTo(-2, -10.5, -5.5, -7.5); ctx.lineTo(-2, -3);
-    ctx.moveTo(3, 3); ctx.quadraticCurveTo(-2, 10.5, -5.5, 7.5); ctx.lineTo(-2, 3);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-7.5, 0);
-    ctx.quadraticCurveTo(-12.5, -6.5 + tail * 0.6, -15.5, -5.5 + tail);
-    ctx.quadraticCurveTo(-11.5, tail * 0.5, -15.5, 5.5 + tail);
-    ctx.quadraticCurveTo(-12.5, 6.5 + tail * 0.6, -7.5, 0);
-    ctx.fillStyle = sorted ? '#7efce8' : (isNew ? '#70d8cf' : '#4fb9bd');
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(12.5, 0);
-    ctx.bezierCurveTo(8, -4.6, -2, -4.8, -8.5, 0);
-    ctx.bezierCurveTo(-2, 4.8, 8, 4.6, 12.5, 0);
-    ctx.fillStyle = sorted ? '#6ffae4' : (isNew ? '#54d0c4' : '#1f7f8b');
-    ctx.fill();
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = sorted ? '#eafffa' : (isNew ? '#ffffffdd' : '#9ff3ea');
-    ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(7.5, 0); ctx.lineTo(-4.5, 0);
-    ctx.strokeStyle = sorted ? '#ffffffcc' : '#b4f0f588';
-    ctx.lineWidth = 1.3; ctx.lineCap = 'round'; ctx.stroke();
-    ctx.fillStyle = '#031d29';
-    ctx.beginPath(); ctx.arc(8.2, -1.7, 1.0, 0, TAU); ctx.arc(8.2, 1.7, 1.0, 0, TAU); ctx.fill();
+  PondLook.fish(ctx, x, y, ang, species === 1 ? 0 : 1, sorted, len, phase, look, Ppx, k, opts.lit);
+  ctx.restore();
+  if (!isNew) return;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+  if (missed) {
+    ctx.lineWidth = 4; ctx.strokeStyle = TH.card + 'cc'; ctx.stroke();
+    ctx.lineWidth = 2.3; ctx.strokeStyle = TH.miss; ctx.stroke();
+    if (opts.lostByTwist) {
+      ctx.beginPath(); ctx.arc(x, y, r + 4 + (opts.pulse || 0) * 2, 0, TAU);
+      ctx.lineWidth = 1.5; ctx.strokeStyle = TH.miss; ctx.setLineDash([4, 3]); ctx.stroke();
+    }
   } else {
-    if (sorted) drawGlow(ctx, 0, 0, 21, GOLD, isNew ? 0.56 : 0.40);
-    const tail = wiggle * 2.6;
-    ctx.fillStyle = sorted ? '#ffcf70bb' : '#9c7c5499';
-    ctx.beginPath();
-    ctx.ellipse(0.5, -7.2, 3.8, 2.2, -0.45, 0, TAU);
-    ctx.ellipse(0.5, 7.2, 3.8, 2.2, 0.45, 0, TAU);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-7.2, 0);
-    ctx.quadraticCurveTo(-13.5, -5.8 + tail, -13.8, tail);
-    ctx.quadraticCurveTo(-13.5, 5.8 + tail, -7.2, 0);
-    ctx.fillStyle = sorted ? '#ffd989' : (isNew ? '#f2bd6b' : '#c08f45');
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(10.2, 0);
-    ctx.bezierCurveTo(7.5, -7.8, -3.5, -7.8, -8.2, 0);
-    ctx.bezierCurveTo(-3.5, 7.8, 7.5, 7.8, 10.2, 0);
-    ctx.fillStyle = sorted ? '#ffcb66' : (isNew ? '#e6ac52' : '#94692a');
-    ctx.fill();
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = sorted ? '#fff5dc' : (isNew ? '#ffffffdd' : '#ffdf9c');
-    ctx.stroke();
-    ctx.strokeStyle = sorted ? '#fff4d4cc' : '#e0c49a88';
-    ctx.lineWidth = 1.4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(2.2, -3.2); ctx.lineTo(2.2, 3.2); ctx.moveTo(-2.2, -2.5); ctx.lineTo(-2.2, 2.5); ctx.stroke();
-    ctx.fillStyle = '#291704';
-    ctx.beginPath(); ctx.arc(6.6, -2.4, 1.05, 0, TAU); ctx.arc(6.6, 2.4, 1.05, 0, TAU); ctx.fill();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = look === 'day' ? '#1f463855' : '#ffffff42'; ctx.stroke();
   }
   ctx.restore();
-
-  // Ring markers
-  if (isNew && !sorted) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, 14.5 * scale, 0, TAU);
-    ctx.lineWidth = 3.8;
-    ctx.strokeStyle = '#041222cc';
-    ctx.stroke();
-    ctx.lineWidth = 2.3;
-    ctx.strokeStyle = ROSE;
-    ctx.stroke();
-    if (lostByTwist) {
-      ctx.beginPath();
-      ctx.arc(x, y, (18.5 + pulse * 2.2) * scale, 0, TAU);
-      ctx.lineWidth = 1.3;
-      ctx.strokeStyle = '#ff9db0aa';
-      ctx.setLineDash([4, 3]);
-      ctx.stroke();
-    }
-    ctx.restore();
-  } else if (isNew && sorted) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, 12.2 * scale, 0, TAU);
-    ctx.lineWidth = 1.0;
-    ctx.strokeStyle = '#ffffff66';
-    ctx.stroke();
-    ctx.restore();
-  } else if (!sorted) {
-    ctx.save();
-    ctx.globalAlpha *= dim;
-    ctx.beginPath();
-    ctx.arc(x, y, 12.2 * scale, 0, TAU);
-    ctx.lineWidth = 1.1;
-    ctx.strokeStyle = '#ffb3c2cc';
-    ctx.setLineDash([2.5, 3.5]);
-    ctx.stroke();
-    ctx.restore();
-  }
 }
 
 // ===== Draw a Contour Polyline Helper =====
@@ -1185,7 +1420,7 @@ function drawDot(ctx, x, y, r, col) {
   ctx.save();
   ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
   ctx.fillStyle = col; ctx.fill();
-  ctx.lineWidth = 2.2; ctx.strokeStyle = '#04192c'; ctx.stroke();
+  ctx.lineWidth = 2.2; ctx.strokeStyle = TH.edge; ctx.stroke();
   ctx.restore();
 }
 
@@ -1194,7 +1429,7 @@ function drawPullHandle(ctx, x, y, nx, ny, r, opts = {}) {
   const active = !!opts.active;
   const focused = !!opts.focused;
   const atLimit = !!opts.atLimit;
-  const col = atLimit ? GOLD : AQUA;
+  const col = atLimit ? TH.warn : TH.acc;
   ctx.save();
 
   drawGlow(ctx, x, y, r * (active ? 3.2 : 2.3), col, active ? 0.65 : 0.42);
@@ -1204,29 +1439,29 @@ function drawPullHandle(ctx, x, y, nx, ny, r, opts = {}) {
     ctx.beginPath();
     ctx.arc(x, y, r + 5, 0, TAU);
     ctx.lineWidth = 2.6;
-    ctx.strokeStyle = '#ffc475';
+    ctx.strokeStyle = look === 'day' ? '#8a4b00' : '#ffc475';
     ctx.stroke();
   }
 
   // Main luminous ring
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
-  ctx.fillStyle = active ? '#06263bf0' : '#052034d8';
+  ctx.fillStyle = TH.card + (active ? 'f0' : 'd8');
   ctx.fill();
   ctx.lineWidth = active ? 2.6 : 2.0;
-  ctx.strokeStyle = active ? '#ffffff' : col;
+  ctx.strokeStyle = active ? TH.ink : col;
   ctx.stroke();
 
   // Inner dot
   ctx.beginPath();
   ctx.arc(x, y, Math.max(2.6, r * 0.28), 0, TAU);
-  ctx.fillStyle = active ? '#ffffff' : col;
+  ctx.fillStyle = active ? TH.ink : col;
   ctx.fill();
 
   // Subtle pull chevrons along border normal when idle/hovered/focused
   if (!active && (nx !== 0 || ny !== 0)) {
     const a = Math.atan2(ny, nx);
-    ctx.strokeStyle = focused ? '#ffc475dd' : '#e6fffbcc';
+    ctx.strokeStyle = focused ? (look === 'day' ? '#8a4b00' : '#ffc475') : look === 'day' ? '#12403a' : '#f0fffb';
     ctx.lineWidth = 1.6;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -1251,11 +1486,11 @@ function drawPullHandle(ctx, x, y, nx, ny, r, opts = {}) {
     const ty = clamp(y + uy * (r + 28), 22, PH - 22);
     ctx.font = `600 12px ${FONT}`;
     const w = ctx.measureText(opts.tag).width + 14;
-    ctx.fillStyle = '#04192ce6';
-    ctx.strokeStyle = '#a3d5e077';
+    ctx.fillStyle = TH.card + 'f0';
+    ctx.strokeStyle = TH.cardLine;
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(tx - w / 2, ty - 11, w, 22, 99); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e8f7ff';
+    ctx.fillStyle = TH.ink;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(opts.tag, tx, ty + 0.5);
   }
@@ -1265,7 +1500,7 @@ function drawPullHandle(ctx, x, y, nx, ny, r, opts = {}) {
 function drawTether(ctx, bx, by, fx, fy, atLimit) {
   const dist = Math.hypot(fx - bx, fy - by);
   if (dist < 6) return;
-  const col = atLimit ? GOLD : AQUA;
+  const col = atLimit ? TH.warn : TH.acc;
   ctx.save();
   ctx.strokeStyle = col + (atLimit ? 'cc' : '88');
   ctx.lineWidth = atLimit ? 2.2 : 1.7;
@@ -1281,7 +1516,12 @@ function drawTether(ctx, bx, by, fx, fy, atLimit) {
 }
 
 // ===== Pond Rendering =====
+let litAt = 0;
+function glowStep(f, ok, step) {                 // f.lit runs from 0 to 1 in about half a second
+  return f.lit = f.lit === undefined || calm ? +ok : clamp(f.lit + (ok ? step : -step), 0, 1);
+}
 function renderPond(now) {
+  const step = clamp(now - litAt, 0, 100) / 500; litAt = now;
   if (fieldDirty) rebuildField();
   const cur = activeNet();
   pg.setTransform(Ppx, 0, 0, Ppx, 0, 0);
@@ -1289,20 +1529,22 @@ function renderPond(now) {
 
   // 1) Water bitmap
   pg.imageSmoothingEnabled = true;
-  pg.drawImage(waterCv, 0, 0, PW, PH);
+  PondLook.caustics(pg, waterCv, 0, 0, PW, calm ? 3 : now * 0.001, look);
 
   // 2) Active f(x,y)=0 edge
   if (phase === 'done') {
-    const mainCol = viewMode === 'best' ? GOLD : viewMode === 'gd' ? ROSE : '#f2fffde8';
-    if (cur.pts && !cur.near) strokeChain(pg, cur.pts, toPX, toPY, mainCol, 2.4, '#03122288', 6.5);
-    else strokeContour(pg, contourSegs, toPX, toPY, mainCol, 2.4, '#03122288', 6.5);
+    const mainCol = viewMode === 'best' ? TH.best : viewMode === 'gd' ? TH.gd : TH.line;
+    const halo = look === 'day' ? (viewMode === 'user' ? '#1f463880' : '#ffffffaa') : '#03122288';
+    if (cur.pts && !cur.near) strokeChain(pg, cur.pts, toPX, toPY, mainCol, 2.4, halo, 6.5);
+    else strokeContour(pg, contourSegs, toPX, toPY, mainCol, 2.4, halo, 6.5);
     if (overlaySegs.length) {
-      const ovCol = viewMode === 'best' ? '#f2fffddd' : GOLD;
-      strokeContour(pg, overlaySegs, toPX, toPY, ovCol, 2.3, '#031222aa', 5.2, [7, 6]);
+      const ovCol = viewMode === 'best' ? TH.line : TH.best;
+      const ovHalo = look === 'day' ? (viewMode === 'best' ? '#1f463880' : '#ffffffaa') : '#031222aa';
+      strokeContour(pg, overlaySegs, toPX, toPY, ovCol, 2.3, ovHalo, 5.2, [7, 6]);
     }
   } else {
-    if (cur.near) strokeContour(pg, contourSegs, toPX, toPY, '#f2fffdd8', 2.2, '#d9fff836', 8.0);
-    else strokeChain(pg, cur.pts, toPX, toPY, '#f2fffdf0', 2.2, '#d9fff836', 8.0);
+    if (cur.near) strokeContour(pg, contourSegs, toPX, toPY, TH.line, 2.2, TH.halo, 7.0);
+    else strokeChain(pg, cur.pts, toPX, toPY, TH.line, 2.2, TH.halo, 7.0);
   }
 
   // 3) Brief visual mark on the border where a newly added bend appeared
@@ -1314,9 +1556,9 @@ function renderPond(now) {
       const a = 1 - age;
       const cx = toPX(bendCue.x), cy = toPY(bendCue.y);
       pg.save();
-      drawGlow(pg, cx, cy, 24 * (0.8 + age * 0.6), AQUA, a * 0.65);
+      drawGlow(pg, cx, cy, 24 * (0.8 + age * 0.6), TH.acc, a * 0.65);
       pg.beginPath(); pg.arc(cx, cy, 6 + age * 10, 0, TAU);
-      pg.lineWidth = 2.0; pg.strokeStyle = `rgba(91,244,220,${(a * 0.9).toFixed(3)})`;
+      pg.lineWidth = 2.0; pg.strokeStyle = TH.acc; pg.globalAlpha = a * 0.9;
       pg.stroke();
       pg.restore();
     }
@@ -1340,7 +1582,10 @@ function renderPond(now) {
   }
 
   // 5) Draw fish (first fish dimmed slightly at end so new & lost fish stand out!)
-  const fScale = clamp(PW / 495, 0.74, 1.12);
+  // A Dart's length. Once the new fish are in there are three times as many, so all draw a little smaller.
+  const fishLen = 44 * clamp(PW / 495, 0.76, 1.14);
+  const crowd = phase === 'play' ? 1 : phase === 'done' || calm ? 0.82 : 1 - 0.18 * outC((now - arriveT) / 700);
+  const spots = [];
   const tSec = now * 0.001;
   const pulse = calm ? 0.5 : 0.5 + 0.5 * Math.sin(tSec * 4.2);
 
@@ -1348,17 +1593,18 @@ function renderPond(now) {
     const f = pond.train[i];
     const ok = (forward(cur, f.x, f.y) >= 0 ? 1 : 0) === f.c;
     if (phase === 'play' && f.prevOk !== null && f.prevOk !== ok && ok && !calm) {
-      ripples.push({ x: f.x, y: f.y, t0: now, dur: 520, r0: 8, r1: 30, col: f.c ? AQUA : GOLD });
+      ripples.push({ x: f.x, y: f.y, t0: now, dur: 520, r0: 8, r1: 30, col: f.c ? TH.dart : TH.sun });
     }
     if (phase === 'play' && ok && f.prevOk === false && pondDrag) sound('pond_sorted');
     if (phase === 'play' && !ok && f.prevOk === true && pondDrag) sound('pond_lost');
     f.prevOk = ok;
     const driftX = calm ? 0 : Math.cos(tSec * 0.9 + f.phase) * 2.1;
     const driftY = calm ? 0 : Math.sin(tSec * 1.15 + f.phase * 1.3) * 2.1;
-    const wig = calm ? 0 : Math.sin(tSec * (ok ? f.spd : f.spd * 1.6) + f.phase);
-    const swimAng = f.ang + (calm ? 0 : Math.sin(tSec * 0.7 + f.phase) * 0.13);
+    const wig = calm ? 0 : tSec * (ok ? f.spd : f.spd * 1.7) + f.phase;
+    const swimAng = f.ang + (calm ? 0 : Math.sin(tSec * 0.7 + f.phase) * 0.13 + (ok ? 0 : Math.sin(tSec * 2.3 + f.phase) * 0.14));
     const dim = phase === 'done' ? (ok ? 0.44 : 0.4) : 1;
-    drawFish(pg, toPX(f.x) + driftX, toPY(f.y) + driftY, swimAng, f.c, ok, false, fScale * f.sz, wig, { dim });
+    spots.push({ x: toPX(f.x), y: toPY(f.y) });
+    drawFish(pg, toPX(f.x) + driftX, toPY(f.y) + driftY, swimAng, f.c, ok, false, fishLen, wig, { dim, k: f.sz * crowd, lit: glowStep(f, ok, step) });
   }
 
   if (phase === 'arriving' || phase === 'done') {
@@ -1374,7 +1620,7 @@ function renderPond(now) {
       const moveAng = u < 0.96 ? Math.atan2(f.y - f.sy, f.x - f.sx) : f.ang + (calm ? 0 : Math.sin(tSec * 0.8 + f.phase) * 0.11);
       const driftX = u < 1 || calm ? 0 : Math.cos(tSec * 0.95 + f.phase) * 1.8;
       const driftY = u < 1 || calm ? 0 : Math.sin(tSec * 1.1 + f.phase * 1.2) * 1.8;
-      const wig = calm ? 0 : Math.sin(tSec * (u < 1 ? 11 : f.spd) + f.phase);
+      const wig = calm ? 0 : tSec * (u < 1 ? 11 : f.spd) + f.phase;
       if (u < 0.95 && !calm) {
         const prevE = 1 - Math.pow(1 - Math.max(0, u - 0.16), 3);
         const tx0 = toPX(f.sx + (f.x - f.sx) * prevE), ty0 = toPY(f.sy + (f.y - f.sy) * prevE);
@@ -1382,27 +1628,33 @@ function renderPond(now) {
         pg.save();
         const wg2 = pg.createLinearGradient(tx0, ty0, tx1, ty1);
         wg2.addColorStop(0, '#ffffff00');
-        wg2.addColorStop(1, (f.c ? AQUA : GOLD) + '66');
-        pg.strokeStyle = wg2; pg.lineWidth = 2.2 * fScale; pg.lineCap = 'round';
+        wg2.addColorStop(1, look === 'day' ? '#ffffffcc' : (f.c ? TH.dart : TH.sun) + '66');
+        pg.strokeStyle = wg2; pg.lineWidth = 2.4; pg.lineCap = 'round';
         pg.beginPath(); pg.moveTo(tx0, ty0); pg.lineTo(tx1, ty1); pg.stroke();
         pg.restore();
       }
       if (u >= 1 && f.prevOk === null && !calm) {
         f.prevOk = ok;
         sound('pond_arrive', ok ? 1 : 0);
-        ripples.push({ x: f.x, y: f.y, t0: now, dur: 650, r0: 6, r1: 30, col: ok ? (f.c ? AQUA : GOLD) : ROSE });
+        ripples.push({ x: f.x, y: f.y, t0: now, dur: 650, r0: 6, r1: 30, col: ok ? (f.c ? TH.dart : TH.sun) : TH.miss });
       }
       const bestOk = bench ? ((forward(bench.best, f.x, f.y) >= 0 ? 1 : 0) === f.c) : false;
       const lostByTwist = phase === 'done' && !ok && bestOk;
-      const item = { x: toPX(fx) + driftX, y: toPY(fy) + driftY, ang: moveAng, c: f.c, ok, sz: f.sz, wig, lostByTwist };
+      spots.push({ x: toPX(fx), y: toPY(fy) });
+      if (phase === 'arriving' && f.lit === undefined) f.lit = 0;
+      glowStep(f, ok, step);
+      const item = { lit: f.lit, x: toPX(fx) + driftX, y: toPY(fy) + driftY, ang: moveAng, c: f.c, ok, sz: f.sz, wig, lostByTwist };
       if (!ok) missedNew.push(item);
-      else drawFish(pg, item.x, item.y, item.ang, item.c, true, true, fScale * item.sz, item.wig, { dim: phase === 'done' ? 0.85 : 1 });
+      else drawFish(pg, item.x, item.y, item.ang, item.c, true, true, fishLen, item.wig, { dim: phase === 'done' ? 0.85 : 1, k: item.sz * crowd, lit: item.lit });
     }
     for (const item of missedNew) {
-      drawFish(pg, item.x, item.y, item.ang, item.c, false, true, fScale * item.sz * 1.08, item.wig, { dim: 1, lostByTwist: item.lostByTwist, pulse });
+      drawFish(pg, item.x, item.y, item.ang, item.c, false, true, fishLen, item.wig, { dim: 1, k: item.sz * crowd * 1.08, lostByTwist: item.lostByTwist, pulse, lit: item.lit });
     }
     if (phase === 'arriving' && freezeEl === null && el >= 1.12) finishArrival();
   }
+
+  // Lily pads lie over the fish, at the rim
+  PondLook.pads(pg, PW, spots, fishLen * crowd * 0.42, look, Ppx);
 
   // 6) Corner and end dots, then whatever is held, chosen or hinted
   if (phase === 'play') renderHandles(now);
@@ -1417,7 +1669,7 @@ function renderHandles(now) {
       const x = toPX(h.at.x), y = toPY(h.at.y);
       const close = nearPointer && Math.hypot(x - toPX(nearPointer.x), y - toPY(nearPointer.y)) < 34;
       const big = close || same(hoverPond, h) || (d && same(d.h, h)), base = h.kind === 'corner' ? 5.5 : 3.8;
-      drawDot(pg, x, y, big ? base + 3 : base, d && d.atLimit && same(d.h, h) ? GOLD : h.kind === 'corner' ? '#ffffff' : '#bfeee6');
+      drawDot(pg, x, y, big ? base + 3 : base, d && d.atLimit && same(d.h, h) ? TH.warn : h.kind === 'corner' ? TH.knob : TH.endDot);
     }
   }
   if (d && d.moved) {
@@ -1429,8 +1681,8 @@ function renderHandles(now) {
     }
     if (d.h.kind === 'end' && !d.atLimit) at = d.finger;
     const bx = toPX(at.x), by = toPY(at.y), fx = toPX(d.finger.x), fy = toPY(d.finger.y);
-    const col = d.atLimit ? GOLD : AQUA;
-    if (d.atLimit) { drawTether(pg, bx, by, fx, fy, true); drawDot(pg, bx, by, 6, GOLD); }
+    const col = d.atLimit ? TH.warn : TH.acc;
+    if (d.atLimit) { drawTether(pg, bx, by, fx, fy, true); drawDot(pg, bx, by, 6, TH.warn); }
     if (d.isTouch) {
       // The finger covers the point: show a handle above it
       const hx = clamp(bx, hr + 8, PW - hr - 8), hy = Math.max(hr + 10, by - clamp(PH * 0.11, 34, 46));
@@ -1442,7 +1694,7 @@ function renderHandles(now) {
     }
   } else if (kbFocused) {
     const h = kbHandle(), stopped = kbStopped && now - kbStopped < 700;
-    if (h.kind === 'piece') strokeChain(pg, clipSeg(net.pts[h.i], net.pts[h.i + 1]) || [], toPX, toPY, stopped ? GOLD : '#ffc475', 4);
+    if (h.kind === 'piece') strokeChain(pg, clipSeg(net.pts[h.i], net.pts[h.i + 1]) || [], toPX, toPY, stopped ? TH.warn : look === 'day' ? '#8a4b00' : '#ffc475', 4);
     const n = h.kind === 'piece' ? normalOf(net.pts[h.i], net.pts[h.i + 1]) : P2(0, 0);
     drawPullHandle(pg, toPX(h.at.x), toPY(h.at.y), n.x, n.y, hr, { focused: true, atLimit: stopped });
   } else if (!hoverPond && pond.mode === 'first' && pond.level === 0 && !hasDraggedEver && !helpDlg.open) {
@@ -1488,7 +1740,7 @@ function renderNet() {
   ng.clearRect(0, 0, NW, NH);
 
   // Quiet column headers
-  ng.fillStyle = '#8aa5bb88';
+  ng.fillStyle = TH.faint;
   ng.font = `500 10.5px ${FONT}`;
   ng.textAlign = 'center'; ng.textBaseline = 'top';
   if (showWeights) {
@@ -1512,11 +1764,11 @@ function renderNet() {
     ];
     for (const wr of wires) {
       const isOut = wr.kind === 'v';
-      const col = isOut ? (wr.w >= 0 ? AQUA : GOLD) : (wr.w >= 0 ? AQUA : VIOLET);
+      const col = wr.w >= 0 ? TH.dart : TH.sun;
       const mag = Math.min(1, Math.abs(wr.w) / 3.2);
       ng.save();
       ng.beginPath(); ng.moveTo(wr.a.x, wr.a.y); ng.lineTo(wr.b.x, wr.b.y);
-      ng.strokeStyle = col + (lit ? 'ee' : focused ? '88' : '3d');
+      ng.strokeStyle = col + (lit ? 'ee' : focused ? '99' : '55');
       ng.lineWidth = (lit ? 2.1 : focused ? 1.3 : 0.9) + mag * (lit ? 2.1 : 1.5);
       ng.stroke();
 
@@ -1528,14 +1780,14 @@ function renderNet() {
       ng.fillStyle = col;
       ng.globalAlpha = isThis || lit ? 1 : (focused ? 0.85 : 0.55);
       ng.fill();
-      if (isThis || lit) { ng.lineWidth = 1.4; ng.strokeStyle = '#ffffffdd'; ng.stroke(); }
+      if (isThis || lit) { ng.lineWidth = 1.4; ng.strokeStyle = TH.ink; ng.stroke(); }
 
       if (showWeights) {
         ng.globalAlpha = 1;
         const s = (wr.w >= 0 ? '' : '−') + Math.abs(wr.w).toFixed(1);
         ng.font = `600 9.5px ${FONT}`;
         const tw = ng.measureText(s).width + 6;
-        ng.fillStyle = '#04192ce8';
+        ng.fillStyle = TH.card + 'e8';
         ng.beginPath(); ng.roundRect(bp.x - tw / 2, bp.y - br - 12.5, tw, 11.5, 5); ng.fill();
         ng.fillStyle = col; ng.textAlign = 'center'; ng.textBaseline = 'middle';
         ng.fillText(s, bp.x, bp.y - br - 6.5);
@@ -1547,40 +1799,40 @@ function renderNet() {
   // Input circles
   for (const p of inp) {
     ng.beginPath(); ng.arc(p.x, p.y, p.r, 0, TAU);
-    ng.fillStyle = '#062233'; ng.fill();
-    ng.lineWidth = 1.2; ng.strokeStyle = '#92d2cf66'; ng.stroke();
-    ng.fillStyle = '#d8edf5'; ng.font = `600 ${Math.round(p.r * 0.96)}px ${FONT}`;
+    ng.fillStyle = TH.inFill; ng.fill();
+    ng.lineWidth = 1.2; ng.strokeStyle = TH.acc + '66'; ng.stroke();
+    ng.fillStyle = TH.ink; ng.font = `600 ${Math.round(p.r * 0.96)}px ${FONT}`;
     ng.textAlign = 'center'; ng.textBaseline = 'middle';
     ng.fillText(p.label, p.x, p.y + 0.5);
   }
 
   // Middle ReLU circles (light up live as their weights move when pulling the border!)
   for (let k = 0; k < K; k++) {
-    const p = mid[k], n = cur.nodes[k], col = n.v >= 0 ? AQUA : GOLD;
+    const p = mid[k], n = cur.nodes[k], col = n.v >= 0 ? TH.dart : TH.sun;
     const act = nodeActivity[k] || 0;
     const lit = draggingNetK === k || act > 0.14;
     const focused = lit || (showWeights && sel === k);
     if (lit) drawGlow(ng, p.x, p.y, p.r * 2.8, col, 0.85);
     else if (focused) drawGlow(ng, p.x, p.y, p.r * 1.9, col, 0.35);
     ng.beginPath(); ng.arc(p.x, p.y, p.r, 0, TAU);
-    ng.fillStyle = lit ? (n.v >= 0 ? '#167582' : '#85581d') : (n.v >= 0 ? '#0b3c47' : '#4a3212');
+    ng.fillStyle = lit ? (n.v >= 0 ? TH.dartLit : TH.sunLit) : (n.v >= 0 ? TH.dartFill : TH.sunFill);
     ng.fill();
     ng.lineWidth = lit ? 2.4 : focused ? 1.8 : 1.2;
-    ng.strokeStyle = lit ? '#ffffff' : focused ? col : col + '77';
+    ng.strokeStyle = lit ? TH.ink : focused ? col : col + '99';
     ng.stroke();
-    ng.fillStyle = lit || focused ? '#f5fbff' : '#c2d8e6';
+    ng.fillStyle = lit || focused ? TH.ink : TH.soft;
     ng.font = `700 ${Math.round(p.r * 0.92)}px ${FONT}`;
     ng.textAlign = 'center'; ng.textBaseline = 'middle';
     ng.fillText(String(k + 1), p.x, p.y + 0.5);
   }
 
   // Output circle
-  const oCol = cur.b0 >= 0 ? AQUA : GOLD;
+  const oCol = cur.b0 >= 0 ? TH.dart : TH.sun;
   ng.beginPath(); ng.arc(out.x, out.y, out.r, 0, TAU);
-  ng.fillStyle = cur.b0 >= 0 ? '#0c4852' : '#573b14'; ng.fill();
+  ng.fillStyle = cur.b0 >= 0 ? TH.dartFill : TH.sunFill; ng.fill();
   ng.lineWidth = sel === 'b0' ? 2.2 : 1.4;
-  ng.strokeStyle = sel === 'b0' ? '#fff' : oCol + '99'; ng.stroke();
-  ng.fillStyle = '#e4f4fa'; ng.font = `600 ${Math.round(out.r * 0.72)}px ${FONT}`;
+  ng.strokeStyle = sel === 'b0' ? TH.ink : oCol + '99'; ng.stroke();
+  ng.fillStyle = TH.ink; ng.font = `600 ${Math.round(out.r * 0.72)}px ${FONT}`;
   ng.textAlign = 'center'; ng.textBaseline = 'middle';
   ng.fillText('out', out.x, out.y + 0.5);
 
@@ -1588,7 +1840,7 @@ function renderNet() {
   if (showWeights && tide) {
     ng.save();
     const grd = ng.createLinearGradient(0, tide.y0, 0, tide.y1);
-    grd.addColorStop(0, AQUA); grd.addColorStop(0.5, '#a3d5e055'); grd.addColorStop(1, GOLD);
+    grd.addColorStop(0, TH.dart); grd.addColorStop(0.5, TH.faint + '55'); grd.addColorStop(1, TH.sun);
     ng.beginPath(); ng.moveTo(tide.x, tide.y0); ng.lineTo(tide.x, tide.y1);
     ng.strokeStyle = grd; ng.lineWidth = 3.2; ng.lineCap = 'round'; ng.stroke();
     const ty = tide.y0 + (tide.y1 - tide.y0) * (0.5 - 0.5 * clamp(cur.b0 / 3.2, -1, 1));
@@ -1596,8 +1848,8 @@ function renderNet() {
     if (isTide) drawGlow(ng, tide.x, ty, 14, oCol, 0.7);
     ng.beginPath(); ng.arc(tide.x, ty, isTide ? 6.8 : 5.6, 0, TAU);
     ng.fillStyle = oCol; ng.fill();
-    ng.lineWidth = 1.5; ng.strokeStyle = '#ffffffdd'; ng.stroke();
-    ng.fillStyle = '#9db7ca'; ng.font = `500 9.5px ${FONT}`;
+    ng.lineWidth = 1.5; ng.strokeStyle = TH.ink; ng.stroke();
+    ng.fillStyle = TH.faint; ng.font = `500 9.5px ${FONT}`;
     ng.textAlign = 'center'; ng.textBaseline = 'top';
     ng.fillText('tide ' + cur.b0.toFixed(1), tide.x - 4, tide.y1 + 4);
     ng.restore();
@@ -1721,7 +1973,7 @@ function addNode(at) {
   if (!calm) {
     const now = performance.now();
     bendCue = { x: q.x, y: q.y, t0: now };
-    ripples.push({ x: q.x, y: q.y, t0: now, dur: 650, r0: 8, r1: 46, col: AQUA });
+    ripples.push({ x: q.x, y: q.y, t0: now, dur: 650, r0: 8, r1: 46, col: TH.acc });
     ripples.push({ x: q.x, y: q.y, t0: now + 130, dur: 620, r0: 8, r1: 36, col: '#ffffff' });
   }
   sound('pond_bend'); markChanged();
@@ -1780,7 +2032,7 @@ function startTest() {
   bendCue = null;
   userSnap = cloneNet(net);
   bench = solveBenchmarks(pond);
-  pond.test.forEach(f => { f.prevOk = null; });
+  pond.test.forEach(f => { f.prevOk = null; f.lit = undefined; });
   phase = 'arriving'; sound('pond_swim');
   arriveT = performance.now();
   viewMode = 'user';
@@ -2284,7 +2536,7 @@ addEventListener('keydown', e => {
 // ===== HELP SLIDESHOW (4 slides with live real-engine pictures, matching a5-deepest-point.html) =====
 const helpDlg = $('helpDlg'), scv = $('slideCv'), sg = scv.getContext('2d');
 const SLIDES = [
-  { title: 'Sort the fish', text: 'Darts belong in blue water, Sunfish in amber. A fish lights up in its own color.' },
+  { title: 'Sort the fish', text: 'Darts belong in green water, Sunfish in lavender. A fish fills with color in its own water.' },
   { title: 'Move the edge', text: 'Drag a corner. Drag an edge to slide it. Drag an end dot to turn it. Double-tap the edge to add a corner.' },
   { title: 'Add a bend', text: 'One straight edge can’t turn a corner. Each bend is one more node in a small neural network.' },
   { title: 'New fish are your score', text: 'They come from the same two groups. An edge that twists around one stray fish usually loses more new ones. That’s overfitting.' }
@@ -2313,7 +2565,7 @@ const S3_FISH = [
 const S4_FIRST = [
   {x:-.64,y:-.48,c:0,a:.3},{x:-.52,y:.22,c:0,a:-.4},{x:-.34,y:-.58,c:0,a:.7},{x:-.40,y:.60,c:0,a:.1},{x:-.30,y:-.04,c:0,a:.2},
   {x:.58,y:-.46,c:1,a:2.7},{x:.52,y:.26,c:1,a:-2.8},{x:.26,y:-.54,c:1,a:2.5},{x:.34,y:.56,c:1,a:-2.6},
-  {x:.26,y:.02,c:0,a:.2,odd:true} // deep stray amber fish inside aqua side
+  {x:.26,y:.02,c:0,a:.2,odd:true} // deep stray Sunfish inside the Dart side
 ];
 const S4_NEW = [
   {x:-.66,y:-.08,c:0,a:.5},{x:-.26,y:.30,c:0,a:-.2},{x:-.22,y:-.34,c:0,a:.6},{x:-.56,y:.52,c:0,a:-.4},
@@ -2322,7 +2574,7 @@ const S4_NEW = [
 ];
 
 function drawMiniPond(netObj, ox, oy, sz, fishList, opts = {}) {
-  paintWaterBitmap(netObj, slideWater, slideWImg);
+  paintWaterBitmap(netObj, slideWater, slideWImg, sz);
   const segs = computeContour(netObj);
   const mx = x => ox + (x + 1) * 0.5 * sz;
   const my = y => oy + (y + 1) * 0.5 * sz;
@@ -2330,24 +2582,25 @@ function drawMiniPond(netObj, ox, oy, sz, fishList, opts = {}) {
   sg.save();
   sg.beginPath(); sg.roundRect(ox, oy, sz, sz, 14); sg.clip();
   sg.imageSmoothingEnabled = true;
-  sg.drawImage(slideWater, ox, oy, sz, sz);
-  strokeContour(sg, segs, mx, my, opts.edgeCol || '#f2fffdcc', 2.0, '#03122277', 5.0);
+  PondLook.caustics(sg, slideWater, ox, oy, sz, calm ? 3 : performance.now() * 0.001, look);
+  const edgeHalo = look === 'day' ? (opts.edgeCol ? '#ffffffaa' : TH.halo) : '#03122277';
+  strokeContour(sg, segs, mx, my, opts.edgeCol || TH.line, 2.0, edgeHalo, 5.0);
   if (opts.ovNet) {
     const ov = computeContour(opts.ovNet);
-    strokeContour(sg, ov, mx, my, GOLD, 1.9, '#03122288', 4.2, [5, 4]);
+    strokeContour(sg, ov, mx, my, TH.best, 1.9, look === 'day' ? '#ffffffaa' : '#03122288', 4.2, [5, 4]);
   }
-  const fSc = (sz / 460) * 1.45;
+  const fLen = sz * 0.145;
   for (const f of fishList) {
     const ok = (forward(netObj, f.x, f.y) >= 0 ? 1 : 0) === f.c;
-    drawFish(sg, mx(f.x), my(f.y), f.a, f.c, ok, !!f.isNew, fSc * (f.isNew ? 0.92 : 1), 0, {
-      dim: f.dim ?? 1, lostByTwist: !!(f.isNew && !ok && opts.markLost), pulse: 0.6
+    drawFish(sg, mx(f.x), my(f.y), f.a, f.c, ok, !!f.isNew, fLen, calm ? 0 : performance.now() * 0.001 * (ok ? 3.4 : 5.6) + f.x * 7, {
+      dim: f.dim ?? 1, k: f.isNew ? 0.92 : 1, lostByTwist: !!(f.isNew && !ok && opts.markLost), pulse: 0.6
     });
   }
   if (opts.pullPt) {
     const p = opts.pullPt;
     if (p.fromX !== undefined) {
       sg.save();
-      sg.strokeStyle = '#5bf4dc77'; sg.lineWidth = 1.6; sg.setLineDash([3, 3]);
+      sg.strokeStyle = TH.acc + '99'; sg.lineWidth = 1.6; sg.setLineDash([3, 3]);
       sg.beginPath(); sg.moveTo(mx(p.fromX), my(p.fromY)); sg.lineTo(mx(p.x), my(p.y)); sg.stroke();
       sg.restore();
     }
@@ -2355,12 +2608,12 @@ function drawMiniPond(netObj, ox, oy, sz, fishList, opts = {}) {
   }
   sg.restore();
   sg.beginPath(); sg.roundRect(ox + 0.5, oy + 0.5, sz - 1, sz - 1, 14);
-  sg.lineWidth = 1; sg.strokeStyle = '#a3d5e038'; sg.stroke();
+  sg.lineWidth = 1; sg.strokeStyle = TH.cardLine; sg.stroke();
 }
 
 function sText(s, x, y, c, z = 12, w = 600, al = 'center', stroke = true) {
   sg.font = `${w} ${z}px ${FONT}`; sg.textAlign = al; sg.textBaseline = 'middle';
-  if (stroke) { sg.lineWidth = 3.2; sg.lineJoin = 'round'; sg.strokeStyle = '#04182bd8'; sg.strokeText(s, x, y); }
+  if (stroke) { sg.lineWidth = 3.2; sg.lineJoin = 'round'; sg.strokeStyle = TH.slide + 'd8'; sg.strokeText(s, x, y); }
   sg.fillStyle = c; sg.fillText(s, x, y);
 }
 
@@ -2394,7 +2647,7 @@ function drawSlide(now) {
   if (scv.width !== CW * dpr) { scv.width = CW * dpr; scv.height = CH * dpr; }
   sg.setTransform(dpr, 0, 0, dpr, 0, 0);
   sg.clearRect(0, 0, CW, CH);
-  sg.fillStyle = '#031426'; sg.fillRect(0, 0, CW, CH);
+  sg.fillStyle = TH.slide; sg.fillRect(0, 0, CW, CH);
   const t = calm ? 1.4 : (now - slideT0) / 1000;
 
   if (slideIdx === 0) {
@@ -2404,10 +2657,10 @@ function drawSlide(now) {
     const n1 = { b0: -0.5, nodes: [{ wx: Math.cos(a)*2.0, wy: Math.sin(a)*2.0, b: 0.35 - off*2.0, v: 1.5, t: 0 }] };
     drawMiniPond(n1, 32, 16, 196, S1_FISH, {});
     const rx = 250;
-    sText('Dart: blue', rx, 66, AQUA, 19, 600, 'left');
-    sText('Sunfish: amber', rx, 102, GOLD, 19, 600, 'left');
+    sText('Dart: green', rx, 66, TH.dart, 19, 600, 'left');
+    sText('Sunfish: lavender', rx, 102, TH.sun, 19, 600, 'left');
     const sc = scoreFish(n1, S1_FISH);
-    sText(`${sc} of ${S1_FISH.length} sorted`, rx, 152, '#f5fbff', 19, 600, 'left');
+    sText(`${sc} of ${S1_FISH.length} sorted`, rx, 152, TH.ink, 19, 600, 'left');
   } else if (slideIdx === 1) {
     // Slide 2: drag a corner, then swap colors
     const ph = calm ? 1.2 : ((t + 1.1) % 4.4);
@@ -2422,11 +2675,11 @@ function drawSlide(now) {
     drawMiniPond(n2, 30, 16, 196, S1_FISH, { pullPt: swapping ? null : { x: demo.at.x, y: demo.at.y, active: true } });
     const rx = 248;
     const drawItem = (y, txt, active) => {
-      sg.fillStyle = active ? '#0b4453cc' : '#051e3488';
-      sg.strokeStyle = active ? AQUA : '#a3d5e033';
+      sg.fillStyle = active ? TH.dartFill : TH.card + '99';
+      sg.strokeStyle = active ? TH.acc : TH.cardLine;
       sg.lineWidth = active ? 1.6 : 1;
       sg.beginPath(); sg.roundRect(rx, y - 18, 166, 36, 99); sg.fill(); sg.stroke();
-      sText(txt, rx + 83, y, active ? '#effffd' : '#9fb8cb', 16, 600, 'center');
+      sText(txt, rx + 83, y, active ? TH.ink : TH.soft, 16, 600, 'center');
     };
     drawItem(82, 'Drag corner', !swapping);
     drawItem(144, 'Swap colors', swapping);
@@ -2446,33 +2699,33 @@ function drawSlide(now) {
     drawMiniPond(n3, 22, 16, 196, S3_FISH, { pullPt: added ? { x: p3.x, y: p3.y, active: k > 0.05 && k < 0.95 } : null });
     // Mini button + mini network on right
     const rx = 236;
-    sg.fillStyle = added ? '#093746cc' : AQUA;
-    sg.strokeStyle = AQUA; sg.lineWidth = 1.4;
+    sg.fillStyle = added ? TH.card : TH.acc;
+    sg.strokeStyle = TH.acc; sg.lineWidth = 1.4;
     sg.beginPath(); sg.roundRect(rx, 24, 182, 32, 99); sg.fill(); sg.stroke();
-    sText('Add a bend', rx + 91, 40, added ? '#eafffa' : '#03202a', 16, 600, 'center', false);
+    sText('Add a bend', rx + 91, 40, added ? TH.ink : TH.on, 16, 600, 'center', false);
     // Mini network card
-    sg.fillStyle = '#041629aa'; sg.strokeStyle = '#a3d5e033'; sg.lineWidth = 1;
+    sg.fillStyle = TH.card + 'bb'; sg.strokeStyle = TH.cardLine; sg.lineWidth = 1;
     sg.beginPath(); sg.roundRect(rx, 72, 182, 128, 14); sg.fill(); sg.stroke();
-    sText('Your network', rx + 91, 90, '#c2d3e4', 15, 400, 'center', false);
+    sText('Your network', rx + 91, 90, TH.soft, 15, 400, 'center', false);
     const ix = rx + 28, mx = rx + 92, ox = rx + 154;
     const iy = [118, 164], my = added ? [118, 164] : [141], oy = 141;
     for (let j = 0; j < my.length; j++) {
       const hi = added && j === 1;
-      sg.strokeStyle = hi ? AQUA : '#5bf4dc55'; sg.lineWidth = hi ? 2 : 1.2;
+      sg.strokeStyle = hi ? TH.acc : TH.acc + '66'; sg.lineWidth = hi ? 2 : 1.2;
       sg.beginPath(); sg.moveTo(ix, iy[0]); sg.lineTo(mx, my[j]); sg.moveTo(ix, iy[1]); sg.lineTo(mx, my[j]); sg.moveTo(mx, my[j]); sg.lineTo(ox, oy); sg.stroke();
-      if (hi) drawGlow(sg, mx, my[j], 22, AQUA, 0.75);
-      sg.beginPath(); sg.arc(mx, my[j], 11, 0, TAU); sg.fillStyle = hi ? '#167582' : '#0b3c47'; sg.fill();
-      sg.strokeStyle = hi ? '#fff' : AQUA; sg.lineWidth = hi ? 2 : 1.3; sg.stroke();
-      sText(String(j + 1), mx, my[j] + 0.5, '#f5fbff', 11, 700, 'center', false);
+      if (hi) drawGlow(sg, mx, my[j], 22, TH.acc, 0.75);
+      sg.beginPath(); sg.arc(mx, my[j], 11, 0, TAU); sg.fillStyle = hi ? TH.dartLit : TH.dartFill; sg.fill();
+      sg.strokeStyle = hi ? TH.ink : TH.acc; sg.lineWidth = hi ? 2 : 1.3; sg.stroke();
+      sText(String(j + 1), mx, my[j] + 0.5, TH.ink, 11, 700, 'center', false);
     }
     for (const [yy, lb] of [[iy[0],'x'],[iy[1],'y']]) {
-      sg.beginPath(); sg.arc(ix, yy, 9, 0, TAU); sg.fillStyle = '#062233'; sg.fill(); sg.strokeStyle = '#92d2cf77'; sg.lineWidth = 1.2; sg.stroke();
-      sText(lb, ix, yy + 0.5, '#d8edf5', 10, 600, 'center', false);
+      sg.beginPath(); sg.arc(ix, yy, 9, 0, TAU); sg.fillStyle = TH.inFill; sg.fill(); sg.strokeStyle = TH.acc + '77'; sg.lineWidth = 1.2; sg.stroke();
+      sText(lb, ix, yy + 0.5, TH.ink, 10, 600, 'center', false);
     }
-    sg.beginPath(); sg.arc(ox, oy, 11, 0, TAU); sg.fillStyle = '#0c4852'; sg.fill(); sg.strokeStyle = AQUA; sg.lineWidth = 1.3; sg.stroke();
-    sText('out', ox, oy + 0.5, '#e4f4fa', 9, 600, 'center', false);
+    sg.beginPath(); sg.arc(ox, oy, 11, 0, TAU); sg.fillStyle = TH.dartFill; sg.fill(); sg.strokeStyle = TH.acc; sg.lineWidth = 1.3; sg.stroke();
+    sText('out', ox, oy + 0.5, TH.ink, 9, 600, 'center', false);
   } else {
-    // Slide 4: Clean vs twisted edge when new fish arrive (twisted lobe wraps stray amber fish & loses aqua newcomers!)
+    // Slide 4: Clean vs twisted edge when new fish arrive (twisted lobe wraps stray Sunfish & loses new Darts!)
     const cleanNet = { b0: -0.5, nodes: [{ wx: 2.2, wy: 0, b: 0.34, v: 1.5, t: 0 }] };
     const twistNet = {
       b0: -1.45,
@@ -2485,16 +2738,16 @@ function drawSlide(now) {
     const showNew = calm ? true : (((t + 1.8) % 4.6) > 1.2);
     const list = S4_FIRST.map(f => ({ ...f, dim: showNew ? 0.45 : 1 }))
       .concat(showNew ? S4_NEW.map(f => ({ ...f, isNew: true })) : []);
-    drawMiniPond(cleanNet, 22, 26, 178, list, { edgeCol: GOLD });
+    drawMiniPond(cleanNet, 22, 26, 178, list, { edgeCol: TH.best });
     drawMiniPond(twistNet, 240, 26, 178, list, { ovNet: cleanNet, markLost: true });
-    sText('Simple edge', 111, 13, GOLD, 16, 600);
-    sText('Twisted edge', 329, 13, ROSE, 16, 600);
+    sText('Simple edge', 111, 13, TH.best, 16, 600);
+    sText('Twisted edge', 329, 13, TH.miss, 16, 600);
     if (showNew) {
-      sText(`${scoreFish(cleanNet, S4_NEW)} of ${S4_NEW.length} new`, 111, 216, AQUA, 16, 600);
-      sText(`${scoreFish(twistNet, S4_NEW)} of ${S4_NEW.length} new`, 329, 216, ROSE, 16, 600);
+      sText(`${scoreFish(cleanNet, S4_NEW)} of ${S4_NEW.length} new`, 111, 216, TH.acc, 16, 600);
+      sText(`${scoreFish(twistNet, S4_NEW)} of ${S4_NEW.length} new`, 329, 216, TH.miss, 16, 600);
     } else {
-      sText(`${scoreFish(cleanNet, S4_FIRST)} of ${S4_FIRST.length} first`, 111, 216, '#e4f1fa', 16, 600);
-      sText(`${scoreFish(twistNet, S4_FIRST)} of ${S4_FIRST.length} first`, 329, 216, '#e4f1fa', 16, 600);
+      sText(`${scoreFish(cleanNet, S4_FIRST)} of ${S4_FIRST.length} first`, 111, 216, TH.ink, 16, 600);
+      sText(`${scoreFish(twistNet, S4_FIRST)} of ${S4_FIRST.length} first`, 329, 216, TH.ink, 16, 600);
     }
   }
   if (!calm && helpDlg.open) slideRaf = requestAnimationFrame(drawSlide);
@@ -2525,6 +2778,20 @@ $('slideWrap').addEventListener('pointerup', e => {
 $('slideWrap').addEventListener('pointercancel', () => { sw = null; });
 
 addEventListener('resize', () => size());
+
+// ===== Day and Dusk =====
+function setLook(name, save) {
+  look = name === 'day' ? 'day' : 'dusk'; TH = THEMES[look];
+  document.documentElement.classList.toggle('day', look === 'day');
+  document.querySelector('meta[name=theme-color]').content = look === 'day' ? '#dcefe6' : '#0a4654';
+  $('lookBtn').setAttribute('aria-label', look === 'day' ? 'Switch to Dusk' : 'Switch to Day');
+  $('lookBtn').title = look === 'day' ? 'Day' : 'Dusk';
+  if (save) mem.set(LOOK_KEY, look);
+  fieldDirty = true;
+  if (helpDlg.open) drawSlide(performance.now());
+}
+$('lookBtn').onclick = () => setLook(look === 'day' ? 'dusk' : 'day', true);
+setLook(mem.get(LOOK_KEY), false);
 
 // ===== Boot =====
 {
