@@ -1246,7 +1246,7 @@ function spacePiece(ctx, dest, name, random) {
       if (!enabled || !engine || doc.hidden) return;
       if (engine.ctx.state === 'suspended') engine.ctx.resume().catch(function () {});
       var now = engine.ctx.currentTime + 0.03;
-      if (name === 'splash') SOFT.dive(engine.ctx, engine.masterGain, now, 1 + Math.floor(Math.random() * 3), Math.random);
+      if (name === 'splash') return;  /* silent until Tyler has picked a real recording (Dec 25, 6:26 PM) */
       else if (name === 'pop') SOFT.pop(engine.ctx, engine.masterGain, now, Math.random);
       else engine.playSfx(name === 'whale_click' ? 'bubble' : name, val);
     },
