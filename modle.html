@@ -40,6 +40,11 @@ header{
   display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;
   background:#103244;color:var(--new);font-size:12px;font-weight:700;letter-spacing:.02em;
 }
+.gbadge{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;
+  background:#231d3b;border:1px solid #483978;color:var(--pur);font-size:12px;font-weight:700;letter-spacing:.01em;
+  font-variant-numeric:tabular-nums;
+}
 header h1{font-size:clamp(20px,2vw,25px);font-weight:750;letter-spacing:-.03em;line-height:1.1;color:var(--new)}
 #task-title{font-size:clamp(17px,1.7vw,21px);font-weight:650;line-height:1.18}
 .hsub{color:var(--dim);font-size:13px}
@@ -76,6 +81,14 @@ header h1{font-size:clamp(20px,2vw,25px);font-weight:750;letter-spacing:-.03em;l
 }
 #rel-btn.show{display:block}
 #rel-btn small{display:block;font-size:12px;font-weight:600;opacity:.82;margin-top:1px}
+#gen-btn{
+  display:none;width:100%;padding:8px 12px;border-radius:10px;text-align:center;
+  background:#1b1933;border:1.5px solid #594794;color:var(--pur);
+  font-size:13.5px;font-weight:700;transition:border-color .15s,background .15s;
+}
+#gen-btn.show{display:block}
+#gen-btn:hover,#gen-btn:focus-visible{border-color:var(--pur);background:#252046}
+#gen-btn small{display:block;font-size:11.5px;font-weight:500;color:#b8acd8;margin-top:1px}
 @keyframes pulse{0%,100%{box-shadow:0 0 14px rgba(111,224,230,.3)}50%{box-shadow:0 0 28px rgba(111,224,230,.65)}}
 
 #mem-box{display:flex;flex-direction:column;gap:5px}
@@ -230,7 +243,8 @@ header h1{font-size:clamp(20px,2vw,25px);font-weight:750;letter-spacing:-.03em;l
 .rep-top{display:flex;align-items:center;gap:7px}
 .rep-top svg{width:19px;height:19px;color:var(--new);flex:none}
 .rep-name{font-size:14px;font-weight:650;flex:1}
-.rep-lv{font-size:12.5px;font-weight:700;color:var(--new);font-variant-numeric:tabular-nums}
+.rep-lv{font-size:12.5px;font-weight:700;color:var(--new);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rep-sub{font-size:11px;font-weight:600;color:var(--dim)}
 .rep-desc{font-size:11.5px;color:var(--dim);line-height:1.25}
 .rep-foot{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:2px;font-variant-numeric:tabular-nums}
 .rep-cost{font-size:13px;font-weight:700;color:var(--ink)}
@@ -280,6 +294,73 @@ header h1{font-size:clamp(20px,2vw,25px);font-weight:750;letter-spacing:-.03em;l
 }
 #toast.up{transform:translate(-50%,0)}
 #toast strong{color:var(--seen);display:block;font-size:13.5px}
+
+/* SCALE FACT CARD (desktop: bottom-left below status column; mobile: inside live answer box, never over shop) */
+#fact-card{
+  position:fixed;left:16px;bottom:16px;width:300px;max-width:calc(100vw - 32px);
+  transform:translateX(-125%);opacity:0;pointer-events:none;
+  transition:transform .36s cubic-bezier(.2,1.08,.35,1),opacity .28s ease;
+  z-index:19;background:#0b2131;border:1.5px solid #2e6e82;border-radius:13px;
+  padding:10px 12px;box-shadow:0 14px 36px rgba(0,0,0,.58);cursor:pointer;
+  display:flex;flex-direction:column;gap:7px;
+}
+#fact-card.up{transform:translateX(0);opacity:1;pointer-events:auto}
+#fact-card:hover{border-color:var(--new)}
+.fc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.fc-line{font-size:12.5px;font-weight:650;line-height:1.32;color:var(--ink)}
+.fc-x{font-size:11px;color:var(--dim);white-space:nowrap;padding-top:1px}
+.fc-bars{display:flex;flex-direction:column;gap:5px}
+.fc-row{display:grid;grid-template-columns:86px 1fr auto;align-items:center;gap:7px;font-size:11px;font-variant-numeric:tabular-nums}
+.fc-lbl{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-lbl.yours{color:var(--new);font-weight:650}
+.fc-trk{height:7px;border-radius:99px;background:#071520;overflow:hidden}
+.fc-fill{display:block;height:100%;border-radius:99px}
+.fc-fill.yours{background:linear-gradient(90deg,#30a8b8,var(--new))}
+.fc-fill.theirs{background:#ffb454}
+.fc-num{color:var(--ink);font-weight:650;min-width:46px;text-align:right;white-space:nowrap}
+
+/* RELEASE SHRINK VISUAL */
+.rel-shrink{
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  background:#071522;border:1px solid #193548;border-radius:12px;
+  padding:12px 14px;margin:10px 0 6px;
+}
+.rs-node{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:110px}
+.rs-orb{
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;
+}
+.rs-orb.big{
+  width:68px;height:68px;background:radial-gradient(circle at 35% 35%,#2d8a9c,#0d3245);
+  border:2px solid var(--new);color:#eef9fb;
+  animation:shrinkPulse 2.4s ease-in-out infinite;
+}
+.rs-orb.small{
+  width:34px;height:34px;background:radial-gradient(circle at 35% 35%,#5fd8e0,#154b5c);
+  border:2px solid #9df2f5;color:#041c24;
+  animation:popNew 2.4s ease-in-out infinite;
+}
+@keyframes shrinkPulse{0%,100%{transform:scale(1);opacity:1}48%{transform:scale(.62);opacity:.72}56%{transform:scale(.62);opacity:.72}}
+@keyframes popNew{0%,42%{transform:scale(.85);opacity:.65}62%,100%{transform:scale(1.06);opacity:1}}
+.rs-meta{font-size:11.5px;color:var(--dim);text-align:center;line-height:1.25}
+.rs-meta b{display:block;color:var(--ink);font-size:12px}
+.rs-arrow{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--new);font-size:12px;font-weight:700}
+.rs-arrow span{padding:2px 8px;border-radius:99px;background:#103545;color:var(--grn);font-size:11.5px;white-space:nowrap}
+
+/* GENERATION KEEP PICKER & ABOUT FACTS */
+.keep-grid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.keep-btn{
+  padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;
+  background:#0e2434;border:1.5px solid #22475e;color:#bfd3dd;
+}
+.keep-btn.on{background:#1b3e4f;border-color:var(--new);color:var(--new)}
+.about-facts{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px;max-height:240px;overflow-y:auto;padding-right:4px}
+.af-row{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  font-size:12.5px;line-height:1.35;background:#071522;border:1px solid #163042;
+  border-radius:8px;padding:6px 9px;
+}
+.af-link{color:var(--new);text-decoration:underline;text-underline-offset:2px;font-size:11.5px;white-space:nowrap}
 
 /* DIALOGS */
 dialog{
@@ -333,6 +414,14 @@ dialog p{color:#b9cdd7;margin:8px 0;line-height:1.45}
   #wrong{font-size:11.5px}
   #rel-btn{padding:7px 10px;font-size:13px}
   #rel-btn small{display:none}
+  #gen-btn{padding:6px 9px;font-size:12px}
+  #gen-btn small{display:none}
+  #fact-card{
+    position:absolute;left:8px;right:8px;bottom:8px;width:auto;max-width:none;
+    transform:translateY(130%);padding:8px 10px;gap:5px;z-index:12;
+  }
+  #fact-card.up{transform:translateY(0)}
+  .fc-row{grid-template-columns:76px 1fr auto;gap:5px}
   #pairs-box{display:none}
   #pairs-mobile{display:flex!important}
   #engine-box{min-height:196px}
@@ -353,6 +442,7 @@ dialog p{color:#b9cdd7;margin:8px 0;line-height:1.45}
   <header>
     <h1>Modle</h1>
     <span class="vbadge" id="vbadge">v1</span>
+    <span class="gbadge" id="gbadge" style="display:none"></span>
     <p id="task-title">Tell cats from dogs</p>
     <span class="hsub" id="task-sub">800K params</span>
     <nav class="hnav">
@@ -376,6 +466,7 @@ dialog p{color:#b9cdd7;margin:8px 0;line-height:1.45}
       </div>
       <div class="bar-trk" aria-hidden="true"><i id="acc-bar" style="width:14%"></i><span class="mark90"></span></div>
       <button id="rel-btn">Release version 1<small>Keep accelerating on a harder task</small></button>
+      <button id="gen-btn">Train generation 2<small>Reset to v1 with lasting multiplier</small></button>
       <div id="mem-box">
         <div id="mem-head"><span>Memorizing</span><b id="mem-val">0%</b></div>
         <div class="mem-trk" aria-hidden="true"><i id="mem-bar" style="width:0%"></i></div>
@@ -407,6 +498,7 @@ dialog p{color:#b9cdd7;margin:8px 0;line-height:1.45}
           <div class="fr" id="funny-r"></div>
         </div>
       </div>
+      <div id="fact-card" role="status" aria-live="polite" tabindex="0" title="Tap to close"></div>
     </div>
 
     <div class="panel" id="net-panel">
@@ -577,6 +669,34 @@ function activePairs(s) {
   return PAIRS.filter(p => hasPart(s, p.a) && hasPart(s, p.b));
 }
 
+// Primary-source verified scale milestones (parameters & training chips)
+const SCALE_FACTS = [
+  { id:'fly',     kind:'params', val:5e7,     short:'Fruit fly brain',  ref:'~50M',        line:"More parameters than connections in a fruit fly's brain (about 50 million).", src:'Dorkenwald et al., Nature (2024)', url:'https://www.nature.com/articles/s41586-024-07558-y' },
+  { id:'alexnet', kind:'params', val:6e7,     short:'AlexNet',          ref:'60M',         line:'More parameters than AlexNet (about 60 million, 2012).', src:'Krizhevsky et al., NeurIPS (2012)', url:'https://proceedings.neurips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html' },
+  { id:'gpt2',    kind:'params', val:1.5e9,   short:'GPT-2',            ref:'1.5B',        line:'More parameters than GPT-2 (1.5 billion, 2019).', src:'Radford et al., OpenAI (2019)', url:'https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf' },
+  { id:'nemo3n',  kind:'params', val:3.16e10, short:'Nemotron 3 Nano',  ref:'31.6B',       line:'More parameters than NVIDIA Nemotron 3 Nano (31.6 billion total, 2025).', src:'NVIDIA Technical Report (2025)', url:'https://arxiv.org/abs/2512.20848' },
+  { id:'gpt3',    kind:'params', val:1.75e11, short:'GPT-3',            ref:'175B',        line:'Bigger than GPT-3 (175 billion, 2020).', src:'Brown et al. (2020)', url:'https://arxiv.org/abs/2005.14165' },
+  { id:'llama31', kind:'params', val:4.05e11, short:'Llama 3.1 405B',   ref:'405B',        line:'Bigger than Llama 3.1 405B (405 billion, 2024).', src:'Meta AI (2024)', url:'https://arxiv.org/abs/2407.21783' },
+  { id:'nemo3u',  kind:'params', val:5.5e11,  short:'Nemotron 3 Ultra', ref:'550B',        line:'More parameters than NVIDIA Nemotron 3 Ultra (550 billion total, 2026).', src:'NVIDIA Model Card (2026)', url:'https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16' },
+  { id:'dsv4',    kind:'params', val:1.6e12,  short:'DeepSeek-V4-Pro',  ref:'1.6T',        line:'More parameters than DeepSeek-V4-Pro (1.6 trillion total, 2026).', src:'DeepSeek-AI (2026)', url:'https://arxiv.org/abs/2606.19348' },
+  { id:'kimik3',  kind:'params', val:2.8e12,  short:'Kimi K3',          ref:'2.8T',        line:'More parameters than Kimi K3 (2.8 trillion total, 2026).', src:'Moonshot AI (2026)', url:'https://arxiv.org/abs/2607.24653' },
+  { id:'human',   kind:'params', val:1e14,    short:'Human brain',      ref:'~100T',       line:'More parameters than estimated connections in a human brain (roughly 100 trillion).', src:'Drachman, Neurology (2005)', url:'https://pubmed.ncbi.nlm.nih.gov/15985565/' },
+  { id:'gpt1_c',  kind:'chips',  val:8,       short:'GPT-1',            ref:'8 GPUs',      line:'As many chips as GPT-1 used for training (8 GPUs, 2018).', src:'OpenAI (2018)', url:'https://openai.com/index/language-unsupervised/' },
+  { id:'dsv3_c',  kind:'chips',  val:2048,    short:'DeepSeek-V3',      ref:'2,048 GPUs',  line:'As many chips as DeepSeek-V3 used for training (2,048 GPUs, 2024).', src:'DeepSeek-AI (2024)', url:'https://arxiv.org/abs/2412.19437' },
+  { id:'llama_c', kind:'chips',  val:16000,   short:'Llama 3.1 405B',   ref:'16,000+ GPUs',line:'More chips than Llama 3.1 405B used for training (over 16,000 GPUs, 2024).', src:'Meta AI (2024)', url:'https://arxiv.org/abs/2407.21783' },
+  { id:'astra_c', kind:'chips',  val:100000,  short:'GPT-6 Astra',      ref:'100,000+ GPUs',line:'More chips than OpenAI used to train GPT-6 Astra (over 100,000 GPUs, 2026).', src:'OpenAI (2026)', url:'https://openai.com/index/gpt-6-astra/' }
+];
+
+function chipCount(C) {
+  return Math.round(Math.pow(1.097, Math.max(0, C)) + Math.max(0, C));
+}
+
+function calcGenMult(peakParams) {
+  if (peakParams < 1e11) return 1;
+  const exp = Math.log10(peakParams / 1e10);
+  return +(Math.pow(2.25, exp)).toFixed(2);
+}
+
 function versionInfo(ver) {
   if (ver <= VERSIONS.length) return VERSIONS[ver - 1];
   const extra = ver - VERSIONS.length;
@@ -586,8 +706,8 @@ function versionInfo(ver) {
     name: `Frontier v${ver}: ${base.name}`,
     kind: base.kind,
     need: Math.round(1020 * Math.pow(1.24, extra)),
-    basePay: 300 * Math.pow(2.1, extra),
-    paramScale: 3.5e8 * Math.pow(3.2, extra),
+    basePay: 680 * Math.pow(2.2, extra),
+    paramScale: 5.2e8 * Math.pow(2.5, extra),
     theme: 'gold',
     note: 'Endless frontier'
   };
@@ -614,9 +734,14 @@ function computeStats(s) {
     if (p.fixQuant && s.own.quant) pen = Math.max(0, pen - 0.01);
   }
 
+  const hasGen = (s.gen || 1) > 1;
+  const genMult = hasGen ? (s.genMult || 1) : 1;
+  const genCap = hasGen ? Math.pow(genMult, 0.50) : 1;
+  const genSpd = hasGen ? Math.pow(genMult, 0.25) : 1;
+
   const depthEff = s.own.resid ? Math.pow(s.L, 0.88) : (s.L <= 4 ? Math.pow(s.L, 0.88) : Math.pow(4, 0.88) + Math.pow(s.L - 4, 0.50) * 0.7);
-  const size = depthEff * Math.pow(s.W, 0.88) * verCapU * verPairCap * (s.distillCur ? 1.12 : 1);
-  const effData = 8.5 * Math.pow(1.30, s.D - 1) * Math.pow(verDataU, 0.35);
+  const size = depthEff * Math.pow(s.W, 0.88) * verCapU * verPairCap * (s.distillCur ? 1.12 : 1) * genCap;
+  const effData = 8.5 * Math.pow(1.30, s.D - 1) * Math.pow(verDataU, 0.35) * (hasGen ? Math.pow(genMult, 0.38) : 1);
   const excess = Math.max(0, size / (effData * 1.25) - 1);
   const mem = Math.min(0.45, 0.44 * (1 - Math.exp(-0.90 * excess)) * (1 - dropR));
 
@@ -625,14 +750,16 @@ function computeStats(s) {
   const distAcc = s.distillCur ? 0.06 : 0;
   const targetAcc = Math.max(0.15, Math.min(0.995, rawFit * (1 - mem) + accU + distAcc - pen));
 
-  const qps = 0.5 * Math.pow(1.066, s.C) * spdU;
+  const qps = 0.5 * Math.pow(1.066, s.C) * spdU * genSpd;
   const repPay = Math.pow(1.024, s.L - 2) * Math.pow(1.030, s.W - 2) * Math.pow(1.022, s.D - 1);
-  const payPerRight = V.basePay * repPay * payU * pairPay * s.carryPay;
+  const payPerRight = V.basePay * repPay * payU * pairPay * s.carryPay * genMult;
   const pps = qps * s.acc * payPerRight;
   const targetPps = qps * targetAcc * payPerRight;
-  const params = V.paramScale * (s.L / 2) * Math.pow(s.W / 2, 2);
+  const paramBoost = hasGen ? Math.pow(genMult, 0.45) : 1;
+  const params = V.paramScale * (s.L / 2) * Math.pow(s.W / 2, 2) * paramBoost;
+  const chips = chipCount(s.C);
 
-  return { size, effData, mem, rawFit, targetAcc, qps, payPerRight, pps, targetPps, params, pairs };
+  return { size, effData, mem, rawFit, targetAcc, qps, payPerRight, pps, targetPps, params, chips, pairs };
 }
 
 function singleRepCost(s, kind, lOff = 0, wOff = 0, dOff = 0, cOff = 0) {
@@ -673,6 +800,8 @@ function newState() {
     t: 0, rightTotal: 0, askedTotal: 0,
     releases: [], pairOrder: [], lastFact: '',
     verAnchor: 2.4, anchors: { 1: 2.4 },
+    gen: 1, genMult: 1, peakParams: 0, keptUpgs: [],
+    passedFacts: [], shownFacts: [], lastFactT: -999, verFactCnt: 0, lastFactVer: 1,
     finaleSeen: false, savedAt: Date.now()
   };
   s.acc = computeStats(s).targetAcc;
@@ -956,6 +1085,8 @@ let buyQty = 1;
 let hoverItem = null; // {type:'rep', kind} | {type:'upg', id}
 let lastPairIds = new Set();
 let toastTimer = 0;
+let factTimer = 0;
+let genKeepSel = new Set();
 let resetConfirmUntil = 0;
 let forceNextRight = false;
 
@@ -985,8 +1116,22 @@ function loadGame() {
     const data = JSON.parse(raw);
     if (data && typeof data.ver === 'number' && typeof data.L === 'number') {
       s = { ...newState(), ...data };
-      if (!s.anchors) s.anchors = { 1: 2.1 };
+      if (!s.anchors) s.anchors = { 1: 2.4 };
       if (!s.pairOrder) s.pairOrder = [];
+      if (!Array.isArray(s.passedFacts)) s.passedFacts = [];
+      if (!Array.isArray(s.shownFacts)) s.shownFacts = [];
+      if (!Array.isArray(s.keptUpgs)) s.keptUpgs = [];
+      if (!s.gen || s.gen < 1) s.gen = 1;
+      if (!s.genMult || s.genMult < 1) s.genMult = 1;
+      if (typeof s.lastFactT !== 'number') s.lastFactT = -999;
+      if (typeof s.verFactCnt !== 'number') s.verFactCnt = 0;
+      if (typeof s.lastFactVer !== 'number') s.lastFactVer = s.ver;
+      const st0 = computeStats(s);
+      if (!s.peakParams || st0.params > s.peakParams) s.peakParams = st0.params;
+      for (const f of SCALE_FACTS) {
+        const cur = f.kind === 'params' ? st0.params : st0.chips;
+        if (cur >= f.val && !s.passedFacts.includes(f.id)) s.passedFacts.push(f.id);
+      }
       lastPairIds = new Set(activePairs(s).map(p => p.id));
       // Offline progress (gentle 10% away rate, capped at 3 hours)
       const awaySec = Math.min(3 * 3600, Math.max(0, (Date.now() - (s.savedAt || Date.now())) / 1000));
@@ -1009,6 +1154,76 @@ function showToast(title, body) {
   el.classList.add('up');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('up'), 4200);
+}
+
+function hideFactCard() {
+  const el = $('#fact-card');
+  if (el) el.classList.remove('up');
+  clearTimeout(factTimer);
+}
+
+function showFactCard(fact, yoursVal) {
+  const el = $('#fact-card');
+  if (!el || !fact) return;
+  const yours = Math.max(fact.val, yoursVal);
+  const ratio = Math.max(4, Math.min(100, (fact.val / yours) * 100));
+  const yoursTxt = fact.kind === 'chips' ? `${fmtInt(yours)} chips` : fmt(yours);
+  el.innerHTML = `
+    <div class="fc-head">
+      <div class="fc-line">${esc(fact.line)}</div>
+      <span class="fc-x">Tap to close</span>
+    </div>
+    <div class="fc-bars">
+      <div class="fc-row">
+        <span class="fc-lbl yours">Your model</span>
+        <div class="fc-trk"><i class="fc-fill yours" style="width:100%"></i></div>
+        <span class="fc-num">${esc(yoursTxt)}</span>
+      </div>
+      <div class="fc-row">
+        <span class="fc-lbl">${esc(fact.short)}</span>
+        <div class="fc-trk"><i class="fc-fill theirs" style="width:${ratio.toFixed(1)}%"></i></div>
+        <span class="fc-num">${esc(fact.ref)}</span>
+      </div>
+    </div>
+  `;
+  el.classList.add('up');
+  clearTimeout(factTimer);
+  factTimer = setTimeout(() => el.classList.remove('up'), 6000);
+}
+
+function checkScaleFacts(st) {
+  if (st.params > (s.peakParams || 0)) s.peakParams = st.params;
+  if (s.ver !== s.lastFactVer) {
+    s.verFactCnt = 0;
+    s.lastFactVer = s.ver;
+  }
+  for (const f of SCALE_FACTS) {
+    if (s.passedFacts.includes(f.id)) continue;
+    const cur = f.kind === 'params' ? st.params : st.chips;
+    if (cur >= f.val) s.passedFacts.push(f.id);
+  }
+  if (s.t - s.lastFactT < 60 || s.verFactCnt >= 3) return;
+  const pending = SCALE_FACTS.filter(f => {
+    if (!s.passedFacts.includes(f.id) || s.shownFacts.includes(f.id)) return false;
+    const cur = f.kind === 'params' ? st.params : st.chips;
+    return cur >= f.val;
+  });
+  if (!pending.length) return;
+  pending.sort((a, b) => {
+    const ra = SCALE_FACTS.filter(x => x.kind === a.kind).indexOf(a);
+    const rb = SCALE_FACTS.filter(x => x.kind === b.kind).indexOf(b);
+    return rb - ra || b.val - a.val;
+  });
+  const best = pending[0];
+  const yoursVal = best.kind === 'params' ? st.params : st.chips;
+  for (const p of pending) {
+    if (p.kind === best.kind && p.val <= best.val && !s.shownFacts.includes(p.id)) {
+      s.shownFacts.push(p.id);
+    }
+  }
+  s.lastFactT = s.t;
+  s.verFactCnt++;
+  showFactCard(best, yoursVal);
 }
 
 function pickQuestion() {
@@ -1185,6 +1400,7 @@ function buyRep(kind) {
     qCarry = Math.max(qCarry, 0.85); // Next answer fires almost immediately and is right!
   }
   checkNewPairs();
+  checkScaleFacts(st);
   renderAll();
   saveGame();
   return true;
@@ -1204,6 +1420,7 @@ function buyUpg(id) {
   s.mem = st.mem;
   hoverItem = null;
   checkNewPairs();
+  checkScaleFacts(st);
   renderAll();
   saveGame();
   return true;
@@ -1245,6 +1462,7 @@ function updateHoverPreview() {
 function openReleaseModal() {
   const st = computeStats(s);
   if (s.acc < 0.90) return;
+  if (st.params > (s.peakParams || 0)) s.peakParams = st.params;
   if (s.ver === 6 && !s.finaleSeen) {
     s.releases.push({ ver: s.ver, t: s.t, pps: st.pps, qps: st.qps, params: st.params, pairs: st.pairs.length, choice: 'complete', L: s.L, W: s.W });
     s.finaleSeen = true;
@@ -1253,21 +1471,39 @@ function openReleaseModal() {
     return;
   }
   const nxt = versionInfo(s.ver + 1);
+  const startL = (s.gen || 1) >= 3 ? 4 : 2;
+  const startW = (s.gen || 1) >= 3 ? 4 : 2;
+  const paramBoost = (s.gen || 1) > 1 ? Math.pow(s.genMult || 1, 0.45) : 1;
+  const nxtStartParams = nxt.paramScale * (startL / 2) * Math.pow(startW / 2, 2) * paramBoost;
   const d = $('#dlg');
   d.innerHTML = `
     <h2>Release version ${s.ver}</h2>
     <p><b>${esc(versionInfo(s.ver).name)}</b> reached ${(s.acc * 100).toFixed(1)}% right with ${fmt(st.params)} parameters at ${fmt(st.pps)} pts/sec.</p>
-    <p>Next task: <b>Version ${nxt.v}: ${esc(nxt.name)}</b>. Everything pays much more, and 8 new upgrades open. Choose what to carry forward:</p>
+    <div class="rel-shrink" aria-label="Model shrinks from version ${s.ver} into version ${nxt.v}">
+      <div class="rs-node">
+        <div class="rs-orb big">v${s.ver}</div>
+        <div class="rs-meta"><b>${fmt(st.params)}</b>${s.L} layers × ${s.W * 2} units</div>
+      </div>
+      <div class="rs-arrow">
+        <span>×2 to ×2.2 pts</span>
+        <div>→</div>
+      </div>
+      <div class="rs-node">
+        <div class="rs-orb small">v${nxt.v}</div>
+        <div class="rs-meta"><b>${fmt(nxtStartParams)}</b>${startL} layers × ${startW * 2} units</div>
+      </div>
+    </div>
+    <p>Next task: <b>Version ${nxt.v}: ${esc(nxt.name)}</b>. Layers, width, and data reset while upgrades stay, and the opening minute runs faster. Choose what to carry forward:</p>
     <div class="choices">
       <button class="choice" data-rel="distill">
         <h3>The old model teaches the new one</h3>
-        <em>Distillation</em>
-        <span>Starts smarter (+6% right, +12% capacity) and +10% points on every answer.</span>
+        <em>Distillation · ×2 points</em>
+        <span>×2 points on every answer, starts smarter (+6% right, +12% capacity), and faster first minute.</span>
       </button>
       <button class="choice" data-rel="flywheel">
         <h3>Its users send you questions</h3>
-        <em>Data flywheel</em>
-        <span>Starts with 3× data headroom (less memorizing) and +20% points on every answer.</span>
+        <em>Data flywheel · ×2.2 points</em>
+        <span>×2.2 points on every answer, starts with 3× data headroom, and faster first minute.</span>
       </button>
     </div>
     <div class="dlg-actions"><button class="btn-sec" data-close>Not yet</button></div>
@@ -1278,26 +1514,32 @@ function openReleaseModal() {
 function commitRelease(choice) {
   const st = computeStats(s);
   const prevPps = st.pps;
+  if (st.params > (s.peakParams || 0)) s.peakParams = st.params;
   if (!(s.ver === 6 && s.finaleSeen && s.releases.some(r => r.ver === 6))) {
     s.releases.push({ ver: s.ver, t: s.t, pps: st.pps, qps: st.qps, params: st.params, pairs: st.pairs.length, choice, L: s.L, W: s.W });
   }
   dispatchEvent(new CustomEvent('gamesound',{detail:{name:'bm_finish'}}));
   s.ver++;
-  s.L = 2;
-  s.W = 2;
-  s.D = choice === 'flywheel' ? 3 : 1;
+  const hasGen3 = (s.gen || 1) >= 3;
+  s.L = hasGen3 ? 4 : 2;
+  s.W = hasGen3 ? 4 : 2;
+  s.D = choice === 'flywheel' ? (hasGen3 ? 5 : 3) : (hasGen3 ? 3 : 1);
   s.verC = 0;
   s.distillCur = (choice === 'distill');
-  s.carryPay *= (choice === 'flywheel' ? 1.20 : 1.10);
+  s.carryPay *= (choice === 'flywheel' ? 2.2 : 2.0);
   let nextSt = computeStats(s);
-  if (nextSt.targetPps < prevPps * 1.15) {
-    s.carryPay *= (prevPps * 1.20) / Math.max(1, nextSt.targetPps);
+  if (nextSt.targetPps < prevPps * 2.0) {
+    s.carryPay *= (prevPps * 2.0) / Math.max(1, nextSt.targetPps);
     nextSt = computeStats(s);
   }
   s.acc = nextSt.targetAcc;
   s.mem = nextSt.mem;
-  s.verAnchor = nextSt.targetPps;
-  s.anchors[s.ver] = nextSt.targetPps;
+  const hasGen = (s.gen || 1) > 1;
+  const genAnchorDiv = hasGen ? Math.pow(s.genMult || 1, 0.78) : 1;
+  const relSurge = 1.18 + 0.04 * Math.min(5, s.ver - 1);
+  const effAnchor = Math.max(2.4, nextSt.targetPps / (genAnchorDiv * relSurge));
+  s.verAnchor = effAnchor;
+  s.anchors[s.ver] = effAnchor;
   streamCards = [];
   $('#stream-view').innerHTML = '';
   currentCard = null;
@@ -1306,11 +1548,106 @@ function commitRelease(choice) {
   $('#dlg').close();
   renderAll();
   saveGame();
-  showToast(`Version ${s.ver} live`, `${versionInfo(s.ver).name}. Answers pay more, new upgrades open.`);
+  const multLbl = choice === 'flywheel' ? '×2.2' : '×2';
+  showToast(`Version ${s.ver} live (${multLbl} points)`, `${versionInfo(s.ver).name}. New upgrades open.`);
+}
+
+function nextGenPreview() {
+  const st = computeStats(s);
+  const peak = Math.max(s.peakParams || 0, st.params);
+  const nextGen = (s.gen || 1) + 1;
+  const nextMult = Math.max(+((s.genMult || 1) * 2.1).toFixed(2), calcGenMult(peak));
+  const keepLimit = nextGen === 2 ? 1 : nextGen === 3 ? 2 : 3;
+  const perk = nextGen === 2
+    ? 'Unlocks ×10 bulk buy from the start, plus 1 kept upgrade.'
+    : nextGen === 3
+      ? 'Keep 2 upgrades, plus warm start (4 layers, 4 width, 3 data on every version).'
+      : `Keep ${keepLimit} upgrades, plus warm start and stronger teacher scaling.`;
+  return { peak, nextGen, nextMult, keepLimit, perk };
+}
+
+function openGenModal() {
+  const info = nextGenPreview();
+  const ownedList = UPGRADES.filter(u => s.own[u.id]);
+  const prefOrder = ['resid', 'quant', 'batch', 'drop', 'cot', 'rag', 'norm', 'pre'];
+  genKeepSel = new Set();
+  for (const id of prefOrder) {
+    if (s.own[id] && genKeepSel.size < info.keepLimit) genKeepSel.add(id);
+  }
+  for (const u of ownedList) {
+    if (genKeepSel.size < info.keepLimit) genKeepSel.add(u.id);
+  }
+  const renderKeepBtns = () => ownedList.slice(0, 16).map(u =>
+    `<button class="keep-btn ${genKeepSel.has(u.id) ? 'on' : ''}" data-keep="${u.id}">${esc(u.tag)}</button>`
+  ).join('');
+  const d = $('#dlg');
+  d.innerHTML = `
+    <h2>Train generation ${info.nextGen}</h2>
+    <p>An old model teaches the next one. Everything resets to version 1, keeping one lasting multiplier that grows with your peak parameters (${fmt(info.peak)}).</p>
+    <div class="fin-stats">
+      <div class="fstat"><b>×${fmt(info.nextMult)}</b><span>Lasting multiplier</span></div>
+      <div class="fstat"><b>${fmt(info.peak)}</b><span>Peak parameters</span></div>
+      <div class="fstat"><b>Gen ${info.nextGen}</b><span>Generation</span></div>
+      <div class="fstat"><b>${info.keepLimit}</b><span>Upgrades kept</span></div>
+    </div>
+    <p><b>New in generation ${info.nextGen}:</b> ${esc(info.perk)}</p>
+    ${ownedList.length ? `<p style="font-size:12.5px;color:var(--dim)">Pick up to ${info.keepLimit} owned upgrade${info.keepLimit > 1 ? 's' : ''} to carry over:</p><div class="keep-grid" id="keep-grid">${renderKeepBtns()}</div>` : ''}
+    <div class="dlg-actions">
+      <button class="btn-pri" data-gen-go>Train generation ${info.nextGen} (×${fmt(info.nextMult)})</button>
+      <button class="btn-sec" data-close>Keep scaling first</button>
+    </div>
+  `;
+  d.showModal();
+}
+
+function commitGeneration() {
+  const info = nextGenPreview();
+  const kept = [...genKeepSel].filter(id => s.own[id]).slice(0, info.keepLimit);
+  dispatchEvent(new CustomEvent('gamesound',{detail:{name:'bm_finish'}}));
+  s.gen = info.nextGen;
+  s.genMult = info.nextMult;
+  s.peakParams = info.peak;
+  s.keptUpgs = kept;
+
+  s.ver = 1;
+  s.L = s.gen >= 3 ? 4 : 2;
+  s.W = s.gen >= 3 ? 4 : 2;
+  s.D = s.gen >= 3 ? 3 : 1;
+  s.C = 0;
+  s.verC = 0;
+  s.maxL = s.L;
+  s.maxW = s.W;
+  s.maxD = s.D;
+  s.pts = 10 * s.genMult;
+  s.own = {};
+  for (const id of kept) s.own[id] = true;
+  s.buys = 0;
+  s.carryPay = 1;
+  s.distillCur = false;
+  s.verAnchor = 2.4;
+  s.anchors = { 1: 2.4 };
+  s.verFactCnt = 0;
+  s.lastFactVer = 1;
+  s.releases = [];
+  s.pairOrder = [];
+  lastPairIds = new Set(activePairs(s).map(p => p.id));
+  const ns = computeStats(s);
+  s.acc = ns.targetAcc;
+  s.mem = ns.mem;
+  streamCards = [];
+  $('#stream-view').innerHTML = '';
+  currentCard = null;
+  funnyHold.until = 0;
+  qCarry = 0.8;
+  $('#dlg').close();
+  renderAll();
+  saveGame();
+  showToast(`Generation ${s.gen} started`, `Lasting ×${fmt(s.genMult)} multiplier active. ${kept.length ? 'Kept: ' + kept.map(id => UPG_MAP[id].tag).join(', ') + '.' : ''}`);
 }
 
 function openFinaleModal() {
   const st = computeStats(s);
+  const info = nextGenPreview();
   const d = $('#dlg');
   const pathStr = s.releases.filter(r => r.choice !== 'complete').map(r => `v${r.ver}: ${r.choice === 'distill' ? 'Distillation' : 'Flywheel'}`).join(' · ');
   d.innerHTML = `
@@ -1325,9 +1662,9 @@ function openFinaleModal() {
     </div>
     <p style="font-size:12.5px;color:var(--dim)">${esc(pathStr || 'Six releases complete.')} · ${fmt(s.rightTotal)} right answers total.</p>
     <div class="dlg-actions">
-      <button class="btn-pri" data-rel="flywheel">Keep scaling (Version 7+)</button>
+      <button class="btn-pri" data-open-gen>Train the next generation (×${fmt(info.nextMult)})</button>
+      <button class="btn-sec" data-rel="flywheel">Keep scaling (Version 7+)</button>
       <button class="btn-sec" data-close>Stay on Version 6</button>
-      <button class="btn-sec" data-restart>Start fresh</button>
     </div>
   `;
   d.showModal();
@@ -1432,11 +1769,19 @@ function drawFinaleCanvas() {
 
 function openAboutModal() {
   const d = $('#dlg');
+  const passed = SCALE_FACTS.filter(f => (s.passedFacts || []).includes(f.id));
+  const factsHtml = passed.length
+    ? `<div class="about-facts">${passed.map(f =>
+        `<div class="af-row"><span>${esc(f.line)}</span><a class="af-link" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.src)}</a></div>`
+      ).join('')}</div>`
+    : `<p style="font-size:12.5px;color:var(--dim)">Scale comparisons appear as your parameters and chip count pass published milestones, and are collected here with sources.</p>`;
   d.innerHTML = `
     <h2>About Modle</h2>
     <p>Every upgrade and paired effect points in the same direction as published machine learning research: deep stacks need residual shortcuts, models too large for their data memorize until more data or dropout fixes it, quantization speeds inference at a small accuracy cost, QLoRA pairs quantization with a thin adapter, and retrieval pairs with long context.</p>
-    <p>All numbers, speeds, prices, and multipliers are invented so the game keeps accelerating smoothly. Real models train for weeks on clusters and behave in messier ways.</p>
-    <p>Progress saves automatically in this browser’s local storage and earns a small share while you are away.</p>
+    <p>All game numbers, speeds, prices, and multipliers are invented so the game keeps accelerating smoothly. Real models train for weeks on clusters and differ in architecture, data, and training methods; passing a parameter or chip count does not mean equal quality.</p>
+    <h3 style="font-size:14px;margin-top:12px;color:var(--new)">Scale milestones passed (${passed.length} / ${SCALE_FACTS.length})</h3>
+    ${factsHtml}
+    <p style="font-size:12.5px;color:var(--dim)">Progress saves automatically in this browser’s local storage and earns a small share while you are away.</p>
     <div class="dlg-actions"><button class="btn-pri" data-close>Close</button></div>
   `;
   d.showModal();
@@ -1490,7 +1835,7 @@ function patch(el, html) {
 function renderShop() {
   const st = computeStats(s);
   const pps = Math.max(0.1, st.pps);
-  const showX10 = s.buys >= 8 || s.ver >= 2;
+  const showX10 = (s.gen || 1) >= 2 || s.buys >= 8 || s.ver >= 2;
   $('#mult-toggle').classList.toggle('show', showX10);
   if (!showX10 && buyQty !== 1) buyQty = 1;
   document.querySelectorAll('#mult-toggle button').forEach(b => b.classList.toggle('on', +b.dataset.x === buyQty));
@@ -1502,9 +1847,12 @@ function renderShop() {
     const can = s.pts >= cost;
     const wait = can ? '' : Math.ceil((cost - s.pts) / pps) + 's';
     const teach = s.buys === 0 && r.kind === 'L';
+    const lvHtml = r.kind === 'C'
+      ? `${levels[r.kind]} <small class="rep-sub">(${fmtInt(st.chips)})</small>`
+      : `${levels[r.kind]}`;
     return `<button class="rep ${can ? 'can' : ''} ${teach ? 'teach' : ''}" data-rep="${r.kind}" aria-disabled="${!can}">
       ${teach ? '<span class="teach-tag">Add a layer</span>' : ''}
-      <div class="rep-top">${IC[r.ic]}<span class="rep-name">${r.name}</span><span class="rep-lv">${levels[r.kind]}</span></div>
+      <div class="rep-top">${IC[r.ic]}<span class="rep-name">${r.name}</span><span class="rep-lv">${lvHtml}</span></div>
       <div class="rep-desc">${r.desc}</div>
       <div class="rep-foot"><span class="rep-cost">${fmtInt(cost)} pts${buyQty > 1 ? ` (×${buyQty})` : ''}</span><span class="rep-wait">${wait}</span></div>
     </button>`;
@@ -1542,8 +1890,15 @@ function renderStatus() {
   const V = versionInfo(s.ver);
   const st = computeStats(s);
   $('#vbadge').textContent = `v${s.ver}`;
+  const gb = $('#gbadge');
+  if ((s.gen || 1) > 1) {
+    gb.style.display = 'inline-flex';
+    gb.textContent = `Gen ${s.gen} · ×${fmt(s.genMult)}`;
+  } else {
+    gb.style.display = 'none';
+  }
   $('#task-title').textContent = V.name;
-  $('#task-sub').textContent = `${fmt(st.params)} params · ${V.note}`;
+  $('#task-sub').textContent = `${fmt(st.params)} params · ${fmtInt(st.chips)} chips · ${V.note}`;
 
   $('#pts').textContent = fmt(Math.floor(s.pts));
   $('#pps').textContent = `+${fmt(st.pps)}/s`;
@@ -1559,7 +1914,15 @@ function renderStatus() {
   if (ready) {
     patch(relBtn, s.ver === 6 && !s.finaleSeen
       ? `Release version 6<small>Complete all six models</small>`
-      : `Release version ${s.ver}<small>Start v${s.ver + 1} · higher pay, new upgrades</small>`);
+      : `Release version ${s.ver}<small>Start v${s.ver + 1} · ×2 points, faster start</small>`);
+  }
+
+  const genBtn = $('#gen-btn');
+  const canGen = s.ver >= 6 && (s.finaleSeen || s.ver > 6 || (s.gen > 1 && ready));
+  genBtn.classList.toggle('show', canGen);
+  if (canGen) {
+    const info = nextGenPreview();
+    patch(genBtn, `Train generation ${info.nextGen}<small>Reset to v1 · lasting ×${fmt(info.nextMult)} multiplier</small>`);
   }
 
   const memPct = Math.round(st.mem * 100);
@@ -1607,7 +1970,7 @@ function renderStatus() {
 
   // Net header & tags
   $('#net-title').textContent = `Your model: ${fmt(st.params)} parameters`;
-  $('#net-meta').textContent = `${s.L} layers × ${s.W * 2} units · Data ${s.D} · Chips ${s.C}`;
+  $('#net-meta').textContent = `${s.L} layers × ${s.W * 2} units · Data ${s.D} · Chips ${s.C} (${fmtInt(st.chips)})`;
   const tags = [];
   if (s.own.resid) tags.push('Residuals');
   if (s.own.norm) tags.push('Norm');
@@ -3608,6 +3971,7 @@ function loop(nowMs) {
   // Smooth UI refresh (every ~110ms to avoid DOM churn while staying responsive)
   if (nowMs - lastUiRender > 110) {
     lastUiRender = nowMs;
+    checkScaleFacts(st);
     renderStatus();
     renderShop();
     if (hoverItem) updateHoverPreview();
@@ -3625,12 +3989,26 @@ function loop(nowMs) {
 
 // ===== EVENTS =====
 document.addEventListener('click', e => {
+  if (e.target.closest('#fact-card')) { hideFactCard(); return; }
   const btn = e.target.closest('button');
   if (!btn) return;
   if (btn.dataset.rep) { buyRep(btn.dataset.rep); return; }
   if (btn.dataset.upg) { buyUpg(btn.dataset.upg); return; }
   if (btn.dataset.x) { buyQty = +btn.dataset.x; renderShop(); updateHoverPreview(); return; }
   if (btn.id === 'rel-btn') { openReleaseModal(); return; }
+  if (btn.id === 'gen-btn' || 'openGen' in btn.dataset) { if ($('#dlg').open) $('#dlg').close(); openGenModal(); return; }
+  if ('genGo' in btn.dataset) { commitGeneration(); return; }
+  if (btn.dataset.keep) {
+    const id = btn.dataset.keep;
+    const limit = nextGenPreview().keepLimit;
+    if (genKeepSel.has(id)) genKeepSel.delete(id);
+    else {
+      if (genKeepSel.size >= limit) genKeepSel.delete(genKeepSel.values().next().value);
+      genKeepSel.add(id);
+    }
+    document.querySelectorAll('#keep-grid .keep-btn').forEach(b => b.classList.toggle('on', genKeepSel.has(b.dataset.keep)));
+    return;
+  }
   if (btn.dataset.rel) { commitRelease(btn.dataset.rel); return; }
   if ('close' in btn.dataset) { $('#dlg').close(); return; }
   if ('restart' in btn.dataset) { $('#dlg').close(); resetGame(); return; }
@@ -3665,6 +4043,9 @@ document.addEventListener('focusin', e => setHoverFromTarget(e.target));
 $('#right').addEventListener('pointerleave', () => { hoverItem = null; updateHoverPreview(); });
 
 document.addEventListener('keydown', e => {
+  if (document.activeElement && document.activeElement.id === 'fact-card' && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault(); hideFactCard(); return;
+  }
   if ($('#dlg').open || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (k === '1') buyRep('L');
@@ -3674,7 +4055,7 @@ document.addEventListener('keydown', e => {
   else if (k >= '5' && k <= '8') {
     const b = $(`button[data-key="${k}"]`);
     if (b && b.dataset.upg) buyUpg(b.dataset.upg);
-  } else if (k === 'x' && (s.buys >= 8 || s.ver >= 2)) {
+  } else if (k === 'x' && ((s.gen || 1) >= 2 || s.buys >= 8 || s.ver >= 2)) {
     buyQty = buyQty === 1 ? 10 : 1;
     renderShop();
     updateHoverPreview();
@@ -3694,6 +4075,7 @@ function resetGame() {
   waterfallDrops = [];
   currentCard = null;
   funnyHold = { q:'', a:'', r:'', until:0 };
+  hideFactCard();
   try { localStorage.removeItem(KEY); } catch {}
   const it = pickQuestion();
   currentCard = { it, right: false, ans: makeWrongAnswer(it), paid: 0 };
@@ -3721,6 +4103,11 @@ window.__GAME__ = {
   visibleUpgrades: () => visibleUpgrades(s),
   repCost: (k, q) => repCost(s, k, q),
   upgCost: u => upgCost(s, u),
+  facts: () => SCALE_FACTS,
+  showFact: (id, yours) => { const f = SCALE_FACTS.find(x => x.id === id); if (f) showFactCard(f, yours || f.val * 1.18); },
+  hideFact: () => hideFactCard(),
+  openRelease: () => openReleaseModal(),
+  openGen: () => openGenModal(),
   openFinale: () => openFinaleModal(),
   fastStep: (sec) => {
     const step = 0.25;
@@ -3735,6 +4122,7 @@ window.__GAME__ = {
       s.totalPts += earn;
       s.askedTotal += st.qps * dt;
       s.rightTotal += st.qps * s.acc * dt;
+      checkScaleFacts(st);
     }
     renderAll();
   }

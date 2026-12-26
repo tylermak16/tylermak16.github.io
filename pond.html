@@ -104,7 +104,7 @@ body{display:grid;grid-template:auto auto auto auto auto/minmax(0,1fr);justify-i
     <div class="legend" id="edge-legend"></div>
   </div>
   <div id="pond-box">
-    <canvas id="pond" tabindex="0" role="application" aria-label="Pond with two colors of water. Drag a numbered bead to slide an edge and its arrow to turn it. Keyboard: arrows slide, Q and E turn, A adds a bend, S swaps colors, Enter lets new fish in."></canvas>
+    <canvas id="pond" tabindex="0" role="application" aria-label="Pond with two colors of water. Grab the edge anywhere and pull. Keyboard: Left and Right move along the edge, Up and Down pull, A adds a bend, S swaps colors, Enter lets new fish in."></canvas>
   </div>
   <div id="pond-tools">
     <p id="nudge-line" role="status" aria-live="polite"></p>
@@ -112,7 +112,7 @@ body{display:grid;grid-template:auto auto auto auto auto/minmax(0,1fr);justify-i
       <button class="pill" id="add-bend" type="button"></button>
       <button class="pill" id="swap-all" type="button">Swap colors</button>
     </div>
-    <div id="one-bend" hidden><b id="one-name"></b><button class="link" id="flip-one" type="button">Flip</button><button class="link" id="rm-bend" type="button">Remove</button></div>
+    <div id="one-bend" hidden><b id="one-name"></b><button class="link" id="flip-one" type="button">Flip</button><button class="link" id="rm-bend" type="button">Remove a bend</button></div>
   </div>
 </div>
 
@@ -219,60 +219,460 @@ function scoreFish(net, list) {
   return ok;
 }
 
-// ===== Geometry Bridge Between Real Weights (wx,wy,b,v) and Pond Handles =====
-function nodeGeom(net, n) {
-  const m = Math.hypot(n.wx, n.wy);
-  const nx = m > 1e-4 ? n.wx / m : 1, ny = m > 1e-4 ? n.wy / m : 0;
-  const tx = -ny, ty = nx;
-  const mSafe = Math.max(m, 0.2);
-  let d;
-  if (n.v * net.b0 < -1e-4 && Math.abs(n.v) > 0.08) {
-    d = (-net.b0 / n.v - n.b) / mSafe;
-  } else {
-    d = -n.b / mSafe;
+// ===== Contour Geometry & Direct Border-Pulling Optimizer =====
+function chainContour(segs) {
+  const n = segs.length >> 2;
+  if (!n) return [];
+  const key = (x, y) => `${Math.round(x * 1e4)},${Math.round(y * 1e4)}`;
+  const adj = new Map();
+  const addAdj = (k, idx) => { let a = adj.get(k); if (!a) { a = []; adj.set(k, a); } a.push(idx); };
+  for (let i = 0; i < n; i++) {
+    addAdj(key(segs[4 * i], segs[4 * i + 1]), i);
+    addAdj(key(segs[4 * i + 2], segs[4 * i + 3]), i);
   }
-  const dVis = clamp(d, -0.84, 0.84);
-  const t = clamp(n.t || 0, -0.78, 0.78);
-  const cx = clamp(dVis * nx + t * tx, -0.86, 0.86);
-  const cy = clamp(dVis * ny + t * ty, -0.86, 0.86);
-  const stem = 0.16 + 0.052 * clamp(m, 0.4, 3.6);
-  const qx = clamp(cx + nx * stem, -0.94, 0.94);
-  const qy = clamp(cy + ny * stem, -0.94, 0.94);
-  return { cx, cy, qx, qy, nx, ny, tx, ty, m, d, stem };
+  const used = new Uint8Array(n);
+  const chains = [];
+  for (let i = 0; i < n; i++) {
+    if (used[i]) continue;
+    used[i] = 1;
+    const pts = [{ x: segs[4 * i], y: segs[4 * i + 1] }, { x: segs[4 * i + 2], y: segs[4 * i + 3] }];
+    for (;;) {
+      const last = pts[pts.length - 1];
+      const list = adj.get(key(last.x, last.y)) || [];
+      let found = -1;
+      for (let m = 0; m < list.length; m++) { if (!used[list[m]]) { found = list[m]; break; } }
+      if (found < 0) break;
+      used[found] = 1;
+      const ax = segs[4 * found], ay = segs[4 * found + 1], bx = segs[4 * found + 2], by = segs[4 * found + 3];
+      pts.push(Math.hypot(ax - last.x, ay - last.y) < Math.hypot(bx - last.x, by - last.y) ? { x: bx, y: by } : { x: ax, y: ay });
+    }
+    for (;;) {
+      const first = pts[0];
+      const list = adj.get(key(first.x, first.y)) || [];
+      let found = -1;
+      for (let m = 0; m < list.length; m++) { if (!used[list[m]]) { found = list[m]; break; } }
+      if (found < 0) break;
+      used[found] = 1;
+      const ax = segs[4 * found], ay = segs[4 * found + 1], bx = segs[4 * found + 2], by = segs[4 * found + 3];
+      pts.unshift(Math.hypot(ax - first.x, ay - first.y) < Math.hypot(bx - first.x, by - first.y) ? { x: bx, y: by } : { x: ax, y: ay });
+    }
+    const p0 = pts[0], p1 = pts[pts.length - 1];
+    if (p0.x > p1.x + 1e-4 || (Math.abs(p0.x - p1.x) <= 1e-4 && p0.y > p1.y)) pts.reverse();
+    let len = 0;
+    for (let j = 1; j < pts.length; j++) len += Math.hypot(pts[j].x - pts[j - 1].x, pts[j].y - pts[j - 1].y);
+    chains.push({ pts, len });
+  }
+  chains.sort((a, b) => b.len - a.len);
+  return chains;
 }
 
-function setNodePos(net, n, px, py) {
-  const rawM = Math.hypot(n.wx, n.wy);
-  const m = Math.max(rawM, 0.25);
-  const nx = rawM > 1e-4 ? n.wx / rawM : 1;
-  const ny = rawM > 1e-4 ? n.wy / rawM : 0;
-  const tx = -ny, ty = nx;
-  const x = clamp(px, -0.86, 0.86), y = clamp(py, -0.86, 0.86);
-  n.t = clamp(x * tx + y * ty, -0.78, 0.78);
-  const dNew = x * nx + y * ny;
-  if (n.v * net.b0 < -1e-4 && Math.abs(n.v) > 0.08) {
-    n.b = clamp(-net.b0 / n.v - m * dNew, -4.5, 4.5);
+function closestOnContour(segs, px, py) {
+  let bestD2 = 1e9, bx = px, by = py, tx = 1, ty = 0;
+  for (let i = 0; i < segs.length; i += 4) {
+    const ax = segs[i], ay = segs[i + 1], cx = segs[i + 2], cy = segs[i + 3];
+    const dx = cx - ax, dy = cy - ay, l2 = dx * dx + dy * dy;
+    const u = l2 > 1e-12 ? clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1) : 0;
+    const qx = ax + u * dx, qy = ay + u * dy;
+    const d2 = (px - qx) * (px - qx) + (py - qy) * (py - qy);
+    if (d2 < bestD2) {
+      bestD2 = d2; bx = qx; by = qy;
+      const l = Math.sqrt(l2) || 1;
+      tx = dx / l; ty = dy / l;
+    }
+  }
+  return { x: bx, y: by, d: Math.sqrt(bestD2), tx, ty };
+}
+
+function sampleChainPoints(chains, count) {
+  let totalLen = 0;
+  for (let i = 0; i < chains.length; i++) totalLen += chains[i].len;
+  if (totalLen < 1e-5) return [];
+  const out = [];
+  for (let k = 0; k < count; k++) {
+    const target = ((k + 0.5) / count) * totalLen;
+    let acc = 0;
+    for (let ci = 0; ci < chains.length; ci++) {
+      const c = chains[ci];
+      if (acc + c.len >= target || ci === chains.length - 1) {
+        let local = target - acc;
+        for (let j = 1; j < c.pts.length; j++) {
+          const a = c.pts[j - 1], b = c.pts[j], sl = Math.hypot(b.x - a.x, b.y - a.y);
+          if (local <= sl || j === c.pts.length - 1) {
+            const u = sl > 1e-9 ? clamp(local / sl, 0, 1) : 0;
+            out.push({ x: a.x + u * (b.x - a.x), y: a.y + u * (b.y - a.y) });
+            break;
+          }
+          local -= sl;
+        }
+        break;
+      }
+      acc += c.len;
+    }
+  }
+  return out;
+}
+
+function pointAtChainArc(chains, frac) {
+  let totalLen = 0;
+  for (let i = 0; i < chains.length; i++) totalLen += chains[i].len;
+  if (totalLen < 1e-5) return { x: 0, y: 0, tx: 0, ty: 1 };
+  const f = ((frac % 1) + 1) % 1;
+  const target = f * totalLen;
+  let acc = 0;
+  for (let ci = 0; ci < chains.length; ci++) {
+    const c = chains[ci];
+    if (acc + c.len >= target || ci === chains.length - 1) {
+      let local = target - acc;
+      for (let j = 1; j < c.pts.length; j++) {
+        const a = c.pts[j - 1], b = c.pts[j], dx = b.x - a.x, dy = b.y - a.y, sl = Math.hypot(dx, dy);
+        if (local <= sl || j === c.pts.length - 1) {
+          const u = sl > 1e-9 ? clamp(local / sl, 0, 1) : 0;
+          const l = sl || 1;
+          return { x: a.x + u * dx, y: a.y + u * dy, tx: dx / l, ty: dy / l };
+        }
+        local -= sl;
+      }
+    }
+    acc += c.len;
+  }
+  return { x: 0, y: 0, tx: 0, ty: 1 };
+}
+
+function arcFracForPoint(chains, px, py) {
+  let totalLen = 0;
+  for (let i = 0; i < chains.length; i++) totalLen += chains[i].len;
+  if (totalLen < 1e-5) return 0.5;
+  let bestD2 = 1e9, bestArc = totalLen * 0.5, acc = 0;
+  for (let ci = 0; ci < chains.length; ci++) {
+    const pts = chains[ci].pts;
+    for (let j = 1; j < pts.length; j++) {
+      const a = pts[j - 1], b = pts[j], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy, sl = Math.sqrt(l2);
+      const u = l2 > 1e-12 ? clamp(((px - a.x) * dx + (py - a.y) * dy) / l2, 0, 1) : 0;
+      const qx = a.x + u * dx, qy = a.y + u * dy;
+      const d2 = (px - qx) * (px - qx) + (py - qy) * (py - qy);
+      if (d2 < bestD2) { bestD2 = d2; bestArc = acc + u * sl; }
+      acc += sl;
+    }
+  }
+  return clamp(bestArc / totalLen, 0.01, 0.99);
+}
+
+function longestStraightMidpoint(chains) {
+  let bestLen = -1, bestPt = { x: 0, y: 0, tx: 0, ty: 1 };
+  for (let ci = 0; ci < chains.length; ci++) {
+    const pts = chains[ci].pts;
+    if (pts.length < 2) continue;
+    let runStart = 0, runLen = 0;
+    let refDx = pts[1].x - pts[0].x, refDy = pts[1].y - pts[0].y;
+    const refL = Math.hypot(refDx, refDy) || 1;
+    refDx /= refL; refDy /= refL;
+    const flush = (s, e, len) => {
+      if (len <= bestLen) return;
+      bestLen = len;
+      const half = len * 0.5;
+      let acc = 0;
+      for (let j = s + 1; j <= e; j++) {
+        const dx = pts[j].x - pts[j - 1].x, dy = pts[j].y - pts[j - 1].y, sl = Math.hypot(dx, dy);
+        if (acc + sl >= half || j === e) {
+          const u = sl > 1e-9 ? clamp((half - acc) / sl, 0, 1) : 0;
+          const l = sl || 1;
+          bestPt = { x: pts[j - 1].x + u * dx, y: pts[j - 1].y + u * dy, tx: dx / l, ty: dy / l };
+          break;
+        }
+        acc += sl;
+      }
+    };
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i].x - pts[i - 1].x, dy = pts[i].y - pts[i - 1].y, sl = Math.hypot(dx, dy);
+      if (sl < 1e-6) continue;
+      const ux = dx / sl, uy = dy / sl;
+      if (ux * refDx + uy * refDy < 0.985) {
+        flush(runStart, i - 1, runLen);
+        runStart = i - 1; runLen = sl; refDx = ux; refDy = uy;
+      } else {
+        runLen += sl;
+      }
+    }
+    flush(runStart, pts.length - 1, runLen);
+  }
+  return bestPt;
+}
+
+function gradAt(netObj, x, y) {
+  const h = 0.015;
+  const gx = (forward(netObj, x + h, y) - forward(netObj, x - h, y)) / (2 * h);
+  const gy = (forward(netObj, x, y + h) - forward(netObj, x, y - h)) / (2 * h);
+  return { gx, gy, mag: Math.hypot(gx, gy) };
+}
+
+// Pre-allocated Levenberg-Marquardt scratch buffers (max 4 nodes => P <= 17, zero GC during drag)
+const LM_MAX_P = 21;
+const lmH = new Float64Array(LM_MAX_P * LM_MAX_P);
+const lmHd = new Float64Array(LM_MAX_P * LM_MAX_P);
+const lmL = new Float64Array(LM_MAX_P * LM_MAX_P);
+const lmG = new Float64Array(LM_MAX_P);
+const lmNegG = new Float64Array(LM_MAX_P);
+const lmJ = new Float64Array(LM_MAX_P);
+const lmStep = new Float64Array(LM_MAX_P);
+const lmCand = new Float64Array(LM_MAX_P);
+const lmY = new Float64Array(LM_MAX_P);
+const lmP = new Float64Array(LM_MAX_P);
+const lmTargets = new Float64Array(48);
+
+function evalSoftParams(p, K, x, y, tau) {
+  let out = p[0];
+  if (tau > 0) {
+    const invT = 1 / tau;
+    for (let k = 0; k < K; k++) {
+      const o = 1 + 4 * k, z = p[o] * x + p[o + 1] * y + p[o + 2], u = z * invT;
+      out += p[o + 3] * (u > 18 ? z : (u < -18 ? 0 : tau * Math.log(1 + Math.exp(u))));
+    }
   } else {
-    n.b = clamp(-m * dNew, -4.5, 4.5);
+    for (let k = 0; k < K; k++) {
+      const o = 1 + 4 * k, z = p[o] * x + p[o + 1] * y + p[o + 2];
+      if (z > 0) out += p[o + 3] * z;
+    }
+  }
+  return out;
+}
+
+function solveSPD(A, b, P, xOut) {
+  for (let i = 0; i < P; i++) {
+    const rowI = i * P;
+    for (let j = 0; j <= i; j++) {
+      const rowJ = j * P;
+      let s = A[rowI + j];
+      for (let k = 0; k < j; k++) s -= lmL[rowI + k] * lmL[rowJ + k];
+      if (i === j) {
+        if (s <= 1e-12) return false;
+        lmL[rowI + j] = Math.sqrt(s);
+      } else {
+        lmL[rowI + j] = s / lmL[rowJ + j];
+      }
+    }
+  }
+  for (let i = 0; i < P; i++) {
+    const rowI = i * P;
+    let s = b[i];
+    for (let k = 0; k < i; k++) s -= lmL[rowI + k] * lmY[k];
+    lmY[i] = s / lmL[rowI + i];
+  }
+  for (let i = P - 1; i >= 0; i--) {
+    let s = lmY[i];
+    for (let k = i + 1; k < P; k++) s -= lmL[k * P + i] * xOut[k];
+    xOut[i] = s / lmL[i * P + i];
+  }
+  return true;
+}
+
+function initPull(net0, gx0, gy0, segs0) {
+  const chains = chainContour(segs0);
+  const bPts = sampleChainPoints(chains, 22);
+  const K = net0.nodes.length;
+
+  let gradSum = 0, gradCnt = 0;
+  for (let i = 0; i < bPts.length; i++) {
+    const g = gradAt(net0, bPts[i].x, bPts[i].y);
+    if (g.mag > 0.1) { gradSum += g.mag; gradCnt++; }
+  }
+  const invScale = 1 / clamp(gradCnt ? gradSum / gradCnt : 2.0, 0.7, 5.0);
+
+  const startNet = cloneNet(net0);
+  const hit = closestOnContour(segs0, gx0, gy0);
+  const gLocal = gradAt(net0, gx0, gy0);
+  const nx = gLocal.mag > 1e-3 ? gLocal.gx / gLocal.mag : -hit.ty;
+  const ny = gLocal.mag > 1e-3 ? gLocal.gy / gLocal.mag : hit.tx;
+  const tx = -ny, ty = nx;
+
+  // Deterministic anchor sampling: ~22 along border + 12 on both sides = ~34 points (in 24..40)
+  const anchors = [];
+  const sigma = K === 1 ? 0.55 : K === 2 ? 0.44 : K === 3 ? 0.36 : 0.30;
+  const bBaseW = 1.0 / Math.max(1, bPts.length);
+  let ancX = 0, ancY = 0, ancW = 0;
+  for (let i = 0; i < bPts.length; i++) {
+    const p = bPts[i], d = Math.hypot(p.x - gx0, p.y - gy0);
+    if (d < 0.06) continue;
+    const r = Math.max(0, d - 0.06);
+    const farFrac = (r * r) / (r * r + sigma * sigma);
+    const w = bBaseW * (0.04 + 1.8 * farFrac);
+    anchors.push({ x: p.x, y: p.y, target0: forward(net0, p.x, p.y) * invScale, w, isBorder: true, d });
+    ancX += p.x * w; ancY += p.y * w; ancW += w;
+  }
+
+  // Align any unused bend (v === 0) away from anchored centroid toward grab point (changes forward by 0)
+  for (let k = 0; k < K; k++) {
+    if (Math.abs(startNet.nodes[k].v) < 0.02) {
+      let ux = ancW > 1e-6 ? gx0 - ancX / ancW : tx;
+      let uy = ancW > 1e-6 ? gy0 - ancY / ancW : ty;
+      const ul = Math.hypot(ux, uy);
+      if (ul > 0.12) { ux /= ul; uy /= ul; }
+      else { ux = tx; uy = ty; }
+      const m = 2.2, wx = ux * m, wy = uy * m;
+      startNet.nodes[k].wx = wx;
+      startNet.nodes[k].wy = wy;
+      startNet.nodes[k].b = clamp(0.45 - (wx * gx0 + wy * gy0), -4.0, 4.0);
+      startNet.nodes[k].v = 0;
+    }
+  }
+
+  const gridCoords = [-0.74, -0.25, 0.25, 0.74];
+  const offCands = [];
+  for (let iy = 0; iy < 4; iy++) {
+    for (let ix = 0; ix < 4; ix++) {
+      if ((ix === 1 || ix === 2) && (iy === 1 || iy === 2)) continue;
+      const x = gridCoords[ix], y = gridCoords[iy], f0 = forward(net0, x, y);
+      offCands.push({ x, y, f0, d: Math.hypot(x - gx0, y - gy0) });
+    }
+  }
+  const sBaseW = 0.24 / Math.max(1, offCands.length);
+  for (let i = 0; i < offCands.length; i++) {
+    const q = offCands[i];
+    const farFrac = (q.d * q.d) / (q.d * q.d + 0.55 * 0.55);
+    anchors.push({
+      x: q.x, y: q.y, target0: q.f0 * invScale,
+      w: sBaseW * (0.12 + 1.4 * farFrac), isBorder: false, d: q.d, sign0: q.f0 >= 0 ? 1 : -1
+    });
+  }
+
+  const P = 1 + 4 * K;
+  const p0 = new Float64Array(P);
+  p0[0] = startNet.b0;
+  for (let k = 0; k < K; k++) {
+    const nd = startNet.nodes[k], o = 1 + 4 * k;
+    p0[o] = nd.wx; p0[o + 1] = nd.wy; p0[o + 2] = nd.b; p0[o + 3] = nd.v;
+  }
+  return { net0: startNet, p0, gx0, gy0, nx, ny, invScale, anchors, K, P };
+}
+
+function checkNoFlip(p, K, anchors) {
+  let farTotal = 0, farAgree = 0;
+  for (let i = 0; i < anchors.length; i++) {
+    const a = anchors[i];
+    if (!a.isBorder && a.d > 0.55) {
+      farTotal++;
+      if ((evalSoftParams(p, K, a.x, a.y, 0) >= 0 ? 1 : -1) === a.sign0) farAgree++;
+    }
+  }
+  return farTotal < 4 || farAgree / farTotal >= 0.45;
+}
+
+function runPullLM(p, pull, sx, sy, wFinger, reg, tau, iters, lamState) {
+  const { K, P, invScale, anchors, p0 } = pull;
+  const nAnc = anchors.length;
+  const invT = tau > 0 ? 1 / tau : 0;
+  for (let i = 0; i < nAnc; i++) {
+    lmTargets[i] = tau > 0 ? evalSoftParams(p0, K, anchors[i].x, anchors[i].y, tau) * invScale : anchors[i].target0;
+  }
+  const evalE = (pv) => {
+    const rf = evalSoftParams(pv, K, sx, sy, tau) * invScale;
+    let E = wFinger * rf * rf;
+    for (let i = 0; i < nAnc; i++) {
+      const a = anchors[i];
+      let w = a.w;
+      if (!a.isBorder) { const dt2 = (a.x - sx) * (a.x - sx) + (a.y - sy) * (a.y - sy); w *= dt2 / (dt2 + 0.16 * 0.16); }
+      const r = evalSoftParams(pv, K, a.x, a.y, tau) * invScale - lmTargets[i];
+      E += w * r * r;
+    }
+    for (let j = 0; j < P; j++) { const d = pv[j] - p0[j]; E += (j === 0 ? reg * 6 : reg) * d * d; }
+    return E;
+  };
+  const accum = (x, y, target, weight) => {
+    let out = p[0];
+    lmJ[0] = invScale;
+    for (let k = 0; k < K; k++) {
+      const o = 1 + 4 * k, wx = p[o], wy = p[o + 1], b = p[o + 2], v = p[o + 3];
+      const z = wx * x + wy * y + b;
+      let act, dact;
+      if (tau > 0) {
+        const u = z * invT;
+        if (u > 18) { act = z; dact = 1; }
+        else if (u < -18) { act = 0; dact = 0; }
+        else { const eu = Math.exp(u); act = tau * Math.log(1 + eu); dact = eu / (1 + eu); }
+      } else {
+        if (z > 0) { act = z; dact = 1; } else { act = 0; dact = 0; }
+      }
+      out += v * act;
+      const dv = dact * v * invScale;
+      lmJ[o] = dv * x; lmJ[o + 1] = dv * y; lmJ[o + 2] = dv; lmJ[o + 3] = act * invScale;
+    }
+    const r = out * invScale - target;
+    for (let i = 0; i < P; i++) {
+      const wji = weight * lmJ[i];
+      if (wji === 0) continue;
+      lmG[i] += wji * r;
+      const row = i * P;
+      for (let j = 0; j <= i; j++) lmH[row + j] += wji * lmJ[j];
+    }
+  };
+  for (let it = 0; it < iters; it++) {
+    for (let i = 0; i < P * P; i++) lmH[i] = 0;
+    for (let i = 0; i < P; i++) lmG[i] = 0;
+    accum(sx, sy, 0, wFinger);
+    for (let i = 0; i < nAnc; i++) {
+      const a = anchors[i];
+      let w = a.w;
+      if (!a.isBorder) { const dt2 = (a.x - sx) * (a.x - sx) + (a.y - sy) * (a.y - sy); w *= dt2 / (dt2 + 0.16 * 0.16); }
+      accum(a.x, a.y, lmTargets[i], w);
+    }
+    for (let i = 0; i < P; i++) {
+      const ri = i === 0 ? reg * 6 : reg;
+      lmH[i * P + i] += ri;
+      lmG[i] += ri * (p[i] - p0[i]);
+      for (let j = 0; j < i; j++) lmH[j * P + i] = lmH[i * P + j];
+      lmNegG[i] = -lmG[i];
+    }
+    const E0 = evalE(p);
+    let lam = lamState.lam, ok = false;
+    for (let tries = 0; tries < 4; tries++) {
+      for (let i = 0; i < P * P; i++) lmHd[i] = lmH[i];
+      for (let i = 0; i < P; i++) lmHd[i * P + i] += lam * (1 + lmH[i * P + i]);
+      if (solveSPD(lmHd, lmNegG, P, lmStep)) {
+        for (let i = 0; i < P; i++) lmCand[i] = clamp(p[i] + lmStep[i], -4.5, 4.5);
+        if (Math.abs(p0[0]) >= 0.25) {
+          const s0 = p0[0] >= 0 ? 1 : -1;
+          if (lmCand[0] * s0 < 0.25) lmCand[0] = s0 * 0.25;
+        }
+        if (evalE(lmCand) <= E0 && checkNoFlip(lmCand, K, anchors)) {
+          for (let i = 0; i < P; i++) p[i] = lmCand[i];
+          lamState.lam = Math.max(1e-4, lam * 0.45);
+          ok = true;
+          break;
+        }
+      }
+      lam *= 4.0;
+    }
+    if (!ok) lamState.lam = Math.min(100, lam);
   }
 }
 
-function setNodeAim(net, n, cx, cy, px, py) {
-  const dx = px - cx, dy = py - cy;
-  const r = Math.hypot(dx, dy);
-  if (r < 0.03) return;
-  const nx = dx / r, ny = dy / r;
-  const m = clamp((r - 0.16) / 0.052, 0.5, 3.6);
-  n.wx = nx * m;
-  n.wy = ny * m;
-  const tx = -ny, ty = nx;
-  n.t = clamp(cx * tx + cy * ty, -0.78, 0.78);
-  const d = cx * nx + cy * ny;
-  if (n.v * net.b0 < -1e-4 && Math.abs(n.v) > 0.08) {
-    n.b = clamp(-net.b0 / n.v - m * d, -4.5, 4.5);
-  } else {
-    n.b = clamp(-m * d, -4.5, 4.5);
+function solvePull(pull, tx, ty) {
+  const { p0, gx0, gy0, K, P } = pull;
+  const dist = Math.hypot(tx - gx0, ty - gy0);
+  if (dist < 1e-4) return { net: cloneNet(pull.net0), activity: new Array(K).fill(0) };
+  for (let i = 0; i < P; i++) lmP[i] = p0[i];
+  const wFinger = K === 1 ? 10.0 : 4.2;
+  const reg = 0.012;
+  const stages = 6;
+  const lam = { lam: 0.05 };
+  const tauScale = Math.min(1, dist / 0.14);
+  for (let s = 1; s <= stages; s++) {
+    const frac = s / stages;
+    const sx = gx0 + (tx - gx0) * frac, sy = gy0 + (ty - gy0) * frac;
+    const tau = (0.15 - 0.12 * frac) * tauScale;
+    runPullLM(lmP, pull, sx, sy, wFinger, reg, tau, s < stages ? 2 : 3, lam);
   }
+  lam.lam = 0.025;
+  runPullLM(lmP, pull, tx, ty, wFinger, reg, 0, 4, lam);
+
+  const outNet = { b0: lmP[0], nodes: [] };
+  const activity = new Array(K);
+  for (let k = 0; k < K; k++) {
+    const o = 1 + 4 * k;
+    outNet.nodes.push({ wx: lmP[o], wy: lmP[o + 1], b: lmP[o + 2], v: lmP[o + 3], t: 0 });
+    const d2 = (lmP[o] - p0[o]) ** 2 + (lmP[o + 1] - p0[o + 1]) ** 2 + (lmP[o + 2] - p0[o + 2]) ** 2 + (lmP[o + 3] - p0[o + 3]) ** 2;
+    activity[k] = clamp(Math.sqrt(d2) * 1.4, 0, 1);
+  }
+  return { net: outNet, activity };
 }
 
 // ===== Real Gradient Descent & Robust Multi-Start Solver =====
@@ -494,7 +894,7 @@ function makeTutorialPond(idx) {
     const startNet = { b0: -0.55, nodes: [{ wx: 1.55, wy: 0.72, b: 0.28, v: 1.5, t: 0 }] };
     return {
       seed: 7001, mode: 'first', level: 0, maxNodes: 1, recNodes: 1,
-      goal: 'Darts belong in blue water, Sunfish in amber. Slide and turn the edge.',
+      goal: 'Darts belong in blue water, Sunfish in amber. Grab the edge and pull.',
       train: decorateFish(rawTr, rng, false),
       test: decorateFish(rawTe, rng, true),
       startNet
@@ -609,11 +1009,14 @@ let showWeights = false, tries = 1;
 let arriveT = 0, freezeEl = null, ripples = [];
 let fieldDirty = true;
 
-// Guidance & affordance state (Pond 1 micro-labels, Pond 2 bend gate, 1st daily pond single nudge, new-bend entrance wiggle)
+// Guidance, limit-tracking & keyboard border handle state
 let hasDraggedEver = false;
 let p2Moved = 0, p2Nudged = false;
 let dailyDrags = 0, dailyNudgeActive = false;
-let bendIntro = null; // { k, t0, bx, by, nx, ny, tx, ty }
+let lastLimitPt = null, limitNudge = false;
+let bendCue = null; // { x, y, t0 }
+let kbFocused = false, kbArc = 0.5, kbPull = null;
+let nodeActivity = [];
 
 // Offscreen water bitmap + Marching Squares contour caches
 const GRID = 144, CG = 72;
@@ -907,106 +1310,99 @@ function strokeContour(ctx, segs, xMap, yMap, mainCol, mainW, haloCol, haloW, da
   ctx.restore();
 }
 
-// ===== Pond Handle Drawing (Reusable in Main Game & Help Slides) =====
-function drawHandleOn(ctx, cx, cy, qx, qy, hr, num, col, isActive, showLabels = false) {
+// ===== Direct Border Pull Handle Drawing (Main Game & Help Slides) =====
+function drawPullHandle(ctx, x, y, nx, ny, r, opts = {}) {
+  const active = !!opts.active;
+  const focused = !!opts.focused;
+  const atLimit = !!opts.atLimit;
+  const col = atLimit ? GOLD : AQUA;
   ctx.save();
-  const a = Math.atan2(qy - cy, qx - cx);
 
-  // Subtle curved turn arc behind the arrow knob when active/hovered
-  if (isActive) {
-    const rArc = Math.hypot(qx - cx, qy - cy);
-    ctx.save();
+  drawGlow(ctx, x, y, r * (active ? 3.2 : 2.3), col, active ? 0.65 : 0.42);
+
+  // Outer focus ring for keyboard navigation
+  if (focused) {
     ctx.beginPath();
-    ctx.arc(cx, cy, rArc, a - 0.42, a + 0.42);
-    ctx.strokeStyle = col + '66';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([3, 4]);
+    ctx.arc(x, y, r + 5, 0, TAU);
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = '#ffc475';
     ctx.stroke();
-    ctx.restore();
   }
 
-  // Stem connecting slide pearl to turn knob
-  ctx.strokeStyle = isActive ? '#ffffffdd' : col + 'cc';
-  ctx.lineWidth = isActive ? 2.6 : 2.1;
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(qx, qy); ctx.stroke();
-
-  // Turn knob (arrow pearl)
-  const qR = hr * (isActive ? 0.66 : 0.58);
-  if (isActive) drawGlow(ctx, qx, qy, qR * 3.0, col, 0.7);
-  ctx.beginPath(); ctx.arc(qx, qy, qR, 0, TAU);
-  ctx.fillStyle = col; ctx.fill();
-  ctx.lineWidth = 1.7; ctx.strokeStyle = '#ffffffdd'; ctx.stroke();
-  ctx.save(); ctx.translate(qx, qy); ctx.rotate(a);
-  ctx.beginPath(); ctx.moveTo(3.6, 0); ctx.lineTo(-2.5, -3.0); ctx.lineTo(-2.5, 3.0); ctx.closePath();
-  ctx.fillStyle = col === AQUA ? '#03202a' : '#301a03'; ctx.fill();
-  ctx.restore();
-
-  // Slide pearl (numbered puck with subtle 4-way grip ticks)
-  if (isActive) drawGlow(ctx, cx, cy, hr * 2.5, col, 0.55);
-  ctx.beginPath(); ctx.arc(cx, cy, hr, 0, TAU);
-  ctx.fillStyle = '#052034ee'; ctx.fill();
-  ctx.lineWidth = isActive ? 2.6 : 2.0;
-  ctx.strokeStyle = isActive ? '#ffffff' : col;
+  // Main luminous ring
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fillStyle = active ? '#06263bf0' : '#052034d8';
+  ctx.fill();
+  ctx.lineWidth = active ? 2.6 : 2.0;
+  ctx.strokeStyle = active ? '#ffffff' : col;
   ctx.stroke();
 
-  // Tiny 4-point move ticks on the rim
-  ctx.strokeStyle = isActive ? '#ffffffbb' : col + '88';
-  ctx.lineWidth = 1.3;
-  for (let d = 0; d < 4; d++) {
-    const u = d * Math.PI * 0.5;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(u) * (hr + 2), cy + Math.sin(u) * (hr + 2));
-    ctx.lineTo(cx + Math.cos(u) * (hr + 5.2), cy + Math.sin(u) * (hr + 5.2));
-    ctx.stroke();
+  // Inner dot
+  ctx.beginPath();
+  ctx.arc(x, y, Math.max(2.6, r * 0.28), 0, TAU);
+  ctx.fillStyle = active ? '#ffffff' : col;
+  ctx.fill();
+
+  // Subtle pull chevrons along border normal when idle/hovered/focused
+  if (!active && (nx !== 0 || ny !== 0)) {
+    const a = Math.atan2(ny, nx);
+    ctx.strokeStyle = focused ? '#ffc475dd' : '#e6fffbcc';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const sgn of [-1, 1]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a + (sgn < 0 ? Math.PI : 0));
+      const d = r + 5.5;
+      ctx.beginPath();
+      ctx.moveTo(d - 3.2, -3.6);
+      ctx.lineTo(d + 1.2, 0);
+      ctx.lineTo(d - 3.2, 3.6);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
-  ctx.fillStyle = '#f5fbff';
-  ctx.font = `700 ${Math.round(hr * 0.92)}px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(String(num), cx, cy + 0.5);
-
-  // Subtle first-visit affordance tags on Pond 1 before first drag
-  if (showLabels) {
-    const putTag = (txt, tx, ty) => {
-      ctx.font = `600 11.5px ${FONT}`;
-      const w = ctx.measureText(txt).width + 12;
-      ctx.fillStyle = '#04192ce0';
-      ctx.strokeStyle = '#a3d5e066';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.roundRect(tx - w / 2, ty - 10, w, 20, 99); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e8f7ff';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(txt, tx, ty + 0.5);
-    };
-    const ux = Math.cos(a), uy = Math.sin(a);
-    putTag('Slide', cx - ux * (hr + 24), cy - uy * (hr + 24));
-    putTag('Turn', qx + ux * (qR + 24), qy + uy * (qR + 24));
+  // First-visit pill label on Learning Pond 1
+  if (opts.tag) {
+    const ux = nx || 0, uy = ny || -1;
+    const tx = clamp(x + ux * (r + 28), 44, PW - 44);
+    const ty = clamp(y + uy * (r + 28), 22, PH - 22);
+    ctx.font = `600 12px ${FONT}`;
+    const w = ctx.measureText(opts.tag).width + 14;
+    ctx.fillStyle = '#04192ce6';
+    ctx.strokeStyle = '#a3d5e077';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(tx - w / 2, ty - 11, w, 22, 99); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8f7ff';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(opts.tag, tx, ty + 0.5);
   }
+  ctx.restore();
+}
+
+function drawTether(ctx, bx, by, fx, fy, atLimit) {
+  const dist = Math.hypot(fx - bx, fy - by);
+  if (dist < 6) return;
+  const col = atLimit ? GOLD : AQUA;
+  ctx.save();
+  ctx.strokeStyle = col + (atLimit ? 'cc' : '88');
+  ctx.lineWidth = atLimit ? 2.2 : 1.7;
+  ctx.setLineDash([4, 4]);
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(fx, fy); ctx.stroke();
+  ctx.setLineDash([]);
+  // Small anchor dot on the actual border where it is stretching
+  ctx.beginPath(); ctx.arc(bx, by, 4.2, 0, TAU);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.stroke();
   ctx.restore();
 }
 
 // ===== Pond Rendering =====
 function renderPond(now) {
-  // New bend short entrance motion showing it can be dragged
-  if (bendIntro && phase === 'play' && !pondDrag) {
-    const u = (now - bendIntro.t0) / 760;
-    if (u >= 1 || calm) {
-      if (net.nodes[bendIntro.k]) {
-        setNodePos(net, net.nodes[bendIntro.k], bendIntro.bx, bendIntro.by);
-        fieldDirty = true;
-      }
-      bendIntro = null;
-    } else {
-      const nd = net.nodes[bendIntro.k];
-      if (nd) {
-        const amp = Math.sin(u * Math.PI * 2) * (1 - u) * 0.085;
-        setNodePos(net, nd, bendIntro.bx + bendIntro.nx * amp, bendIntro.by + bendIntro.ny * amp);
-        fieldDirty = true;
-      }
-    }
-  }
-
   if (fieldDirty) rebuildField();
   const cur = activeNet();
   pg.setTransform(Ppx, 0, 0, Ppx, 0, 0);
@@ -1020,29 +1416,29 @@ function renderPond(now) {
   if (phase === 'done') {
     const mainCol = viewMode === 'best' ? GOLD : viewMode === 'gd' ? ROSE : '#f2fffde8';
     strokeContour(pg, contourSegs, toPX, toPY, mainCol, 2.4, '#03122288', 6.5);
-    // Overlaid comparison edge right on top so the difference is immediately visible!
     if (overlaySegs.length) {
       const ovCol = viewMode === 'best' ? '#f2fffddd' : GOLD;
       strokeContour(pg, overlaySegs, toPX, toPY, ovCol, 2.3, '#031222aa', 5.2, [7, 6]);
     }
   } else {
-    strokeContour(pg, contourSegs, toPX, toPY, '#f2fffdcc', 2.1, '#d9fff82e', 7.5);
+    strokeContour(pg, contourSegs, toPX, toPY, '#f2fffdd8', 2.2, '#d9fff836', 8.0);
   }
 
-  // 3) Subtle ReLU crease line for hovered/dragged/selected node during play
-  const showCreaseIdx = phase === 'play' ? (pondDrag ? pondDrag.k : (hoverPond ? hoverPond.k : (typeof sel === 'number' ? sel : -1))) : -1;
-  if (showCreaseIdx >= 0 && showCreaseIdx < cur.nodes.length) {
-    const n = cur.nodes[showCreaseIdx];
-    const g = nodeGeom(cur, n);
-    pg.save();
-    pg.strokeStyle = n.v >= 0 ? '#5bf4dc48' : '#ffcf7048';
-    pg.lineWidth = 1.25;
-    pg.setLineDash([5, 6]);
-    pg.beginPath();
-    pg.moveTo(toPX(g.cx - g.tx * 2.5), toPY(g.cy - g.ty * 2.5));
-    pg.lineTo(toPX(g.cx + g.tx * 2.5), toPY(g.cy + g.ty * 2.5));
-    pg.stroke();
-    pg.restore();
+  // 3) Brief visual mark on the border where a newly added bend appeared
+  if (bendCue && phase === 'play') {
+    const age = (now - bendCue.t0) / 1100;
+    if (age >= 1 || calm) {
+      bendCue = null;
+    } else {
+      const a = 1 - age;
+      const cx = toPX(bendCue.x), cy = toPY(bendCue.y);
+      pg.save();
+      drawGlow(pg, cx, cy, 24 * (0.8 + age * 0.6), AQUA, a * 0.65);
+      pg.beginPath(); pg.arc(cx, cy, 6 + age * 10, 0, TAU);
+      pg.lineWidth = 2.0; pg.strokeStyle = `rgba(91,244,220,${(a * 0.9).toFixed(3)})`;
+      pg.stroke();
+      pg.restore();
+    }
   }
 
   // 4) Expanding water ripples
@@ -1085,7 +1481,6 @@ function renderPond(now) {
 
   if (phase === 'arriving' || phase === 'done') {
     const el = (phase === 'done' || calm) ? 10 : (freezeEl !== null ? freezeEl : (now - arriveT) / 950);
-    // Draw sorted new fish first, then missed new fish on top so missed fish never get occluded
     const missedNew = [];
     for (let i = 0; i < pond.test.length; i++) {
       const f = pond.test[i];
@@ -1126,16 +1521,49 @@ function renderPond(now) {
     if (phase === 'arriving' && freezeEl === null && el >= 1.12) finishArrival();
   }
 
-  // 6) Direct Tactile Node Handles (visible during play)
-  if (phase === 'play') {
-    const hr = clamp(PW * 0.032, 13, 17);
-    const showHintTags = pond.mode === 'first' && pond.level === 0 && !hasDraggedEver && !helpDlg.open;
-    for (let k = 0; k < cur.nodes.length; k++) {
-      const n = cur.nodes[k];
-      const g = nodeGeom(cur, n);
-      const col = n.v >= 0 ? AQUA : GOLD;
-      const isActive = sel === k || (pondDrag && pondDrag.k === k) || (hoverPond && hoverPond.k === k) || (bendIntro && bendIntro.k === k);
-      drawHandleOn(pg, toPX(g.cx), toPY(g.cy), toPX(g.qx), toPY(g.qy), hr, k + 1, col, isActive, showHintTags && k === 0);
+  // 6) Direct Border Pull Handle (hover, active drag, keyboard focus, or first-visit Pond 1 hint)
+  if (phase === 'play' && contourSegs.length) {
+    const hr = clamp(PW * 0.024, 10, 13);
+    if (pondDrag) {
+      const bx = toPX(pondDrag.borderX), by = toPY(pondDrag.borderY);
+      const fx = toPX(pondDrag.tx), fy = toPY(pondDrag.ty);
+      drawTether(pg, bx, by, fx, fy, pondDrag.atLimit);
+      if (pondDrag.isTouch) {
+        // On a phone the finger covers the touch point: draw the handle slightly above the finger
+        const hx = clamp(fx, hr + 8, PW - hr - 8);
+        const hy = Math.max(hr + 10, fy - clamp(PH * 0.11, 34, 46));
+        pg.save();
+        if (fy > hy + hr + 2) {
+          pg.strokeStyle = (pondDrag.atLimit ? GOLD : AQUA) + 'aa';
+          pg.lineWidth = 1.6;
+          pg.beginPath(); pg.moveTo(fx, fy); pg.lineTo(hx, hy + hr); pg.stroke();
+        }
+        pg.beginPath(); pg.arc(bx, by, 4.5, 0, TAU);
+        pg.fillStyle = '#ffffff'; pg.fill();
+        pg.restore();
+        drawPullHandle(pg, hx, hy, 0, 0, hr * 1.08, { active: true, atLimit: pondDrag.atLimit });
+      } else {
+        drawPullHandle(pg, fx, fy, 0, 0, hr * 1.06, { active: true, atLimit: pondDrag.atLimit });
+      }
+    } else if (kbFocused) {
+      const chains = chainContour(contourSegs);
+      const kp = kbPull ? { x: kbPull.borderX, y: kbPull.borderY, nx: kbPull.nx, ny: kbPull.ny } : (() => {
+        const pt = pointAtChainArc(chains, kbArc);
+        const g = gradAt(cur, pt.x, pt.y);
+        return { x: pt.x, y: pt.y, nx: g.mag > 1e-3 ? g.gx / g.mag : -pt.ty, ny: g.mag > 1e-3 ? g.gy / g.mag : pt.tx };
+      })();
+      if (kbPull) {
+        drawTether(pg, toPX(kbPull.borderX), toPY(kbPull.borderY), toPX(kbPull.tx), toPY(kbPull.ty), kbPull.atLimit);
+      }
+      drawPullHandle(pg, toPX(kp.x), toPY(kp.y), kp.nx, kp.ny, hr * 1.05, { focused: true, atLimit: kbPull && kbPull.atLimit });
+    } else if (hoverPond) {
+      drawPullHandle(pg, toPX(hoverPond.x), toPY(hoverPond.y), hoverPond.nx, hoverPond.ny, hr, {});
+    } else if (pond.mode === 'first' && pond.level === 0 && !hasDraggedEver && !helpDlg.open) {
+      const chains = chainContour(contourSegs);
+      const mid = pointAtChainArc(chains, 0.5);
+      const g = gradAt(cur, mid.x, mid.y);
+      const nx = g.mag > 1e-3 ? g.gx / g.mag : -mid.ty, ny = g.mag > 1e-3 ? g.gy / g.mag : mid.tx;
+      drawPullHandle(pg, toPX(mid.x), toPY(mid.y), nx, ny, hr, { tag: 'Pull' });
     }
   }
 }
@@ -1186,13 +1614,14 @@ function renderNet() {
   ng.fillText('Water', out.x, 2);
   }
 
-  // Active drag highlights the corresponding node strongly; idle stays calm
-  const draggingK = pondDrag ? pondDrag.k : (netDrag && typeof netDrag.k === 'number' ? netDrag.k : (bendIntro ? bendIntro.k : -1));
+  // Active drag highlights nodes whose weights are moving live; idle stays calm
+  const draggingNetK = netDrag && typeof netDrag.k === 'number' ? netDrag.k : -1;
 
   for (let k = 0; k < K; k++) {
     const n = cur.nodes[k], m = mid[k];
-    const lit = draggingK === k;
-    const focused = lit || sel === k || (hoverPond && hoverPond.k === k);
+    const act = (pondDrag || kbPull) ? (nodeActivity[k] || 0) : 0;
+    const lit = draggingNetK === k || act > 0.14;
+    const focused = lit || (showWeights && sel === k);
     const wires = [
       { a: inp[0], b: m, w: n.wx, kind: 'wx' },
       { a: inp[1], b: m, w: n.wy, kind: 'wy' },
@@ -1242,11 +1671,12 @@ function renderNet() {
     ng.fillText(p.label, p.x, p.y + 0.5);
   }
 
-  // Middle ReLU circles (light up when corresponding bend is dragged!)
+  // Middle ReLU circles (light up live as their weights move when pulling the border!)
   for (let k = 0; k < K; k++) {
     const p = mid[k], n = cur.nodes[k], col = n.v >= 0 ? AQUA : GOLD;
-    const lit = draggingK === k;
-    const focused = lit || sel === k || (hoverPond && hoverPond.k === k);
+    const act = (pondDrag || kbPull) ? (nodeActivity[k] || 0) : 0;
+    const lit = draggingNetK === k || act > 0.14;
+    const focused = lit || (showWeights && sel === k);
     if (lit) drawGlow(ng, p.x, p.y, p.r * 2.8, col, 0.85);
     else if (focused) drawGlow(ng, p.x, p.y, p.r * 1.9, col, 0.35);
     ng.beginPath(); ng.arc(p.x, p.y, p.r, 0, TAU);
@@ -1313,17 +1743,20 @@ function saveToday() {
 
 function updatePondControls() {
   const K = net.nodes.length, left = pond.maxNodes - K;
-  const selIdx = typeof sel === 'number' && sel < K ? sel : 0;
+  const selIdx = typeof sel === 'number' && sel < K ? sel : K - 1;
   const addBtn = $('add-bend'), nudgeEl = $('nudge-line');
   addBtn.hidden = left <= 0;
   addBtn.innerHTML = `Add a bend <small>${left} left</small>`;
   const nudge = phase === 'play' && pond.mode === 'first' && pond.level === 1 && K < 2 && p2Nudged;
   addBtn.classList.toggle('lit', nudge);
-  addBtn.classList.toggle('soft', phase === 'play' && !nudge && dailyNudgeActive && K === 1);
+  addBtn.classList.toggle('soft', phase === 'play' && !nudge && left > 0 && (limitNudge || (dailyNudgeActive && K === 1)));
   nudgeEl.textContent = nudge ? "A straight edge can't turn this corner. Add a bend." : '';
   nudgeEl.classList.toggle('show', nudge);
   $('one-bend').hidden = K <= 1;
-  $('one-name').textContent = `Bend ${selIdx + 1}`;
+  $('one-name').hidden = !showWeights;
+  $('flip-one').hidden = !showWeights;
+  $('one-name').textContent = `Node ${selIdx + 1}`;
+  $('rm-bend').textContent = showWeights ? 'Remove' : 'Remove a bend';
   for (const id of ['add-bend', 'swap-all', 'flip-one', 'rm-bend']) $(id).disabled = phase !== 'play';
 }
 
@@ -1378,89 +1811,42 @@ function markChanged() {
   updateUI();
 }
 
-// Find a visible point directly on the current water edge (away from existing pearls) for a new bend
-function pickPointOnEdge() {
-  if (fieldDirty) rebuildField();
-  let bestPt = null, bestScore = -1e9;
-  const existing = net.nodes.map(n => nodeGeom(net, n));
-  for (let i = 0; i < contourSegs.length; i += 4) {
-    const mx = 0.5 * (contourSegs[i] + contourSegs[i + 2]);
-    const my = 0.5 * (contourSegs[i + 1] + contourSegs[i + 3]);
-    if (Math.abs(mx) > 0.72 || Math.abs(my) > 0.72) continue;
-    let minD = 9;
-    for (const g of existing) minD = Math.min(minD, Math.hypot(mx - g.cx, my - g.cy));
-    // Prefer near center of view, well separated from existing pearls
-    const sc = Math.min(minD, 0.55) * 2.2 - Math.hypot(mx, my) * 0.75;
-    if (sc > bestScore) { bestScore = sc; bestPt = { x: mx, y: my }; }
-  }
-  if (bestPt) return bestPt;
-  const g0 = existing[0] || { cx: 0, cy: 0, tx: 0, ty: 1 };
-  return { x: clamp(g0.cx + g0.tx * 0.25, -0.65, 0.65), y: clamp(g0.cy + g0.ty * 0.25, -0.65, 0.65) };
-}
-
-// Place a node's t parameter cleanly on its visible segment along the contour (used when loading trained/demo nets)
-function snapHandlesToContour(netObj) {
-  const segs = computeContour(netObj);
-  if (!segs.length) return;
-  for (let k = 0; k < netObj.nodes.length; k++) {
-    const n = netObj.nodes[k];
-    const g = nodeGeom(netObj, n);
-    let bestT = n.t || 0, bestScore = -1e9;
-    for (let i = 0; i < segs.length; i += 4) {
-      const mx = 0.5 * (segs[i] + segs[i + 2]), my = 0.5 * (segs[i + 1] + segs[i + 3]);
-      if (Math.abs(mx) > 0.88 || Math.abs(my) > 0.88) continue;
-      // Distance from this contour point to node k's own effective line
-      const distLine = Math.abs((mx - g.d * g.nx) * g.nx + (my - g.d * g.ny) * g.ny);
-      if (distLine > 0.10) continue;
-      const tCand = mx * g.tx + my * g.ty;
-      let minOther = 1.0;
-      for (let j = 0; j < k; j++) {
-        const gj = nodeGeom(netObj, netObj.nodes[j]);
-        minOther = Math.min(minOther, Math.hypot(mx - gj.cx, my - gj.cy));
-      }
-      const sc = Math.min(minOther, 0.55) * 2.0 - distLine * 10 - Math.hypot(mx, my) * 0.25;
-      if (sc > bestScore) { bestScore = sc; bestT = clamp(tCand, -0.78, 0.78); }
-    }
-    n.t = bestT;
-  }
-}
-
 function addNode() {
   if (phase !== 'play' || net.nodes.length >= pond.maxNodes) return;
+  if (fieldDirty) rebuildField();
   pushHist();
-  const k = net.nodes.length;
-  const pt = pickPointOnEdge();
-  const baseAng = net.nodes.length ? Math.atan2(net.nodes[0].wy, net.nodes[0].wx) : 0;
-  const m = 1.95;
-  const vSign = net.b0 <= 0 ? 1 : -1;
-  let nd = null, kept = -99;
-  for (const turn of [0.34, -0.34, 0.52, -0.52, 0.75, -0.75, 1]) {
-    const ang = baseAng + turn * Math.PI;
-    const c = { wx: Math.cos(ang)*m, wy: Math.sin(ang)*m, b: 0.2, v: vSign * 1.45, t: 0 };
-    setNodePos(net, c, pt.x, pt.y);
-    const next = { b0: net.b0, nodes: [...net.nodes, c] };
-    // Fish still in place, minus a lot for each older bead that would no longer sit on the edge
-    const off = net.nodes.filter(o => { const g = nodeGeom(net, o); return Math.abs(forward(next, g.cx, g.cy) - forward(net, g.cx, g.cy)) > 0.15; }).length;
-    const n = scoreFish(next, pond.train) - 6 * off;
-    if (n > kept) { kept = n; nd = c; }
+  kbPull = null;
+  const chains = chainContour(contourSegs);
+  let pt;
+  if (lastLimitPt && contourSegs.length) {
+    const h = closestOnContour(contourSegs, lastLimitPt.x, lastLimitPt.y);
+    pt = { x: h.x, y: h.y, tx: h.tx, ty: h.ty };
+  } else {
+    pt = longestStraightMidpoint(chains);
   }
-  net.nodes.push(nd);
+  const ang = Math.atan2(pt.ty, pt.tx);
+  const m = 2.2, wx = Math.cos(ang) * m, wy = Math.sin(ang) * m;
+  const b = clamp(0.42 - (wx * pt.x + wy * pt.y), -4.0, 4.0);
+  // v = 0: changes nothing in forward(net, x, y) until pulled or adjusted
+  net.nodes.push({ wx, wy, b, v: 0, t: 0 });
   sel = net.nodes.length - 1;
   dailyNudgeActive = false;
+  limitNudge = false;
+  lastLimitPt = null;
 
-  const g = nodeGeom(net, nd);
   if (!calm) {
-    bendIntro = { k: sel, t0: performance.now(), bx: g.cx, by: g.cy, nx: g.nx, ny: g.ny, tx: g.tx, ty: g.ty };
-    ripples.push({ x: g.cx, y: g.cy, t0: performance.now(), dur: 650, r0: 10, r1: 52, col: AQUA });
-    ripples.push({ x: g.cx, y: g.cy, t0: performance.now() + 140, dur: 650, r0: 10, r1: 44, col: '#ffffff' });
+    const now = performance.now();
+    bendCue = { x: pt.x, y: pt.y, t0: now };
+    ripples.push({ x: pt.x, y: pt.y, t0: now, dur: 650, r0: 8, r1: 46, col: AQUA });
+    ripples.push({ x: pt.x, y: pt.y, t0: now + 130, dur: 620, r0: 8, r1: 36, col: '#ffffff' });
   }
   sound('pond_bend'); markChanged();
-  $('said').textContent = `Added bend ${sel + 1}. Drag bead ${sel + 1} to slide it, or its arrow to turn it.`;
+  $('said').textContent = `Added bend ${net.nodes.length}. Pull the edge to shape it.`;
 }
 
 function removeNode(k) {
   if (phase !== 'play' || net.nodes.length <= 1) return;
-  bendIntro = null;
+  bendCue = null; kbPull = null; lastLimitPt = null; limitNudge = false;
   pushHist();
   net.nodes.splice(k, 1);
   if (typeof sel === 'number') sel = Math.min(sel, net.nodes.length - 1);
@@ -1469,18 +1855,15 @@ function removeNode(k) {
 
 function flipNode(k) {
   if (phase !== 'play' || k < 0 || k >= net.nodes.length) return;
-  bendIntro = null;
+  bendCue = null; kbPull = null; lastLimitPt = null; limitNudge = false;
   pushHist();
-  const n = net.nodes[k];
-  const g = nodeGeom(net, n);
-  n.v = -n.v;
-  setNodePos(net, n, g.cx, g.cy);
+  net.nodes[k].v = -net.nodes[k].v;
   markChanged();
 }
 
 function flipAll() {
   if (phase !== 'play') return;
-  bendIntro = null;
+  bendCue = null; kbPull = null;
   pushHist();
   net.b0 = -net.b0;
   for (const n of net.nodes) n.v = -n.v;
@@ -1494,7 +1877,7 @@ function startTest() {
     updateUI();
     return;
   }
-  bendIntro = null;
+  bendCue = null; kbPull = null;
   userSnap = cloneNet(net);
   bench = solveBenchmarks(pond);
   pond.test.forEach(f => { f.prevOk = null; });
@@ -1522,7 +1905,8 @@ function finishArrival() {
 function loadPond(mode, param) {
   phase = 'play'; viewMode = 'user'; bench = null; userSnap = null;
   hist = []; ripples = []; sel = 0; tries = 1; pondDrag = netDrag = hoverPond = hoverNet = null;
-  bendIntro = null; p2Moved = 0; p2Nudged = false; dailyDrags = 0; dailyNudgeActive = false;
+  bendCue = null; p2Moved = 0; p2Nudged = false; dailyDrags = 0; dailyNudgeActive = false;
+  lastLimitPt = null; limitNudge = false; kbArc = 0.5; kbPull = null; nodeActivity = [];
 
   if (mode === 'first') {
     pond = makeTutorialPond(param || 0);
@@ -1587,63 +1971,56 @@ function size(force) {
   layoutNet();
 }
 
-// ===== Pond Pointer Interaction =====
+// ===== Pond Pointer Interaction (Grab Border Anywhere & Pull) =====
 function pondAt(e) {
   const r = pondCv.getBoundingClientRect();
   return { px: e.clientX - r.left, py: e.clientY - r.top, x: fromPX(e.clientX - r.left), y: fromPY(e.clientY - r.top) };
 }
 
-function hitPond(pt) {
+function hitPond(pt, isTouch = false) {
   if (phase !== 'play') return null;
-  const hitR = clamp(PW * 0.072, 26, 38);
-  let best = null, bd = hitR;
-  for (let k = 0; k < net.nodes.length; k++) {
-    const g = nodeGeom(net, net.nodes[k]);
-    const dq = Math.hypot(toPX(g.qx) - pt.px, toPY(g.qy) - pt.py);
-    if (dq < bd) { bd = dq; best = { k, part: 'aim', g }; }
-  }
-  if (best) return best;
-  bd = hitR;
-  for (let k = 0; k < net.nodes.length; k++) {
-    const g = nodeGeom(net, net.nodes[k]);
-    const dc = Math.hypot(toPX(g.cx) - pt.px, toPY(g.cy) - pt.py);
-    if (dc < bd) { bd = dc; best = { k, part: 'center', g }; }
-  }
-  if (best) return best;
-  let lineBest = null, ld = 26;
-  for (let k = 0; k < net.nodes.length; k++) {
-    const g = nodeGeom(net, net.nodes[k]);
-    const distNorm = Math.abs((pt.x - g.cx) * g.nx + (pt.y - g.cy) * g.ny) * (PW * 0.5);
-    if (distNorm < ld) { ld = distNorm; lineBest = { k, part: 'line', g }; }
-  }
-  return lineBest;
+  if (fieldDirty) rebuildField();
+  if (!contourSegs.length) return null;
+  const hit = closestOnContour(contourSegs, pt.x, pt.y);
+  const distPx = hit.d * (PW * 0.5);
+  const grabR = isTouch ? clamp(PW * 0.095, 32, 46) : clamp(PW * 0.068, 24, 36);
+  if (distPx > grabR) return null;
+  const g = gradAt(net, hit.x, hit.y);
+  const nx = g.mag > 1e-3 ? g.gx / g.mag : -hit.ty;
+  const ny = g.mag > 1e-3 ? g.gy / g.mag : hit.tx;
+  return { x: hit.x, y: hit.y, nx, ny, d: hit.d };
 }
 
+let pointerDownOnPond = false;
 pondCv.addEventListener('pointerdown', e => {
   if (!e.isPrimary || phase !== 'play') return;
+  pointerDownOnPond = true;
+  setTimeout(() => { pointerDownOnPond = false; }, 0);
+  kbFocused = false; kbPull = null;
+  const isTouch = e.pointerType === 'touch';
   const pt = pondAt(e);
-  const hit = hitPond(pt);
+  const hit = hitPond(pt, isTouch);
   if (!hit) return;
   e.preventDefault();
-  bendIntro = null;
+  bendCue = null;
   try { pondCv.setPointerCapture(e.pointerId); } catch {}
-  sel = hit.k;
+  const pull = initPull(net, hit.x, hit.y, contourSegs);
   pondDrag = {
-    id: e.pointerId, k: hit.k, part: hit.part,
-    x0: pt.px, y0: pt.py, lastX: pt.x, lastY: pt.y, moved: false, pushed: false,
-    anchorCx: hit.g.cx, anchorCy: hit.g.cy,
-    offX: hit.part === 'center' ? hit.g.cx - pt.x : 0,
-    offY: hit.part === 'center' ? hit.g.cy - pt.y : 0
+    id: e.pointerId, isTouch, pull,
+    x0: pt.px, y0: pt.py, gx0: hit.x, gy0: hit.y,
+    tx: hit.x, ty: hit.y, borderX: hit.x, borderY: hit.y,
+    gap: 0, atLimit: false,
+    lastX: hit.x, lastY: hit.y, moved: false, pushed: false
   };
+  hoverPond = null;
   pondCv.style.cursor = 'grabbing';
-  updatePondControls();
 });
 
 pondCv.addEventListener('pointermove', e => {
   const pt = pondAt(e);
   if (!pondDrag) {
     if (e.pointerType === 'mouse') {
-      const hit = hitPond(pt);
+      const hit = hitPond(pt, false);
       hoverPond = hit;
       pondCv.style.cursor = hit ? 'grab' : 'default';
     }
@@ -1657,29 +2034,41 @@ pondCv.addEventListener('pointermove', e => {
   }
   if (!pondDrag.moved) return;
 
-  const stepDist = Math.hypot(pt.x - pondDrag.lastX, pt.y - pondDrag.lastY);
-  pondDrag.lastX = pt.x; pondDrag.lastY = pt.y;
+  const tx = clamp(pt.x, -0.94, 0.94), ty = clamp(pt.y, -0.94, 0.94);
+  const stepDist = Math.hypot(tx - pondDrag.lastX, ty - pondDrag.lastY);
+  pondDrag.lastX = tx; pondDrag.lastY = ty;
+  pondDrag.tx = tx; pondDrag.ty = ty;
   if (stepDist > 0.012) sound('pond_drag', Math.min(1, stepDist * 6));
   if (pond.mode === 'first' && pond.level === 1 && net.nodes.length === 1) {
     p2Moved += stepDist;
     if (p2Moved > 0.16 && !p2Nudged) p2Nudged = true;
   }
 
-  const n = net.nodes[pondDrag.k];
-  if (pondDrag.part === 'aim') {
-    setNodeAim(net, n, pondDrag.anchorCx, pondDrag.anchorCy, pt.x, pt.y);
-  } else {
-    setNodePos(net, n, pt.x + pondDrag.offX, pt.y + pondDrag.offY);
-  }
-  markChanged();
+  const res = solvePull(pondDrag.pull, tx, ty);
+  net = res.net;
+  nodeActivity = res.activity;
+  rebuildField();
+
+  const bHit = contourSegs.length ? closestOnContour(contourSegs, tx, ty) : { x: tx, y: ty, d: 0 };
+  pondDrag.borderX = bHit.x; pondDrag.borderY = bHit.y; pondDrag.gap = bHit.d;
+  const pullDist = Math.hypot(tx - pondDrag.gx0, ty - pondDrag.gy0);
+  pondDrag.atLimit = pullDist > 0.14 && bHit.d > 0.065 && bHit.d > 0.20 * pullDist;
+  if (pondDrag.atLimit && net.nodes.length < pond.maxNodes) limitNudge = true;
+  updateUI();
 });
 
 function endPondDrag(e) {
+  pointerDownOnPond = false;
   if (!pondDrag || e.pointerId !== pondDrag.id) return;
   const d = pondDrag; pondDrag = null;
+  nodeActivity = [];
   pondCv.style.cursor = '';
   if (d.moved) {
-    if (pond.mode === 'first' && pond.level === 1 && net.nodes.length === 1 && !p2Nudged) {
+    lastLimitPt = d.atLimit ? { x: d.borderX, y: d.borderY } : null;
+    if (d.atLimit && net.nodes.length < pond.maxNodes) {
+      limitNudge = true;
+      updateUI();
+    } else if (pond.mode === 'first' && pond.level === 1 && net.nodes.length === 1 && !p2Nudged) {
       p2Nudged = true;
       updateUI();
     } else if (pond.mode === 'today' && net.nodes.length === 1 && !mem.get(SEEN_DAILY_NUDGE)) {
@@ -1695,6 +2084,13 @@ function endPondDrag(e) {
 pondCv.addEventListener('pointerup', endPondDrag);
 pondCv.addEventListener('pointercancel', endPondDrag);
 pondCv.addEventListener('pointerleave', () => { if (!pondDrag) { hoverPond = null; pondCv.style.cursor = ''; } });
+pondCv.addEventListener('focus', () => {
+  if (!pointerDownOnPond && phase === 'play') {
+    kbFocused = true;
+    kbPull = null;
+  }
+});
+pondCv.addEventListener('blur', () => { kbFocused = false; kbPull = null; nodeActivity = []; });
 
 // ===== Network Canvas Pointer Interaction (Quiet Optional Bead Dragging) =====
 function netAt(e) {
@@ -1750,7 +2146,7 @@ netCv.addEventListener('pointerdown', e => {
   const hit = hitNet(pt);
   if (!hit) return;
   e.preventDefault();
-  bendIntro = null;
+  bendCue = null; kbPull = null;
   if (hit.kind === 'mid') {
     sel = hit.k;
     updatePondControls();
@@ -1789,7 +2185,7 @@ netCv.addEventListener('pointerleave', () => { if (!netDrag) { hoverNet = null; 
 // ===== Buttons & Keyboard Controls =====
 $('add-bend').onclick = addNode;
 $('rm-bend').onclick = () => {
-  const k = typeof sel === 'number' && sel < net.nodes.length ? sel : net.nodes.length - 1;
+  const k = showWeights && typeof sel === 'number' && sel < net.nodes.length ? sel : net.nodes.length - 1;
   removeNode(k);
 };
 $('swap-all').onclick = flipAll;
@@ -1801,11 +2197,12 @@ $('weights-btn').onclick = () => {
   showWeights = !showWeights;
   $('weights-btn').classList.toggle('on', showWeights);
   $('weights-btn').setAttribute('aria-pressed', showWeights);
+  updatePondControls();
   size(true);
 };
 $('undo').onclick = () => {
   if (!hist.length || phase !== 'play') return;
-  bendIntro = null;
+  bendCue = null; kbPull = null; lastLimitPt = null; limitNudge = false; nodeActivity = [];
   net = hist.pop();
   if (typeof sel === 'number') sel = Math.min(sel, net.nodes.length - 1);
   markChanged();
@@ -1818,6 +2215,7 @@ $('next-btn').onclick = () => {
 $('retry-btn').onclick = () => {
   phase = 'play'; viewMode = 'user'; bench = null; userSnap = null; hist = [];
   net = cloneNet(pond.startNet); sel = 0; fieldDirty = true;
+  bendCue = null; kbPull = null; lastLimitPt = null; limitNudge = false; kbArc = 0.5; nodeActivity = [];
   tries++;
   updateUI(); size();
 };
@@ -1854,8 +2252,8 @@ addEventListener('keydown', e => {
     return;
   }
   if (phase !== 'play') return;
-  const step = e.shiftKey ? 0.02 : 0.06;
-  if (/^[1-4]$/.test(e.key)) {
+  const step = e.shiftKey ? 0.025 : 0.075;
+  if (/^[1-4]$/.test(e.key) && showWeights) {
     const k = +e.key - 1;
     if (k < net.nodes.length) { sel = k; updatePondControls(); }
     return;
@@ -1867,37 +2265,74 @@ addEventListener('keydown', e => {
   }
   if (e.key === 'Enter' && (document.activeElement === document.body || document.activeElement === pondCv)) { startTest(); return; }
 
-  if (sel === 'b0') {
+  if (sel === 'b0' && showWeights && document.activeElement !== pondCv) {
     if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); pushHist(); net.b0 = clamp(net.b0 + step * 2, -3.5, 3.5); markChanged(); }
     if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); pushHist(); net.b0 = clamp(net.b0 - step * 2, -3.5, 3.5); markChanged(); }
     return;
   }
-  const n = net.nodes[sel];
-  if (!n) return;
-  const g = nodeGeom(net, n);
-  const bumpMove = () => {
-    hasDraggedEver = true;
-    if (pond.mode === 'first' && pond.level === 1 && net.nodes.length === 1) { p2Moved += step; if (p2Moved > 0.14) p2Nudged = true; }
-  };
-  if (e.key === 'ArrowLeft') { e.preventDefault(); pushHist(); setNodePos(net, n, g.cx - step, g.cy); bumpMove(); markChanged(); }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); pushHist(); setNodePos(net, n, g.cx + step, g.cy); bumpMove(); markChanged(); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); pushHist(); setNodePos(net, n, g.cx, g.cy - step); bumpMove(); markChanged(); }
-  else if (e.key === 'ArrowDown') { e.preventDefault(); pushHist(); setNodePos(net, n, g.cx, g.cy + step); bumpMove(); markChanged(); }
-  else if (e.key === 'q' || e.key === 'Q' || e.key === '[') {
-    e.preventDefault(); pushHist();
-    const a = Math.atan2(g.qy - g.cy, g.qx - g.cx) - (e.shiftKey ? 0.05 : 0.14);
-    setNodeAim(net, n, g.cx, g.cy, g.cx + Math.cos(a) * g.stem, g.cy + Math.sin(a) * g.stem);
-    bumpMove(); markChanged();
-  } else if (e.key === 'e' || e.key === 'E' || e.key === ']') {
-    e.preventDefault(); pushHist();
-    const a = Math.atan2(g.qy - g.cy, g.qx - g.cx) + (e.shiftKey ? 0.05 : 0.14);
-    setNodeAim(net, n, g.cx, g.cy, g.cx + Math.cos(a) * g.stem, g.cy + Math.sin(a) * g.stem);
-    bumpMove(); markChanged();
-  } else if (e.key === 'f' || e.key === 'F') {
+
+  if (e.key === 'Backspace' || e.key === 'Delete') {
+    if (document.activeElement === document.body || document.activeElement === pondCv) {
+      e.preventDefault();
+      removeNode(showWeights && typeof sel === 'number' && sel < net.nodes.length ? sel : net.nodes.length - 1);
+    }
+    return;
+  }
+
+  // Border handle keyboard controls: Left/Right move along the border, Up/Down pull perpendicular
+  const onPond = document.activeElement === pondCv || document.activeElement === document.body;
+  if (!onPond) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
-    if (net.nodes.length > 1) flipNode(sel); else flipAll();
-  } else if (e.key === 'Backspace' || e.key === 'Delete') {
-    if (document.activeElement === document.body || document.activeElement === pondCv) { e.preventDefault(); removeNode(sel); }
+    kbFocused = true;
+    if (fieldDirty) rebuildField();
+    if (kbPull) {
+      const chains = chainContour(contourSegs);
+      kbArc = arcFracForPoint(chains, kbPull.borderX, kbPull.borderY);
+      kbPull = null;
+      nodeActivity = [];
+    }
+    const arcStep = e.shiftKey ? 0.025 : 0.06;
+    kbArc = ((kbArc + (e.key === 'ArrowRight' ? arcStep : -arcStep)) % 1 + 1) % 1;
+    return;
+  }
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    kbFocused = true;
+    hasDraggedEver = true;
+    if (fieldDirty) rebuildField();
+    if (!contourSegs.length) return;
+    if (!kbPull) {
+      const chains = chainContour(contourSegs);
+      const pt = pointAtChainArc(chains, kbArc);
+      const g = gradAt(net, pt.x, pt.y);
+      let nx = g.mag > 1e-3 ? g.gx / g.mag : -pt.ty;
+      let ny = g.mag > 1e-3 ? g.gy / g.mag : pt.tx;
+      // Orient "Up" pull cleanly: upward on horizontal edges, rightward on vertical edges
+      if (Math.abs(ny) > 0.35 ? ny > 0 : nx < 0) { nx = -nx; ny = -ny; }
+      pushHist();
+      const pull = initPull(net, pt.x, pt.y, contourSegs);
+      kbPull = { pull, gx0: pt.x, gy0: pt.y, tx: pt.x, ty: pt.y, borderX: pt.x, borderY: pt.y, nx, ny, dist: 0, atLimit: false };
+    }
+    const dir = e.key === 'ArrowUp' ? 1 : -1;
+    kbPull.dist = clamp(kbPull.dist + dir * step, -0.9, 0.9);
+    kbPull.tx = clamp(kbPull.gx0 + kbPull.nx * kbPull.dist, -0.94, 0.94);
+    kbPull.ty = clamp(kbPull.gy0 + kbPull.ny * kbPull.dist, -0.94, 0.94);
+    if (pond.mode === 'first' && pond.level === 1 && net.nodes.length === 1) {
+      p2Moved += step;
+      if (p2Moved > 0.16 && !p2Nudged) p2Nudged = true;
+    }
+    const res = solvePull(kbPull.pull, kbPull.tx, kbPull.ty);
+    net = res.net;
+    nodeActivity = res.activity;
+    rebuildField();
+    const bHit = contourSegs.length ? closestOnContour(contourSegs, kbPull.tx, kbPull.ty) : { x: kbPull.tx, y: kbPull.ty, d: 0 };
+    kbPull.borderX = bHit.x; kbPull.borderY = bHit.y;
+    const pullDist = Math.hypot(kbPull.tx - kbPull.gx0, kbPull.ty - kbPull.gy0);
+    kbPull.atLimit = pullDist > 0.14 && bHit.d > 0.065 && bHit.d > 0.20 * pullDist;
+    lastLimitPt = kbPull.atLimit ? { x: bHit.x, y: bHit.y } : null;
+    if (kbPull.atLimit && net.nodes.length < pond.maxNodes) limitNudge = true;
+    updateUI();
   }
 });
 
@@ -1905,10 +2340,28 @@ addEventListener('keydown', e => {
 const helpDlg = $('helpDlg'), scv = $('slideCv'), sg = scv.getContext('2d');
 const SLIDES = [
   { title: 'Sort the fish', text: 'Darts belong in blue water, Sunfish in amber. A fish lights up in its own color.' },
-  { title: 'Slide, turn, swap', text: 'Drag the numbered bead to slide the edge. Drag the arrow to turn it.' },
+  { title: 'Pull the edge', text: 'Grab the edge anywhere and pull it into place. Tap Swap colors to flip the two sides.' },
   { title: 'Add a bend', text: 'One straight edge can’t turn a corner. Each bend is one more node in a small neural network.' },
   { title: 'New fish are your score', text: 'They come from the same two groups. An edge that twists around one stray fish usually loses more new ones. That’s overfitting.' }
 ];
+
+// Precomputed real border-pull demo for Help Slide 2
+const S2_BASE = {
+  b0: -0.46,
+  nodes: [
+    { wx: 2.1, wy: -0.15, b: 0.30, v: 1.45, t: 0 },
+    { wx: 0.15, wy: 2.1, b: 0.40, v: 0, t: 0 }
+  ]
+};
+let s2PullCache = null;
+function getS2Pull() {
+  if (!s2PullCache) {
+    const segs = computeContour(S2_BASE);
+    const hit = closestOnContour(segs, 0.0, -0.32);
+    s2PullCache = initPull(S2_BASE, hit.x, hit.y, segs);
+  }
+  return s2PullCache;
+}
 
 // Reusable mini offscreen water buffer for help slides
 const slideWater = document.createElement('canvas');
@@ -1957,11 +2410,15 @@ function drawMiniPond(netObj, ox, oy, sz, fishList, opts = {}) {
       dim: f.dim ?? 1, lostByTwist: !!(f.isNew && !ok && opts.markLost), pulse: 0.6
     });
   }
-  if (opts.handles) {
-    for (let k = 0; k < netObj.nodes.length; k++) {
-      const n = netObj.nodes[k], g = nodeGeom(netObj, n);
-      drawHandleOn(sg, mx(g.cx), my(g.cy), mx(g.qx), my(g.qy), 10.5, k + 1, n.v >= 0 ? AQUA : GOLD, k === (opts.activeK ?? -1));
+  if (opts.pullPt) {
+    const p = opts.pullPt;
+    if (p.fromX !== undefined) {
+      sg.save();
+      sg.strokeStyle = '#5bf4dc77'; sg.lineWidth = 1.6; sg.setLineDash([3, 3]);
+      sg.beginPath(); sg.moveTo(mx(p.fromX), my(p.fromY)); sg.lineTo(mx(p.x), my(p.y)); sg.stroke();
+      sg.restore();
     }
+    drawPullHandle(sg, mx(p.x), my(p.y), p.nx || 0, p.ny || 0, 8.5, { active: !!p.active });
   }
   sg.restore();
   sg.beginPath(); sg.roundRect(ox + 0.5, oy + 0.5, sz - 1, sz - 1, 14);
@@ -2012,42 +2469,40 @@ function drawSlide(now) {
     const k = calm ? 0.85 : 0.5 - 0.5 * Math.cos(Math.min(1, ((t % 3.6) / 2.2)) * Math.PI);
     const a = lerp(-0.55, 0.05, k), off = lerp(-0.28, -0.02, k);
     const n1 = { b0: -0.5, nodes: [{ wx: Math.cos(a)*2.0, wy: Math.sin(a)*2.0, b: 0.35 - off*2.0, v: 1.5, t: 0 }] };
-    drawMiniPond(n1, 32, 16, 196, S1_FISH, { handles: true, activeK: 0 });
+    drawMiniPond(n1, 32, 16, 196, S1_FISH, {});
     const rx = 250;
     sText('Dart: blue', rx, 66, AQUA, 19, 600, 'left');
     sText('Sunfish: amber', rx, 102, GOLD, 19, 600, 'left');
     const sc = scoreFish(n1, S1_FISH);
     sText(`${sc} of ${S1_FISH.length} sorted`, rx, 152, '#f5fbff', 19, 600, 'left');
   } else if (slideIdx === 1) {
-    // Slide 2: Slide, turn, and swap
-    const ph = calm ? 1.5 : (t % 4.8);
-    let cx = 0, ang = 0.0, flipped = false, modeLbl = 'Slide edge';
-    if (ph < 1.6) {
-      cx = Math.sin((ph / 1.6) * Math.PI) * 0.28;
-      modeLbl = 'Drag pearl 1 to slide';
-    } else if (ph < 3.2) {
-      ang = Math.sin(((ph - 1.6) / 1.6) * Math.PI) * 0.85;
-      modeLbl = 'Drag arrow to turn';
-    } else {
-      flipped = ((ph - 3.2) > 0.45);
-      modeLbl = 'Tap Swap colors';
+    // Slide 2: Pull the edge (real border-pulling solver + Swap colors)
+    const ph = calm ? 1.2 : ((t + 1.1) % 4.4);
+    const pullDemo = getS2Pull();
+    const swapping = ph >= 2.8;
+    const pullFrac = swapping ? 0.85 : Math.sin(clamp(ph / 2.4, 0, 1) * Math.PI);
+    const tx = pullDemo.gx0 + 0.42 * pullFrac;
+    const ty = pullDemo.gy0 - 0.14 * pullFrac;
+    const res = solvePull(pullDemo, tx, ty);
+    let n2 = res.net;
+    if (swapping && ph > 3.25) {
+      n2 = cloneNet(n2);
+      n2.b0 = -n2.b0;
+      for (const nd of n2.nodes) nd.v = -nd.v;
     }
-    const sgn = flipped ? -1 : 1;
-    const nd = { wx: Math.cos(ang)*2.0, wy: Math.sin(ang)*2.0, b: 0, v: sgn * 1.5, t: 0 };
-    const n2 = { b0: -sgn * 0.5, nodes: [nd] };
-    setNodePos(n2, nd, cx, 0);
-    drawMiniPond(n2, 30, 16, 196, S1_FISH, { handles: true, activeK: 0 });
+    drawMiniPond(n2, 30, 16, 196, S1_FISH, {
+      pullPt: swapping ? null : { x: tx, y: ty, fromX: pullDemo.gx0, fromY: pullDemo.gy0, active: pullFrac > 0.04, nx: 1, ny: 0 }
+    });
     const rx = 248;
     const drawItem = (y, txt, active) => {
       sg.fillStyle = active ? '#0b4453cc' : '#051e3488';
       sg.strokeStyle = active ? AQUA : '#a3d5e033';
       sg.lineWidth = active ? 1.6 : 1;
-      sg.beginPath(); sg.roundRect(rx, y - 16, 166, 32, 99); sg.fill(); sg.stroke();
+      sg.beginPath(); sg.roundRect(rx, y - 18, 166, 36, 99); sg.fill(); sg.stroke();
       sText(txt, rx + 83, y, active ? '#effffd' : '#9fb8cb', 16, 600, 'center');
     };
-    drawItem(60, 'Slide', ph < 1.6);
-    drawItem(114, 'Turn', ph >= 1.6 && ph < 3.2);
-    drawItem(168, 'Swap colors', ph >= 3.2);
+    drawItem(82, 'Pull edge', !swapping);
+    drawItem(144, 'Swap colors', swapping);
   } else if (slideIdx === 2) {
     // Slide 3: Add a bend (with mini network showing node 2 lighting up!)
     const ph = calm ? 2.6 : ((t + 2.0) % 4.6);
@@ -2056,10 +2511,12 @@ function drawSlide(now) {
     const nodes = [{ wx: 2.1, wy: -0.4, b: 0.25, v: 1.45, t: -0.25 }];
     if (added) {
       const a = lerp(0.5, Math.PI * 0.56, k);
-      nodes.push({ wx: Math.cos(a)*2.1, wy: Math.sin(a)*2.1, b: lerp(0.1, 0.28, k), v: 1.45, t: 0.28 });
+      nodes.push({ wx: Math.cos(a)*2.1, wy: Math.sin(a)*2.1, b: lerp(0.1, 0.28, k), v: lerp(0, 1.45, k), t: 0.28 });
     }
     const n3 = { b0: -0.38, nodes };
-    drawMiniPond(n3, 22, 16, 196, S3_FISH, { handles: true, activeK: added ? 1 : 0 });
+    const s3 = computeContour(n3);
+    const p3 = s3.length ? closestOnContour(s3, -0.35, 0.15) : { x: 0, y: 0 };
+    drawMiniPond(n3, 22, 16, 196, S3_FISH, { pullPt: added ? { x: p3.x, y: p3.y, active: k > 0.05 && k < 0.95 } : null });
     // Mini button + mini network on right
     const rx = 236;
     sg.fillStyle = added ? '#093746cc' : AQUA;
