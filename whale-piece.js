@@ -6,6 +6,9 @@
  * - Live Canvas2D golden remoras (2x sharp) tracked to per-frame anchors.json, < 3 ms/frame.
  * - Document-level click/tap/hover via elementFromPoint so overlays under page text stay interactive
  *   without blocking links, buttons, text selection, or touch scrolling.
+ * - A forward pass inside the whale (net-*.webp, net.json): a puzzle is swallowed, light crosses 52 ribs,
+ *   the fish add gold as it passes, the answer leaves the blowhole as a bubble. Optional: without its files
+ *   the whale works as before. mount option `avoid`: a selector for things that labels must stay clear of.
  */
 (function () {
   'use strict';
@@ -86,7 +89,8 @@
 .wp-still,
 .wp-video,
 .wp-eye-canvas,
-.wp-fish-canvas {
+.wp-fish-canvas,
+.wp-net canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -115,57 +119,35 @@
   z-index: 2;
   pointer-events: none;
 }
-.wp-lines {
+.wp-net {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
-}
-.wp-lines-phone { display: none; }
-.wp-root.wp-phone .wp-lines-wide { display: none; }
-.wp-root.wp-phone .wp-lines-phone { display: block; }
-.wp-label {
-  position: absolute;
-  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif;
-  font-size: clamp(11px, 0.94vw, 14px);
-  line-height: 1.3;
-  letter-spacing: 0.005em;
-  white-space: nowrap;
-  text-shadow: 0 2px 12px rgba(2, 10, 24, 0.96);
+  transform-origin: 0 0;
+  will-change: transform;
   pointer-events: none;
 }
-.wp-label-whale {
-  right: 31.5%;
-  top: 11.2%;
-  text-align: right;
-  font-weight: 500;
-  color: rgba(222, 238, 248, 0.92);
+.wp-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 7px 12px 8px;
+  border: 1px solid rgba(150, 208, 244, 0.26);
+  border-radius: 9px;
+  background: rgba(4, 17, 37, 0.78);
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.36;
+  white-space: nowrap;
+  color: #c9deee;
+  opacity: 0;
+  transition: opacity 0.32s ease;
+  pointer-events: none;
 }
-.wp-label-lora {
-  right: 38.5%;
-  top: 87.1%;
-  text-align: right;
-  font-weight: 600;
-  color: #ebb84d;
-}
-.wp-root.wp-phone .wp-label {
-  font-size: clamp(11px, 2.95vw, 15px);
-}
-.wp-root.wp-phone .wp-label-whale {
-  left: 50%;
-  right: auto;
-  top: 21.2%;
-  transform: translateX(-50%);
-  text-align: center;
-}
-.wp-root.wp-phone .wp-label-lora {
-  left: 6.5%;
-  right: auto;
-  top: 64.4%;
-  text-align: left;
-}
+.wp-tip.wp-on { opacity: 1; }
+.wp-tip b { display: block; font-size: 15px; font-weight: 600; color: #f2faff; }
+.wp-tip-lora { border-color: rgba(244, 190, 84, 0.42); color: #ecd9ae; }
+.wp-tip-lora b { color: #ffcf6b; }
+.wp-root.wp-phone .wp-tip { padding: 4px 8px 5px; font-size: 11.5px; line-height: 1.3; }
+.wp-root.wp-phone .wp-tip b { font-size: 12.5px; }
 html.wp-hover-whale,
 html.wp-hover-whale main,
 html.wp-hover-whale section,
@@ -250,10 +232,8 @@ html.wp-hover-whale .hold {
     fishCanvas: null,
     fishCtx: null,
     callouts: null,
-    wideSvg: null,
-    phoneSvg: null,
-    lblWhale: null,
-    lblLora: null,
+    net: null,
+    avoid: '',
     base: 'media/',
     mode: 'wide',
     loaded: false,
@@ -324,7 +304,7 @@ html.wp-hover-whale .hold {
       const gs = S.fishState[i].glowPulseStart;
       if (gs >= 0 && (now - gs) < 1100) return true;
     }
-    return false;
+    return hoverMoving();
   }
 
   function isStaticMode() {
@@ -564,96 +544,7 @@ html.wp-hover-whale .hold {
     S.mediaMask.style.width = cov.cw.toFixed(1) + 'px';
     S.mediaMask.style.height = cov.ch.toFixed(1) + 'px';
 
-    // Update compact callout positions & SVG leader lines when container is shorter than native aspect
-    if (isPhone && S.phoneSvg && S.lblWhale && S.lblLora) {
-      if (H < cov.ch * 0.65) {
-        const bx = cov.ox + (535 / 720) * cov.cw;
-        const by = cov.oy + (431 / 1280) * cov.ch;
-        const fx = cov.ox + (349 / 720) * cov.cw;
-        const fy = cov.oy + (768 / 1280) * cov.ch;
-
-        S.lblWhale.style.left = '12px';
-        S.lblWhale.style.right = 'auto';
-        S.lblWhale.style.top = '4px';
-        S.lblWhale.style.bottom = 'auto';
-        S.lblWhale.style.transform = 'none';
-        S.lblWhale.style.textAlign = 'left';
-        S.lblWhale.style.fontSize = '10.5px';
-
-        S.lblLora.style.left = '12px';
-        S.lblLora.style.right = 'auto';
-        S.lblLora.style.top = 'auto';
-        S.lblLora.style.bottom = '4px';
-        S.lblLora.style.textAlign = 'left';
-        S.lblLora.style.fontSize = '11px';
-
-        const topY1 = 11;
-        const topX1 = Math.min(262, bx - 12);
-        const botY1 = H - 20;
-        const botX1 = Math.max(60, Math.min(fx - 14, W * 0.42));
-
-        S.phoneSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-        S.phoneSvg.setAttribute('preserveAspectRatio', 'none');
-        S.phoneSvg.innerHTML =
-          `<line x1="${topX1.toFixed(1)}" y1="${topY1.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="rgba(176, 214, 232, 0.48)" stroke-width="1.15" />` +
-          `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="2.6" fill="rgba(202, 232, 246, 0.88)" />` +
-          `<line x1="${botX1.toFixed(1)}" y1="${botY1.toFixed(1)}" x2="${fx.toFixed(1)}" y2="${fy.toFixed(1)}" stroke="rgba(238, 178, 66, 0.60)" stroke-width="1.15" />` +
-          `<circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="2.6" fill="rgba(248, 198, 86, 0.94)" />`;
-      } else {
-        S.lblWhale.style.cssText = '';
-        S.lblLora.style.cssText = '';
-        S.phoneSvg.setAttribute('viewBox', '0 0 720 1280');
-        S.phoneSvg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-        S.phoneSvg.innerHTML =
-          '<line x1="360" y1="306" x2="535" y2="431" stroke="rgba(176, 214, 232, 0.44)" stroke-width="1.8" />' +
-          '<circle cx="535" cy="431" r="4.4" fill="rgba(202, 232, 246, 0.86)" />' +
-          '<line x1="278" y1="818" x2="349" y2="768" stroke="rgba(238, 178, 66, 0.58)" stroke-width="1.8" />' +
-          '<circle cx="349" cy="768" r="4.4" fill="rgba(248, 198, 86, 0.94)" />';
-      }
-    } else if (!isPhone && S.wideSvg && S.lblWhale && S.lblLora) {
-      if (H < cov.ch * 0.92) {
-        // Compact tablet band using wide whale (full uncropped snout, clear of top/bottom!)
-        const bx = cov.ox + (1261 / 1440) * cov.cw;
-        const by = cov.oy + (217 / 900) * cov.ch;
-        const fx = cov.ox + (1238 / 1440) * cov.cw;
-        const fy = cov.oy + (562 / 900) * cov.ch;
-
-        S.lblWhale.style.left = 'auto';
-        S.lblWhale.style.right = '36%';
-        S.lblWhale.style.top = '10px';
-        S.lblWhale.style.bottom = 'auto';
-        S.lblWhale.style.fontSize = '13px';
-
-        S.lblLora.style.left = 'auto';
-        S.lblLora.style.right = '44%';
-        S.lblLora.style.top = 'auto';
-        S.lblLora.style.bottom = '10px';
-        S.lblLora.style.fontSize = '13px';
-
-        const topX1 = W * 0.65;
-        const topY1 = 19;
-        const botX1 = W * 0.57;
-        const botY1 = H - 18;
-
-        S.wideSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-        S.wideSvg.setAttribute('preserveAspectRatio', 'none');
-        S.wideSvg.innerHTML =
-          `<line x1="${topX1.toFixed(1)}" y1="${topY1.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="rgba(176, 214, 232, 0.48)" stroke-width="1.15" />` +
-          `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="2.6" fill="rgba(202, 232, 246, 0.88)" />` +
-          `<line x1="${botX1.toFixed(1)}" y1="${botY1.toFixed(1)}" x2="${fx.toFixed(1)}" y2="${fy.toFixed(1)}" stroke="rgba(238, 178, 66, 0.60)" stroke-width="1.15" />` +
-          `<circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="2.6" fill="rgba(248, 198, 86, 0.94)" />`;
-      } else {
-        S.lblWhale.style.cssText = '';
-        S.lblLora.style.cssText = '';
-        S.wideSvg.setAttribute('viewBox', '0 0 1440 900');
-        S.wideSvg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-        S.wideSvg.innerHTML =
-          '<line x1="994" y1="111" x2="1261" y2="217" stroke="rgba(176, 214, 232, 0.44)" stroke-width="1.15" />' +
-          '<circle cx="1261" cy="217" r="2.6" fill="rgba(202, 232, 246, 0.86)" />' +
-          '<line x1="894" y1="794" x2="1238" y2="562" stroke="rgba(238, 178, 66, 0.58)" stroke-width="1.15" />' +
-          '<circle cx="1238" cy="562" r="2.6" fill="rgba(248, 198, 86, 0.94)" />';
-      }
-    }
+    layoutNet(cov, natW, natH);
   }
 
   function resizeCanvases() {
@@ -693,6 +584,7 @@ html.wp-hover-whale .hold {
     const modeData = S.anchors[mode];
     const isPhone = mode === 'phone';
     const cov = getCoverRect(W, H, modeData.w, modeData.h, isPhone);
+    const gap = S.lastFrameMs ? Math.min(0.2, (now - S.lastFrameMs) / 1000) : 0.016;
     const dt = S.lastFrameMs ? Math.min(0.05, (now - S.lastFrameMs) / 1000) : 0.016;
     S.lastFrameMs = now;
     if (!isStaticMode()) S.fallbackClock += dt;
@@ -749,6 +641,9 @@ html.wp-hover-whale .hold {
       }
     }
 
+    stepStory(gap, cov, phase, now);   // real time, like the fish, even when frames are slow
+    drawNet(phase);
+
     // 2. Render 6 Golden Remoras + Warm Skin Glow + Contact Shadow (back to front)
     const staticNow = isStaticMode();
     const spritesMeta = S.anchors.sprites;
@@ -799,6 +694,7 @@ html.wp-hover-whale .hold {
       }
 
       let glowPulse = 0;
+      const extra = fishGlow(i);
       if (st.glowPulseStart >= 0) {
         const gp = (now - st.glowPulseStart) / 1000;
         if (gp >= 1.0) {
@@ -807,6 +703,8 @@ html.wp-hover-whale .hold {
           glowPulse = Math.sin(Math.PI * gp);
         }
       }
+
+      glowPulse = Math.max(glowPulse, extra);
 
       st.curX = drawX;
       st.curY = drawY;
@@ -880,9 +778,572 @@ html.wp-hover-whale .hold {
       }
     }
 
+    drawStory(ctx, cov);
+
     const elapsedMs = performance.now() - tPerf0;
     if (S.perfSamples.length >= 120) S.perfSamples.shift();
     S.perfSamples.push(elapsedMs);
+  }
+
+
+  /* ---------- A forward pass, inside the whale ---------- */
+
+  // The two real kinds of puzzle. Every answer is checked by solve() in the test script.
+  const PUZZLES = [
+    ['flip 10110 \u2192 ?', '01001'],
+    ['2x + 6 = 14', 'x = 4'],
+    ['reverse 11010 \u2192 ?', '01011'],
+    ['3x \u2212 5 = 16', 'x = 7'],
+    ['flip 00101 \u2192 ?', '11010'],
+    ['5x = 2x + 18', 'x = 6'],
+    ['reverse 10011 \u2192 ?', '11001'],
+    ['x + 9 = 4x', 'x = 3']
+  ];
+  const LAYERS = 52;
+  const CYCLE = 9.2;
+  const NET_FILES = ['rest', 'rim', 'lit', 'gold'];
+  // Where things are on the resting whale, in pixels of the video
+  const SPOT = {
+    wide: { mouth: [572, 417], hole: [1126, 238], ask: [716, 286] },
+    phone: { mouth: [36, 584], hole: [446, 444], ask: [0, 0] }
+  };
+  const nets = { wide: null, phone: null };
+  const tips = {
+    whale: { el: null, on: false, until: 0, x: 0, y: 0, w: 0, h: 0, ax: 0, ay: 0 },
+    lora: { el: null, on: false, until: 0, x: 0, y: 0, w: 0, h: 0, ax: 0, ay: 0 }
+  };
+  const hover = { type: '', index: -1, x: 0, y: 0, whale: 0, fish: [0, 0, 0, 0, 0, 0], check: 0 };
+  const story = { on: false, t: 0, n: 0, sw: 2.1, ld: 2.6, gave: [0, 0, 0, 0, 0, 0], told: false, shy: 1, ask: null, front: -9 };
+  const reply = { on: false, t: 0, img: null, r: 0, x: 0, y: 0, sure: true, shy: 1 };
+  const intro = { whale: false, lora: false };
+  const glyphs = new Map();
+  let netMs = [];
+
+  const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+
+  function loadNet(mode) {
+    if (nets[mode] || typeof createImageBitmap !== 'function') return;
+    const N = nets[mode] = { ready: false, img: {} };
+    const get = (f, how) => fetch(S.base + f).then((r) => { if (!r.ok) throw new Error(f); return r[how](); });
+    Promise.all([get('net.json', 'json'), ...NET_FILES.map((k) => get('net-' + k + '-' + mode + '.webp', 'blob')
+      .then((b) => createImageBitmap(b)).then((b) => { N.img[k] = b; }))])
+      .then(([data]) => { Object.assign(N, data[mode]); return buildNet(N, mode); })
+      .then(() => {
+        N.ready = true;
+        if (S.mode === mode) {
+          S.stageW = 0;
+          resizeCanvases();
+        }
+      })
+      .catch(() => { N.ready = false; });
+  }
+
+  // One rib: a ring around the body, seen a little from the front. Returns its x at height v (0 top, 1 bottom).
+  function ring(N, i) {
+    const last = N.ribs.length - 1;
+    const k = clamp(Math.floor(i), 0, last - 1);
+    const x = N.ribs[k] + (N.ribs[k + 1] - N.ribs[k]) * (i - k);
+    const u = clamp((x - N.x[0]) / (N.x[1] - N.x[0]), 0, 1) * (N.top.length - 1);
+    const j = Math.min(Math.floor(u), N.top.length - 2);
+    const top = lerp(N.top[j], N.top[j + 1], u - j), bot = lerp(N.bot[j], N.bot[j + 1], u - j);
+    return { x, mid: (top + bot) / 2, half: (bot - top) / 2 };
+  }
+
+  async function buildNet(N, mode) {
+    const [x0, y0, x1, y1] = N.box;
+    const k = 0.25, mw = Math.round((x1 - x0) * k), mh = Math.round((y1 - y0) * k);
+    const canvas = () => { const c = document.createElement('canvas'); c.width = mw; c.height = mh; return c; };
+    N.k = k;
+    N.mask = canvas(); N.maskCtx = N.mask.getContext('2d');
+    N.goldMask = canvas(); N.goldCtx = N.goldMask.getContext('2d');
+    // The strip of body that belongs to each rib, and a few more behind the last one
+    N.bands = [];
+    const edge = (i) => {
+      const r = ring(N, i), P = [];
+      for (let q = 0; q <= 10; q++) {
+        const th = (q / 10 - 0.5) * Math.PI;
+        P.push([(r.x + r.half * 0.36 * Math.cos(th) - x0) * k, (r.mid + r.half * 1.12 * Math.sin(th) - y0) * k]);
+      }
+      return P;
+    };
+    for (let i = 0; i < LAYERS + 8; i++) {
+      const p = new Path2D(), A = edge(i - 0.55), B = edge(i + 0.55).reverse();
+      A.concat(B).forEach((q, j) => (j ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])));
+      p.closePath();
+      const r = ring(N, i);
+      N.bands.push({ p, l: r.x - 24, r: r.x + r.half * 0.36 + 30 });
+    }
+    // What each fish adds: gold that starts at the fish and spreads as the light moves on
+    const f = S.anchors[mode], w = f.w, h = f.h;
+    N.fishRib = [];
+    N.cones = [];
+    for (const q of f.frames[0].fish) {
+      // One at a time, between frames, so that scrolling past stays smooth
+      await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 300 }) : setTimeout(r, 30)));
+      const fx = q.x * w, fy = q.y * h;
+      let i = 0;
+      for (; i < LAYERS + 6; i += 0.25) {
+        const r = ring(N, i), s = clamp((fy - r.mid) / r.half, -1, 1);
+        if (r.x + r.half * 0.36 * Math.sqrt(1 - s * s) >= fx) break;
+      }
+      N.fishRib.push(i);
+      const c = canvas(), g = c.getContext('2d'), im = g.createImageData(mw, mh);
+      for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+        const dx = x / k + x0 - fx, dy = y / k + y0 - fy;
+        const wide = 34 + Math.max(0, dx) * 0.62;
+        im.data[(y * mw + x) * 4 + 3] = 235 * smooth((dx + 46) / 92) * Math.exp(-(dy * dy) / (wide * wide));
+      }
+      g.putImageData(im, 0, 0);
+      N.cones.push(c);
+    }
+  }
+
+  function layoutNet(cov, natW, natH) {
+    const N = nets[S.mode], c = S.net;
+    if (!N || !N.ready || !c) return;
+    const [x0, y0, x1, y1] = N.box, k = cov.cw / natW;
+    c.box.style.left = (x0 * k) + 'px';
+    c.box.style.top = (y0 * k) + 'px';
+    c.box.style.width = ((x1 - x0) * k) + 'px';
+    c.box.style.height = ((y1 - y0) * k) + 'px';
+    // Everything is made at the size of the screen once, so that a frame only copies pixels
+    const q = Math.min(k * S.dpr, 1), w = Math.round((x1 - x0) * q), h = Math.round((y1 - y0) * q);
+    if (N.w !== w || N.h !== h || c.mode !== S.mode) {
+      N.w = w; N.h = h; N.fit = null; c.mode = S.mode;
+      const now = () => S.mode === c.mode && N.w === w && N.h === h && N === nets[S.mode];
+      const use = (b) => {
+        if (!now()) return;
+        N.fit = {};
+        NET_FILES.forEach((n, i) => {
+          N.fit[n] = b[i];
+          c[n].width = w; c[n].height = h; c[n]._l = c[n]._r = 0;
+        });
+        for (const n of ['rest', 'rim']) c[n].getContext('2d').drawImage(N.fit[n], 0, 0, w, h);
+        if (S.shown) renderOnce(performance.now());
+      };
+      Promise.all(NET_FILES.map((n) => createImageBitmap(N.img[n], { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' })))
+        .then(use, () => use(NET_FILES.map((n) => N.img[n])));
+    }
+    N.scale = k;
+  }
+
+  // How the whale has moved since the first picture of the video, as a transform
+  function bodyMove(N, phase) {
+    const M = N.move, f = (((phase % 1) + 1) % 1) * M.length, a = M[Math.floor(f) % M.length], b = M[(Math.floor(f) + 1) % M.length], t = f % 1;
+    const m = new Array(6);
+    for (let i = 0; i < 6; i++) m[i] = lerp(a[i], b[i], t);
+    return m;
+  }
+  function onStage(p, cov) {
+    const N = nets[S.mode], d = S.anchors[S.mode], m = N.now || [0, 0, 0, 0, 0, 0];
+    const x = p[0] + m[0] + m[1] * p[0] + m[2] * p[1], y = p[1] + m[3] + m[4] * p[0] + m[5] * p[1];
+    return [cov.ox + x / d.w * cov.cw, cov.oy + y / d.h * cov.ch];
+  }
+
+  // How bright rib i is when the light has reached rib f
+  function lightAt(d) {
+    return d < 0 ? Math.exp(-d * d / 1.6) : 0.8 * Math.exp(-d / 8) + 0.2 * Math.exp(-d / 24);
+  }
+
+  function drawNet(phase) {
+    const N = nets[S.mode], el = S.net;
+    if (!N || !N.ready || !N.scale) return;
+    const t0 = performance.now();
+    const [x0, y0] = N.box, k = N.scale, m = N.now = bodyMove(N, phase);
+    // The lattice is still; only its box follows the body
+    el.box.style.transform = `matrix(${(1 + m[1]).toFixed(5)},${m[4].toFixed(5)},${m[2].toFixed(5)},${(1 + m[5]).toFixed(5)},${((m[0] + m[1] * x0 + m[2] * y0) * k).toFixed(2)},${((m[3] + m[4] * x0 + m[5] * y0) * k).toFixed(2)})`;
+    const setOp = (e, v) => { const o = v.toFixed(2); if (e._o !== o) { e._o = o; e.style.opacity = o; } };
+    setOp(el.rest, Math.min(1, (isStaticMode() ? 0.78 : 0.64) + 0.3 * hover.whale));
+    const f = story.front, live = f > -3 && f < LAYERS + 34 && !!N.fit;
+    const show = (e, on) => { if (e._v !== on) { e._v = on; e.style.visibility = on ? 'inherit' : 'hidden'; } };
+    const gold = live && story.gave.some((v) => v > 0);
+    show(el.rim, hover.whale > 0.02);
+    if (hover.whale > 0.02) setOp(el.rim, 0.85 * hover.whale);
+    show(el.lit, live); show(el.gold, gold);
+    if (live) {
+      const M = N.maskCtx, W = N.w, H = N.h, q = W / (N.box[2] - x0);
+      const fade = smooth((LAYERS + 34 - f) / 26);
+      M.clearRect(0, 0, N.mask.width, N.mask.height);
+      let l = 1e9, r = -1e9;
+      for (let i = 0; i < N.bands.length; i++) {
+        const a = lightAt(f - i) * fade;
+        if (a < 0.03) continue;
+        M.globalAlpha = Math.min(1, a);
+        M.fill(N.bands[i].p);
+        l = Math.min(l, N.bands[i].l); r = Math.max(r, N.bands[i].r);
+      }
+      M.globalAlpha = 1;
+      l = clamp(Math.floor((l - x0) * q), 0, W); r = clamp(Math.ceil((r - x0) * q), 0, W);
+      const stamp = (e, img, mask) => {
+        const g = e._g || (e._g = e.getContext('2d')), w = r - l, s = mask.width / W;
+        // Clear what the last frame left, then lay the light down inside its mask
+        if (e._r > e._l) g.clearRect(e._l, 0, e._r - e._l, H);
+        e._l = l; e._r = r;
+        if (w < 2) return;
+        g.save();
+        g.beginPath(); g.rect(l, 0, w, H); g.clip();
+        const z = img.width / W;
+        g.drawImage(img, l * z, 0, w * z, H * z, l, 0, w, H);
+        g.globalCompositeOperation = 'destination-in';
+        g.drawImage(mask, l * s, 0, w * s, mask.height, l, 0, w, H);
+        g.restore();
+      };
+      stamp(el.lit, N.fit.lit, N.mask);
+      if (gold) {
+        const G = N.goldCtx;
+        G.globalCompositeOperation = 'source-over';
+        G.clearRect(0, 0, N.mask.width, N.mask.height);
+        for (let i = 0; i < 6; i++) if (story.gave[i] > 0) G.drawImage(N.cones[i], 0, 0);
+        G.globalCompositeOperation = 'destination-in';
+        G.drawImage(N.mask, 0, 0);
+        stamp(el.gold, N.fit.gold, N.goldMask);
+      }
+    }
+    noteMs(performance.now() - t0);
+  }
+
+  function fishGlow(i) {
+    const N = nets[S.mode];
+    let v = hover.fish[i] * 0.85;
+    if (N && N.ready && story.gave[i] > 0) {
+      const d = story.front - N.fishRib[i];
+      v = Math.max(v, d < 1 ? smooth((d + 2) / 3) : Math.exp(-(d - 1) / 9));
+    }
+    return v;
+  }
+
+  /* The story's clock */
+  function resetStory() {
+    story.on = false; story.t = 0; story.front = -9; story.gave.fill(0); story.ask = null;
+    reply.on = false;
+  }
+  function startStory(quick) {
+    story.on = true; story.t = 0; story.told = false; story.front = -9; story.gave.fill(0);
+    story.sw = quick ? 0.75 : 2.1; story.ld = quick ? 1.9 : 2.6;
+    story.ask = null;
+  }
+  // The fish have just let go: bring the next question now, so that it passes while they are away.
+  function hurryQuestion() {
+    const N = nets[S.mode];
+    if (!N || !N.ready || isStaticMode() || !story.on || S.host.classList.contains('coming')) return;
+    if (story.t < story.sw) { story.sw = Math.min(story.sw, Math.max(story.t, 0) + 0.55); story.ld = 1.9; }
+    else if (story.told) { story.n++; startStory(true); }
+  }
+  function fishAway(i, now) {
+    const f = S.fishState[i];
+    if (!f.swimming) return false;
+    const t = (now - f.startMs) / 1000 - f.delay;
+    return t > 0.12 && t < f.dur * 0.9;
+  }
+
+  // Is fish i the one that is being named now?
+  function named(i) { return hover.type === 'fish' && hover.index === i || tips.lora.on && tips.lora.index === i; }
+
+  function stepStory(dt, cov, phase, now) {
+    // Hover fades. Also run while paused.
+    const ease = 1 - Math.exp(-dt * 9), on = hover.type;
+    hover.whale += ((on === 'whale' || tips.whale.on ? 1 : 0) - hover.whale) * ease;
+    for (let i = 0; i < 6; i++) hover.fish[i] += ((named(i) ? 1 : 0) - hover.fish[i]) * ease;
+    if (on && hover.x && now > hover.check) {
+      hover.check = now + 220;
+      const hit = hitTestClient(hover.x, hover.y, false);
+      if (!hit || hit.type !== on || hit.index !== (on === 'fish' ? hover.index : undefined)) hoverAt(hit, hover.x, hover.y);
+    }
+    for (const k in tips) if (tips[k].on && tips[k].until && now > tips[k].until) dropTip(k);
+
+    const N = nets[S.mode];
+    if (!N || !N.ready || isStaticMode()) return;
+    N.now = bodyMove(N, phase);
+    if (!story.on || story.told) warmGlyphs(story.on ? story.n + 1 : story.n, cov);
+    if (!story.on) {
+      if (S.host.classList.contains('coming') || S.opacity < 0.98) return;
+      startStory(false);
+      story.t = -0.35;
+    }
+    story.t += dt;
+    const t = story.t, t0 = story.sw + 0.62;
+    if (t > t0) {
+      const was = story.front;
+      story.front = -1 + (LAYERS + 1) * Math.pow((t - t0) / story.ld, 1.06);
+      for (let i = 0; i < 6; i++) {
+        const at = N.fishRib[i] - 2;
+        if (was < at && story.front >= at && !fishAway(i, now)) story.gave[i] = 1;
+      }
+    }
+    if (!story.told && t > t0 + story.ld) {
+      story.told = true;
+      // Unsure when most of the trained part was missing
+      const sure = story.gave.reduce((a, b) => a + b, 0) >= 4;
+      openReply(sure ? PUZZLES[story.n % PUZZLES.length][1] : '?', sure);
+    }
+    if (t > CYCLE - 2.1 + story.sw) { story.n++; startStory(false); }
+    if (reply.on) { reply.t += dt; if (reply.t > 3.5) reply.on = false; }
+
+    // Once per visit each label shows itself
+    if (!intro.whale && t > 0.4 && !on) { intro.whale = true; showTip('whale', introSpot(cov), 2500); }
+    else if (intro.whale && !intro.lora && t > 3.2 && !tips.whale.on && !on) { intro.lora = true; showTip('lora', fishSpot(1), 2500); }
+  }
+  function introSpot(cov) {
+    const p = onStage(S.mode === 'phone' ? [250, 520] : [1010, 330], cov);
+    return { x: p[0], y: p[1], index: -1 };
+  }
+  function fishSpot(i) { return { x: S.fishState[i].curX, y: S.fishState[i].curY, index: i }; }
+
+  /* The question and the answer */
+  function textFont(px) { return '600 ' + px + 'px Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace'; }
+  function glyph(ch, px) {
+    const key = ch + px + '@' + S.dpr;
+    let g = glyphs.get(key);
+    if (!g) {
+      const c = document.createElement('canvas'), x = c.getContext('2d'), pad = 10, w = Math.ceil(px * 0.72) + pad * 2, h = Math.ceil(px * 1.4) + pad * 2;
+      c.width = w * S.dpr; c.height = h * S.dpr;
+      x.scale(S.dpr, S.dpr);
+      x.font = textFont(px); x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.shadowColor = 'rgba(70, 190, 255, 0.95)'; x.shadowBlur = 9 * S.dpr;
+      x.fillStyle = '#d9f3ff';
+      x.fillText(ch, w / 2, h / 2);
+      x.shadowBlur = 0;
+      x.fillText(ch, w / 2, h / 2);
+      g = { c, w, h };
+      if (glyphs.size > 90) glyphs.clear();
+      glyphs.set(key, g);
+    }
+    return g;
+  }
+  // Draw the letters of a coming question ahead of time, one per frame
+  let warm = 0;
+  function warmGlyphs(n, cov) {
+    const text = PUZZLES[n % PUZZLES.length][0], ch = text[warm++ % text.length];
+    if (ch !== ' ') glyph(ch, askSize(cov));
+  }
+  const askSize = (cov) => (S.mode === 'phone' ? 13 : Math.round(clamp(cov.cw * 0.0165, 14, 21)));
+  function charWidth(px) {
+    const x = S.fishCtx;
+    x.save(); x.font = textFont(px);
+    const w = x.measureText('0').width;
+    x.restore();
+    return w + 0.3;
+  }
+  function askLayout(cov) {
+    const phone = S.mode === 'phone', text = PUZZLES[(isStaticMode() ? 0 : story.n) % PUZZLES.length][0];
+    const px = askSize(cov), adv = charWidth(px), w = adv * text.length;
+    let x, y;
+    if (phone) { x = 16; y = S.stageH - 30; } else {   // phone: open water under the jaw
+      const p = onStage(SPOT.wide.ask, cov);
+      x = p[0] - w; y = p[1];
+      // Stay clear of the section's text: slide along the snout
+      const c = avoidRects().find((r) => r.text);
+      if (c && c.b > y - px && c.t < y + px * 2 && c.r + 22 > x) { const go = c.r + 22 - x; x += go; y -= go * 0.36; }
+    }
+    return { text, px, adv, w, x, y, key: S.stageW + 'x' + S.stageH + S.mode };
+  }
+  function drawStory(ctx, cov) {
+    const N = nets[S.mode];
+    if (!N || !N.ready) return;
+    const t0 = performance.now(), still = isStaticMode();
+    if (!still && !story.on) return;
+    if (!story.ask || story.ask.key !== S.stageW + 'x' + S.stageH + S.mode) story.ask = askLayout(cov);
+    const A = story.ask, t = still ? 1.6 : story.t, phone = S.mode === 'phone';
+    story.shy += ((overlapsTip(A.x - 8, A.y - A.px, A.w + 16, A.px * 2) ? 0.12 : 1) - story.shy) * (still ? 1 : 0.12);
+    if (still || (t > -0.2 && t < story.sw + 1.25)) {
+      const mouth = onStage(SPOT[S.mode].mouth, cov), n = A.text.length;
+      const inn = still ? 1 : smooth((t + 0.2) / 0.7), far = still ? 0 : (1 - smooth((t + 0.2) / Math.max(0.9, story.sw))) * (phone ? 14 : 46);
+      for (let i = 0; i < n; i++) {
+        if (A.text[i] === ' ') continue;
+        const bob = still ? 0 : Math.sin(t * 1.9 + i * 0.42) * 2.2;
+        const sx = A.x + A.adv * (i + 0.5) - far * 0.55, sy = A.y - far * (phone ? -0.3 : 0.5) + bob;
+        const u = still ? 0 : clamp((t - story.sw - i * 0.026) / 0.72, 0, 1), e = u * u * (3 - 2 * u) * 0.35 + u * u * 0.65;
+        const bx = mouth[0] - (phone ? 16 : 74), by = lerp(sy, mouth[1], 0.8), ex = mouth[0] + cov.cw * 0.026, ey = mouth[1];
+        const x = (1 - e) * (1 - e) * sx + 2 * e * (1 - e) * bx + e * e * ex, y = (1 - e) * (1 - e) * sy + 2 * e * (1 - e) * by + e * e * ey;
+        const a = inn * (1 - smooth((e - 0.74) / 0.26)) * story.shy, g = glyph(A.text[i], A.px), z = 1 - 0.62 * e;
+        if (a < 0.01) continue;
+        ctx.globalAlpha = a;
+        ctx.drawImage(g.c, x - g.w * z / 2, y - g.h * z / 2, g.w * z, g.h * z);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (still && (!reply.img || reply.text !== PUZZLES[0][1] || reply.key !== S.mode + S.dpr)) openReply(PUZZLES[0][1], true);
+    if (reply.on || still) drawReply(ctx, cov, still);
+    netMs[netMs.length - 1] += performance.now() - t0;
+  }
+
+  function openReply(text, sure) {
+    const phone = S.mode === 'phone', px = sure ? (phone ? 13 : Math.round(clamp(S.stageW * 0.0152, 15, 19))) : (phone ? 16 : 22);
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    const r = Math.max(px * 1.15, text.length * px * 0.56 / 2 + px * 0.62), s = Math.ceil(r + 12), d = S.dpr;
+    c.width = c.height = s * 2 * d;
+    g.scale(d, d); g.translate(s, s);
+    const body = g.createRadialGradient(-r * 0.2, -r * 0.25, r * 0.1, 0, 0, r);
+    const tone = sure ? '150, 222, 255' : '120, 165, 200';
+    body.addColorStop(0, 'rgba(6, 30, 58, 0.55)');
+    body.addColorStop(0.72, 'rgba(8, 40, 74, 0.45)');
+    body.addColorStop(0.93, `rgba(${tone}, ${sure ? 0.34 : 0.2})`);
+    body.addColorStop(1, `rgba(${tone}, 0.05)`);
+    g.fillStyle = body;
+    g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+    g.lineCap = 'round';
+    g.lineWidth = 1.1; g.strokeStyle = `rgba(${tone}, ${sure ? 0.62 : 0.34})`;
+    g.beginPath(); g.arc(0, 0, r - 0.8, 0, 7); g.stroke();
+    // Light on the wet edge: strong at the top left, a warm echo below when the fish helped
+    g.lineWidth = 2; g.strokeStyle = `rgba(235, 250, 255, ${sure ? 0.85 : 0.4})`;
+    g.beginPath(); g.arc(0, 0, r - 3.4, 3.55, 4.35); g.stroke();
+    g.lineWidth = 1.5; g.strokeStyle = sure ? 'rgba(255, 200, 96, 0.75)' : 'rgba(150, 190, 220, 0.3)';
+    g.beginPath(); g.arc(0, 0, r - 3, 0.35, 1.35); g.stroke();
+    g.font = textFont(px); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = sure ? 'rgba(255, 176, 52, 0.95)' : 'rgba(90, 150, 200, 0.6)'; g.shadowBlur = 8 * d;
+    g.fillStyle = sure ? '#ffeec2' : 'rgba(172, 200, 222, 0.72)';
+    g.fillText(text, 0, 0.5);
+    g.shadowBlur = 0;
+    if (sure) g.fillText(text, 0, 0.5);
+    Object.assign(reply, { on: !isStaticMode(), t: 0, img: c, s, r, sure, text, key: S.mode + S.dpr });
+  }
+  function drawReply(ctx, cov, still) {
+    const phone = S.mode === 'phone', t = still ? 1.9 : reply.t, hole = onStage(SPOT[S.mode].hole, cov), r = reply.r;
+    const up = 1 - Math.pow(1 - clamp(t / 2.2, 0, 1), 2.4), late = clamp((t - 2.95) / 0.5, 0, 1);
+    const tx = phone ? Math.max(174, hole[0] - 98) : hole[0] - cov.cw * 0.028;
+    const ty = phone ? r + 3 : Math.max(r + 8, hole[1] - cov.ch * 0.155);
+    const x = lerp(hole[0], tx, phone ? Math.sqrt(up) : up) + Math.sin(t * 2.6) * 3 * up, y = lerp(hole[1] - 2, ty, up) - (still ? 0 : t * 1.5);
+    const z = lerp(0.18, 1, smooth(t / 0.75)) * (1 + late * 0.16), a = smooth(t / 0.25) * (1 - smooth(late)) * (reply.sure ? 1 : 0.8);
+    reply.x = x; reply.y = y;
+    reply.shy += ((overlapsTip(x - r, y - r, r * 2, r * 2) ? 0.12 : 1) - reply.shy) * (still ? 1 : 0.12);
+    if (a < 0.01) return;
+    // Small bubbles that come along, smaller and slower
+    for (let i = 0; i < (reply.sure ? 4 : 2); i++) {
+      const q = clamp((t - 0.12 - i * 0.17) / 2.7, 0, 1);
+      if (q <= 0 || q >= 1) continue;
+      const v = 1 - Math.pow(1 - q, 1.8), br = [5.5, 3.2, 4.2, 2.4][i] * (phone ? 0.7 : 1);
+      const bx = lerp(hole[0], tx, v * 0.7) + [1.05, -0.4, 0.5, 1.5][i] * r * v + Math.sin(t * 4 + i * 2) * 2.4, by = lerp(hole[1], ty + r * 0.9, v * 0.86);
+      ctx.globalAlpha = a * 0.75 * reply.shy;
+      ctx.strokeStyle = 'rgba(168, 226, 255, 0.9)'; ctx.lineWidth = 1;
+      ctx.fillStyle = 'rgba(90, 170, 220, 0.18)';
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(bx, by, br * 0.6, 3.6, 4.5); ctx.stroke();
+    }
+    ctx.globalAlpha = a * reply.shy;
+    const s = reply.s * z;
+    ctx.drawImage(reply.img, x - s, y - s * (1 + Math.sin(t * 5) * 0.012), s * 2, s * 2);
+    ctx.globalAlpha = 1;
+  }
+
+  /* Labels */
+  let avoidCache = null, avoidAt = 0;
+  function avoidRects() {
+    const now = performance.now();
+    if (avoidCache && now - avoidAt < 700) return avoidCache;
+    const b = S.root.getBoundingClientRect(), out = [];
+    if (S.avoid) document.querySelectorAll(S.avoid).forEach((e) => {
+      const r = e.getBoundingClientRect();
+      if (r.width && r.height && r.bottom > 0 && r.top < innerHeight) {
+        const text = e.classList.contains('copy');
+        // On small screens the text's panel darkens the water just above it
+        out.push({ l: r.left - b.left, t: r.top - b.top - (text && innerWidth <= 800 ? 44 : 0), r: r.right - b.left, b: r.bottom - b.top, text });
+      }
+    });
+    avoidAt = now;
+    out.view = { l: 8 - b.left, t: 8 - b.top, r: document.documentElement.clientWidth - 8 - b.left, b: innerHeight - 8 - b.top };
+    return (avoidCache = out);
+  }
+  function overlapsTip(x, y, w, h) {
+    for (const k in tips) {
+      const p = tips[k];
+      if (p.on && x < p.x + p.w && x + w > p.x && y < p.y + p.h && y + h > p.y) return true;
+    }
+    return false;
+  }
+  // The nearest place to the thing it names that hides neither that thing, nor the text, nor the other fish.
+  function placeTip(kind, at) {
+    const p = tips[kind], rects = avoidRects(), V = rects.view, w = p.w, h = p.h;
+    const cov = getCoverRect(S.stageW, S.stageH, S.anchors[S.mode].w, S.anchors[S.mode].h, S.mode === 'phone');
+    const A = story.ask, step = 12;
+    let best = null;
+    const hits = (x, y, l, t, r, b) => Math.max(0, Math.min(x + w, r) - Math.max(x, l)) * Math.max(0, Math.min(y + h, b) - Math.max(y, t)) / (w * h);
+    const x0 = Math.max(V.l, at.x - w - 260), x1 = Math.min(V.r - w, at.x + 260), y0 = Math.max(V.t, at.y - h - 340), y1 = Math.min(V.b - h, at.y + 340);
+    for (let y = y0; y <= y1; y += step) for (let x = x0; x <= x1; x += step) {
+      const dx = Math.max(x - at.x, 0, at.x - x - w), dy = Math.max(y - at.y, 0, at.y - y - h);
+      let cost = Math.hypot(dx, dy) + Math.abs(x + w / 2 - at.x) * 0.08;
+      if (best && cost >= best.cost) continue;
+      for (const r of rects) cost += 9000 * hits(x, y, r.l - 8, r.t - 6, r.r + 8, r.b + 6);
+      if (best && cost >= best.cost) continue;
+      for (let i = 0; i < 6; i++) {
+        // Room for the fish to sway with the whale while the label stands still
+        const f = S.fishState[i], own = i === at.index, a = f.curLen * 0.56 + 9, b = f.curLen * 0.16 + (own ? 16 : 7);
+        const o = hits(x, y, f.curX - a, f.curY - b, f.curX + a, f.curY + b);
+        if (o > 0) cost += own ? 4000 : 260 + 900 * o;
+      }
+      {
+        // Open water first: the whale's label stays off the whale, a fish's label off the passing light if it can
+        let n = 0;
+        for (let j = 0; j < 4; j++) for (let k = 0; k < 3; k++) {
+          if (sampleMask(S.mode, (x + w * j / 3 - cov.ox) / cov.cw, (y + h * k / 2 - cov.oy) / cov.ch).hit > 0.3) n++;
+        }
+        cost += n * (kind === 'whale' ? 160 : 16);
+      }
+      if (kind === 'lora') {
+        const e = sampleAnchors(S.mode, 0).eye, ex = cov.ox + e.x * cov.cw, ey = cov.oy + e.y * cov.ch;
+        cost += 700 * hits(x, y, ex - cov.cw * 0.06, ey - cov.cw * 0.04, ex + cov.cw * 0.06, ey + cov.cw * 0.04);
+      }
+      if (A) cost += 500 * hits(x, y, A.x - 20, A.y - A.px * 1.6, A.x + A.w + 26, A.y + A.px * 1.6);
+      if (!best || cost < best.cost) best = { x, y, cost };
+    }
+    return best;
+  }
+  function showTip(kind, at, ms) {
+    const p = tips[kind], other = tips[kind === 'whale' ? 'lora' : 'whale'];
+    if (!p.el || !S.anchors) return;
+    if (other.on) dropTip(kind === 'whale' ? 'lora' : 'whale');
+    if (!p.w || p.mode !== S.mode) { p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; p.mode = S.mode; }
+    const b = placeTip(kind, at);
+    if (!b) return;
+    p.x = Math.round(b.x); p.y = Math.round(b.y); p.ax = at.x; p.ay = at.y; p.index = at.index;
+    p.until = ms ? performance.now() + ms : 0;
+    p.el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    p.el.classList.add('wp-on');
+    p.on = true;
+    if (ms) { clearTimeout(p.timer); p.timer = setTimeout(() => { if (p.until && performance.now() >= p.until - 5) { dropTip(kind); ensureLoop(); } }, ms); }
+  }
+  function dropTip(kind) {
+    const p = tips[kind];
+    p.on = false; p.until = 0;
+    if (p.el) p.el.classList.remove('wp-on');
+  }
+  function dropTips() { dropTip('whale'); dropTip('lora'); hover.type = ''; hover.index = -1; hover.whale = 0; hover.fish.fill(0); avoidCache = null; }
+  function hoverAt(hit, cx, cy) {
+    const type = hit ? hit.type : '', index = hit && type === 'fish' ? hit.index : -1;
+    if (!type) {
+      if (hover.type) { dropTip(hover.type === 'fish' ? 'lora' : 'whale'); hover.type = ''; hover.index = -1; ensureLoop(); }
+      return;
+    }
+    const kind = type === 'fish' ? 'lora' : 'whale', p = tips[kind], same = hover.type === type && hover.index === index;
+    hover.x = cx; hover.y = cy;
+    // The whale's label follows the pointer in steps, so that it can be read
+    if (same && p.on && (type === 'fish' || Math.hypot(hit.x - p.ax, hit.y - p.ay) < 70)) return;
+    hover.type = type; hover.index = index;
+    if (type === 'fish') intro.lora = intro.whale = true;
+    showTip(kind, type === 'fish' ? fishSpot(index) : { x: hit.x, y: hit.y, index: -1 }, 0);
+    ensureLoop();
+  }
+  function touchTip(hit) {
+    intro.whale = intro.lora = true;
+    if (hit.type === 'fish') { showTip('lora', fishSpot(hit.index), 3000); hover.fish[hit.index] = 1; }
+    else showTip('whale', { x: hit.x, y: hit.y, index: -1 }, 3000);
+    ensureLoop();
+  }
+  // While paused, the loop runs only as long as a hover fade is on its way.
+  function hoverMoving() {
+    if (!S.shown || S.failed) return false;
+    const near = (v, on) => Math.abs(v - (on ? 1 : 0)) < 0.02;
+    if (!near(hover.whale, hover.type === 'whale' || tips.whale.on)) return true;
+    for (let i = 0; i < 6; i++) if (!near(hover.fish[i], named(i))) return true;
+    return false;
+  }
+  function noteMs(v) { if (netMs.length >= 240) netMs.shift(); netMs.push(v); }
+  function netDebug() {
+    const a = netMs.slice().sort((x, y) => x - y), N = nets[S.mode];
+    return {
+      ready: !!(N && N.ready), t: +story.t.toFixed(2), front: +story.front.toFixed(1), n: story.n % PUZZLES.length, gave: story.gave.slice(), told: story.told,
+      on: story.on, reply: reply.on ? { t: +reply.t.toFixed(2), text: reply.text, x: reply.x, y: reply.y, r: reply.r } : null, ask: story.ask, puzzles: PUZZLES,
+      tips: { whale: tips.whale.on, lora: tips.lora.on }, ms: a.length ? { p50: a[a.length >> 1], p95: a[Math.floor(a.length * 0.95)], max: a[a.length - 1] } : null
+    };
   }
 
   function tick(now) {
@@ -965,7 +1426,7 @@ html.wp-hover-whale .hold {
     const now = performance.now();
 
     if (isStaticMode()) {
-      if (isAnyGlowPulsing(now)) return;
+      if (S.fishState.some((f) => f.glowPulseStart >= 0 && now - f.glowPulseStart < 1100)) return;
       if (hit.type === 'fish') {
         S.fishState[hit.index].glowPulseStart = now;
       } else {
@@ -1004,6 +1465,7 @@ html.wp-hover-whale .hold {
       S.blinkState.startMs = now;
     }
 
+    hurryQuestion();
     ensureLoop();
   }
 
@@ -1065,6 +1527,8 @@ html.wp-hover-whale .hold {
         }
         applySilhouetteMask();
         ensureEyeImgLoaded(newMode);
+        loadNet(newMode);
+        dropTips();
         if (!isStaticMode() && S.shown) scheduleVideoStart();
         if (S.anchors) renderOnce(performance.now());
         syncPlayback();
@@ -1115,6 +1579,7 @@ html.wp-hover-whale .hold {
           img.src = S.base + sp.file;
           S.fishImgs[i] = img;
         }
+        loadNet(S.mode);
         S.stageW = 0;
         resizeCanvases();
         if (S.shown) {
@@ -1176,6 +1641,7 @@ html.wp-hover-whale .hold {
     }
 
     if (isStaticMode()) {
+      resetStory();
       clearVideoTimer();
       if (S.video) {
         S.video.pause();
@@ -1205,16 +1671,14 @@ html.wp-hover-whale .hold {
         }
       }
       if (e.pointerType !== 'mouse') return;
-      if (!S.shown || S.opacity <= 0.25 || S.failed || e.buttons) {
+      if (!S.shown || S.opacity <= 0.25 || S.failed || e.buttons || isBlockedAt(e.clientX, e.clientY)) {
         setHoverCursor(false);
-        return;
-      }
-      if (isBlockedAt(e.clientX, e.clientY)) {
-        setHoverCursor(false);
+        hoverAt(null);
         return;
       }
       const hit = hitTestClient(e.clientX, e.clientY, false);
       setHoverCursor(!!hit);
+      hoverAt(hit, e.clientX, e.clientY);
     }, { passive: true });
 
     document.addEventListener('pointerdown', (e) => {
@@ -1244,8 +1708,13 @@ html.wp-hover-whale .hold {
       if (sel && sel.trim().length > 0) return;
       if (isBlockedAt(e.clientX, e.clientY)) return;
       const hit = hitTestClient(e.clientX, e.clientY, pd.isTouch);
-      if (hit) handleActivation(hit);
+      if (hit) {
+        if (pd.isTouch) touchTip(hit);
+        handleActivation(hit);
+      }
     }, { passive: true });
+
+    document.documentElement.addEventListener('pointerleave', () => { setHoverCursor(false); hoverAt(null); });
 
     document.addEventListener('pointercancel', (e) => {
       if (S.pointerDown && S.pointerDown.id === e.pointerId) S.pointerDown = null;
@@ -1254,6 +1723,7 @@ html.wp-hover-whale .hold {
     window.addEventListener('blur', () => {
       S.pointerDown = null;
       setHoverCursor(false);
+      hoverAt(null);
     });
   }
 
@@ -1279,6 +1749,7 @@ html.wp-hover-whale .hold {
     S.base = base;
     S.onError = (opts && typeof opts.onError === 'function') ? opts.onError : null;
     S.onReady = (opts && typeof opts.onReady === 'function') ? opts.onReady : null;
+    S.avoid = (opts && opts.avoid) ? String(opts.avoid) : '';
     S.loaded = false;
     S.stillReady = false;
     S.failed = false;
@@ -1353,6 +1824,14 @@ html.wp-hover-whale .hold {
 
     mediaMask.appendChild(still);
     mediaMask.appendChild(video);
+    const net = { box: document.createElement('div'), mode: '' };
+    net.box.className = 'wp-net';
+    for (const n of NET_FILES) {
+      net[n] = document.createElement('canvas');
+      net[n].width = net[n].height = 1;
+      net.box.appendChild(net[n]);
+    }
+    mediaMask.appendChild(net.box);
     mediaMask.appendChild(eyeCanvas);
     mediaClip.appendChild(mediaMask);
 
@@ -1363,20 +1842,8 @@ html.wp-hover-whale .hold {
     const callouts = document.createElement('div');
     callouts.className = 'wp-callouts';
     callouts.innerHTML =
-      '<svg class="wp-lines wp-lines-wide" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-        '<line x1="994" y1="111" x2="1261" y2="217" stroke="rgba(176, 214, 232, 0.44)" stroke-width="1.15" />' +
-        '<circle cx="1261" cy="217" r="2.6" fill="rgba(202, 232, 246, 0.86)" />' +
-        '<line x1="894" y1="794" x2="1238" y2="562" stroke="rgba(238, 178, 66, 0.58)" stroke-width="1.15" />' +
-        '<circle cx="1238" cy="562" r="2.6" fill="rgba(248, 198, 86, 0.94)" />' +
-      '</svg>' +
-      '<svg class="wp-lines wp-lines-phone" viewBox="0 0 720 1280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-        '<line x1="360" y1="306" x2="535" y2="431" stroke="rgba(176, 214, 232, 0.44)" stroke-width="1.8" />' +
-        '<circle cx="535" cy="431" r="4.4" fill="rgba(202, 232, 246, 0.86)" />' +
-        '<line x1="278" y1="818" x2="349" y2="768" stroke="rgba(238, 178, 66, 0.58)" stroke-width="1.8" />' +
-        '<circle cx="349" cy="768" r="4.4" fill="rgba(248, 198, 86, 0.94)" />' +
-      '</svg>' +
-      '<div class="wp-label wp-label-whale">NVIDIA Nemotron 3 Nano, 31.6 billion parameters</div>' +
-      '<div class="wp-label wp-label-lora">LoRA trains about 880 million, 2.7%</div>';
+      '<div class="wp-tip wp-tip-whale"><b>NVIDIA Nemotron 3 Nano</b>Frozen: 31.6 billion parameters</div>' +
+      '<div class="wp-tip wp-tip-lora"><b>LoRA adapter</b>Trained: 880 million parameters, 2.7%</div>';
 
     root.appendChild(mediaClip);
     root.appendChild(fishCanvas);
@@ -1394,10 +1861,9 @@ html.wp-hover-whale .hold {
     S.fishCanvas = fishCanvas;
     S.fishCtx = fishCanvas.getContext('2d');
     S.callouts = callouts;
-    S.wideSvg = callouts.querySelector('.wp-lines-wide');
-    S.phoneSvg = callouts.querySelector('.wp-lines-phone');
-    S.lblWhale = callouts.querySelector('.wp-label-whale');
-    S.lblLora = callouts.querySelector('.wp-label-lora');
+    S.net = net;
+    tips.whale.el = callouts.querySelector('.wp-tip-whale');
+    tips.lora.el = callouts.querySelector('.wp-tip-lora');
     S.mounted = true;
 
     applyOpacity(0);
@@ -1466,6 +1932,8 @@ html.wp-hover-whale .hold {
     S.opacity = 0;
     S.pointerDown = null;
     setHoverCursor(false);
+    dropTips();
+    resetStory();
     applyOpacity(0);
     S.root.classList.remove('wp-visible');
     if (S.video) S.video.pause();
@@ -1496,7 +1964,8 @@ html.wp-hover-whale .hold {
       fishStates: S.fishState.map((f, i) => ({ i, swimming: f.swimming, x: Math.round(f.curX), y: Math.round(f.curY) })),
       avgFrameMs: S.perfSamples.length ? +(S.perfSamples.reduce((a, b) => a + b, 0) / S.perfSamples.length).toFixed(3) : 0,
       maxFrameMs: S.perfSamples.length ? +Math.max(...S.perfSamples).toFixed(3) : 0,
-      samples: S.perfSamples.length
+      samples: S.perfSamples.length,
+      net: netDebug()
     })
   });
 

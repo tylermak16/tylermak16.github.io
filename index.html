@@ -600,6 +600,7 @@ figure i{width:calc(100% - 150px)}
 <p class="eyebrow">Kaggle <b>/</b> Apr – May 2026</p>
 <h2 id="puzzleTitle">NVIDIA Nemotron Model Reasoning Challenge</h2>
 <p>With one teammate, I built a pipeline that generates bit-manipulation and equation-transformation puzzles for LoRA fine-tuning of NVIDIA’s Nemotron model. We verified solutions written by GPT-4.1 against known answers and retained only the correct ones.</p>
+<p class="sr">Picture: the whale is NVIDIA Nemotron 3 Nano, frozen, with 31.6 billion parameters. The golden fish are LoRA adapters, the trained part: 880 million parameters, 2.7%. A puzzle goes in, light passes through the layers, and the answer comes out.</p>
 <div class="links" role="group" aria-label="Links: NVIDIA Nemotron Model Reasoning Challenge"><a href="papers/nemotron-reasoning-slides.pdf" target="_blank" rel="noopener noreferrer" aria-label="Slides: NVIDIA Nemotron Model Reasoning Challenge (PDF)"><svg aria-hidden="true"><use href="#i-slides"/></svg>Slides</a></div>
 <a class="next" href="#palm">Next: Mecanum wheel control <svg aria-hidden="true"><use href="#down"/></svg></a>
 </div>
@@ -1464,7 +1465,7 @@ function labels(S,fade){
 const wp=window.whalePiece,stageEl=$('#whaleStage');
 let fallback=!(wp&&stageEl),wpPreloaded=false,boxW=0,boxH=0,stBox={l:0,t:0,w:1,h:1,x0:.4,x1:.96,y0:.22,y1:.84},lastAway='';
 if(!fallback){
- wp.mount(stageEl,{base:'whale/',onError(){fallback=true;wp.hide();if(!made)setTimeout(early,0);update()},onReady(){update()}});
+ wp.mount(stageEl,{base:'whale/',avoid:'#puzzles .copy,header,#gauge,#controls>*',onError(){fallback=true;wp.hide();if(!made)setTimeout(early,0);update()},onReady(){update()}});
 }
 const trip={on:false,t0:0,out:0,off:0,e:0,seen:0};
 const swims=()=>!paused&&root.classList.contains('dive');
