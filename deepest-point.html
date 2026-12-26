@@ -26,15 +26,98 @@ const SETTINGS = {
     dist: { base: 5, span: 30 }       // by distance: 5 + 30 * (distance / maxStep) => 5..35
   },
   optPatience: 3,      // optimizers stop after 3 steps without improving score
-  optMaxSteps: 20
+  optMaxSteps: 20,
+  shrinkDecay: 0.84,   // shrinking steps: max reach multiplier per launch
+  shrinkFloor: 0.14,   // shrinking steps: minimum max reach
+  cliffSlope: 1.85,    // cliffs: slope threshold that throws the sub downhill
+  noisyMaxRad: 1.55    // noisy gradient: max arrow angle error (radians)
 };
+const CONDITIONS={
+  clear:{id:'clear',name:'Clear water',short:'Clear',note:'No condition today.',color:'#5bf4dc'},
+  noisy:{id:'noisy',name:'Noisy gradient',short:'Noisy',note:'The arrow is a little off.',color:'#ff9db0'},
+  plateau:{id:'plateau',name:'Plateau',short:'Plateau',note:'Flat sand hides the arrow.',color:'#e6cb8e'},
+  cliffs:{id:'cliffs',name:'Cliffs',short:'Cliffs',note:'Steep spots throw you downhill.',color:'#ffb067'},
+  shrink:{id:'shrink',name:'Shrinking steps',short:'Shrinking',note:'Each launch reaches less far.',color:'#b5a8ff'}
+};
+const COND_IDS=['clear','noisy','plateau','cliffs','shrink'];
 // ===== THE FLOOR =====
 function rng(seed){ let h=2166136261; for(const c of String(seed)) h=Math.imul(h^c.charCodeAt(0),16777619);
   return ()=>{ h=(h+0x6D2B79F5)|0; let t=Math.imul(h^h>>>15,1|h); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296 } }
+function dayCondition(dayStr){
+  const [y,mo,da]=String(dayStr).split('-').map(Number);
+  const dayNum=Math.floor(Date.UTC(y,(mo||1)-1,da||1)/86400000);
+  const week=Math.floor(dayNum/7), dow=((dayNum%7)+7)%7;
+  const extras=['noisy','plateau','cliffs','shrink'];
+  const pool=['clear','clear','noisy','plateau','cliffs','shrink',extras[((week%4)+4)%4]];
+  const r=rng('dp-week-'+week);
+  for(let i=pool.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]] }
+  return pool[dow];
+}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// raw Gaussian sea floor (used untouched on clear days)
+function rawDepth(f,x,y){ let d=f.base; for(const h of f.hills){ const u=x-h.x,v=y-h.y; d+=h.a*Math.exp(-(u*u+v*v)/(2*h.s*h.s)) } return d }
+function rawSlope(f,x,y){ let gx=0,gy=0; for(const h of f.hills){ const u=x-h.x,v=y-h.y,s2=h.s*h.s,e=h.a*Math.exp(-(u*u+v*v)/(2*s2))/s2; gx-=u*e; gy-=v*e } return {x:gx,y:gy} }
+function plateauMap(d,lo,hi){ const mid=(lo+hi)/2,hw=(hi-lo)/2,u=(d-mid)/hw; return Math.abs(u)<1?mid+hw*(0.02*u+0.98*Math.pow(u,5)):d }
+function plateauDeriv(d,lo,hi){ const mid=(lo+hi)/2,hw=(hi-lo)/2,u=(d-mid)/hw; return Math.abs(u)<1?0.02+4.9*Math.pow(u,4):1 }
 // depth: 0 is shallow, bigger is deeper. slope points downhill (towards deeper).
-function depth(f,x,y){ let d=f.base; for(const h of f.hills){ const u=x-h.x,v=y-h.y; d+=h.a*Math.exp(-(u*u+v*v)/(2*h.s*h.s)) } return d }
-function slope(f,x,y){ let gx=0,gy=0; for(const h of f.hills){ const u=x-h.x,v=y-h.y,s2=h.s*h.s,e=h.a*Math.exp(-(u*u+v*v)/(2*s2))/s2; gx-=u*e; gy-=v*e } return {x:gx,y:gy} }
+function depth(f,x,y){
+  const d=rawDepth(f,x,y);
+  if(f.cond==='plateau') return plateauMap(d,f.pLo,f.pHi);
+  if(f.cond==='cliffs'){
+    const sp=Math.max(.2,f.rawBestD-f.rawStartD), u=clamp((d-f.rawStartD)/sp,0,1);
+    return d+0.045*Math.sin(u*Math.PI*3)*u;
+  }
+  return d;
+}
+function slope(f,x,y){
+  const g=rawSlope(f,x,y);
+  if(f.cond==='plateau'){
+    const k=plateauDeriv(rawDepth(f,x,y),f.pLo,f.pHi);
+    return {x:g.x*k,y:g.y*k};
+  }
+  if(f.cond==='cliffs'){
+    const d=rawDepth(f,x,y), sp=Math.max(.2,f.rawBestD-f.rawStartD), u=(d-f.rawStartD)/sp;
+    let k=1;
+    if(u>0&&u<1) k+=(0.045/sp)*(Math.sin(u*Math.PI*3)+u*Math.PI*3*Math.cos(u*Math.PI*3));
+    return {x:g.x*k,y:g.y*k};
+  }
+  return g;
+}
+function noisyAngle(seed,x,y){
+  const r=rng(seed+'|n|'+Math.round(x*1000)+','+Math.round(y*1000));
+  return (r()<.5?-1:1)*(0.45+0.55*r())*SETTINGS.noisyMaxRad;
+}
+function shownSlope(f,x,y){
+  const g=slope(f,x,y);
+  if(f.cond==='noisy'){
+    const a=noisyAngle(f.seed,x,y), c=Math.cos(a), s=Math.sin(a);
+    return {x:g.x*c-g.y*s,y:g.x*s+g.y*c};
+  }
+  return g;
+}
+function maxStepFor(cond,stepIdx){
+  if(cond==='shrink') return Math.max(SETTINGS.shrinkFloor,SETTINGS.maxStep*Math.pow(SETTINGS.shrinkDecay,stepIdx));
+  return SETTINGS.maxStep;
+}
+function cliffThrow(f,nx,ny,pullDist){
+  const g=slope(f,nx,ny), gm=Math.hypot(g.x,g.y);
+  if(f.cond==='cliffs'&&gm>SETTINGS.cliffSlope){
+    const sk=0.18+2.6*clamp(pullDist/SETTINGS.maxStep,0,1);
+    const td=clamp((gm-(SETTINGS.cliffSlope-0.3))*0.115*sk,0.03,0.44);
+    return {x:clamp(nx+(g.x/gm)*td,.02,.98),y:clamp(ny+(g.y/gm)*td,.02,.98),flung:true,gm};
+  }
+  return {x:nx,y:ny,flung:false,gm};
+}
+function resolveLaunch(f,a,mx,my,stepIdx){
+  const ms=maxStepFor(f.cond,stepIdx);
+  const raw=land(a,mx,my,ms);
+  const pullDist=dist(a,raw);
+  if(f.cond==='cliffs'){
+    const t=cliffThrow(f,raw.x,raw.y,pullDist);
+    return {pt:{x:t.x,y:t.y},raw,pullDist,flung:t.flung};
+  }
+  return {pt:raw,raw,pullDist,flung:false};
+}
 // roll downhill in tiny steps until flat: tells which hole a spot belongs to
 function settle(f,p){ let {x,y}=p,st=0.012,d=depth(f,x,y); for(let i=0;i<350&&st>1e-5;i++){ const g=slope(f,x,y),m=Math.hypot(g.x,g.y); if(m<1e-6)break;
     const nx=clamp(x+g.x/m*st,.02,.98),ny=clamp(y+g.y/m*st,.02,.98),nd=depth(f,nx,ny); if(nd>d){x=nx;y=ny;d=nd}else st/=2 } return {x,y,d} }
@@ -57,11 +140,11 @@ function pct(f,d){
   const raw=100*(d-f.start.d)/(f.best.d-f.start.d);
   return clamp(Math.min(99,Math.round(raw)),0,99);
 }
-function makeFloor(seed){
+function makeFloor(seed,cond='clear'){
   const r=rng(seed), R=(a,b)=>a+(b-a)*r();
   const wantToward=r()<SETTINGS.arrowToward;
   for(let tries=1;tries<2000;tries++){
-    const f={seed,base:R(.15,.22),hills:[]};
+    const f={seed,cond:'clear',base:R(.15,.22),hills:[]};
     // Narrower deepest basin
     const deep={x:R(.11,.89),y:R(.11,.89),s:R(.078,.098),a:R(.52,.70)};
     f.hills.push(deep);
@@ -105,7 +188,21 @@ function makeFloor(seed){
       const deepDecoys=holes.slice(1).filter(h=>dist(h,best)>=.22&&Math.min(h.x,h.y,1-h.x,1-h.y)>.05&&pct(f,h.d)>=76&&pct(f,h.d)<=94);
       if(deepDecoys.length<minDecoys) continue;
       if(!solvable(f)) continue;
-      f.home=home; f.trapped=true; f.tries=tries; return f;
+      f.home=home; f.trapped=true; f.tries=tries;
+      const c=CONDITIONS[cond]?cond:'clear';
+      f.cond=c;
+      f.rawStartD=start.d; f.rawBestD=best.d;
+      if(c==='plateau'){
+        const span=best.d-start.d;
+        f.pLo=start.d+span*0.13;
+        f.pHi=start.d+span*0.72;
+        f.start={...start,d:depth(f,start.x,start.y)};
+        f.best={...best,d:depth(f,best.x,best.y)};
+      } else if(c==='cliffs'){
+        f.start={...start,d:depth(f,start.x,start.y)};
+        f.best={...best,d:depth(f,best.x,best.y)};
+      }
+      return f;
     }
   }
   throw Error('no floor for '+seed);
@@ -114,23 +211,39 @@ function makeFloor(seed){
 function solvable(f){ let beam=[f.start]; for(let m=0;m<SETTINGS.moves;m++){ const next=[]; for(const p of beam) for(let a=0;a<24;a++) for(let k=1;k<=6;k++){
       const L=SETTINGS.maxStep*Math.pow(k/6,2),q=land(p,Math.cos(a*Math.PI/12)*L,Math.sin(a*Math.PI/12)*L); q.d=depth(f,q.x,q.y); q.h=q.d-dist(q,f.best); next.push(q) }
     next.sort((a,b)=>b.h-a.h); beam=next.slice(0,4); if(beam.some(q=>pct(f,q.d)>=99)) return m+1 } return 0 }
-function land(p,dx,dy){ const L=Math.hypot(dx,dy),k=L>SETTINGS.maxStep?SETTINGS.maxStep/L:1; return {x:clamp(p.x+dx*k,.02,.98),y:clamp(p.y+dy*k,.02,.98)} }
-// the two real optimizers under the same launch costs, stopping when they stop improving score or find the deepest point
+function land(p,dx,dy,maxS=SETTINGS.maxStep){ const L=Math.hypot(dx,dy),k=L>maxS?maxS/L:1; return {x:clamp(p.x+dx*k,.02,.98),y:clamp(p.y+dy*k,.02,.98)} }
+// the two real optimizers under the same launch costs and daily condition, stopping when they stop improving score or find the deepest point
 function optimizer(f,kind,ver){
   const o=SETTINGS[kind], keep=o.keep||0;
   let {x,y}=f.start, vx=0, vy=0, bestD=f.start.d, spent=0, bestScore=0, stale=0;
   const path=[{x,y,d:bestD,spent:0,score:0,bestD,found:false}];
   for(let i=1;i<=SETTINGS.optMaxSteps;i++){
-    const g=slope(f,x,y);
-    vx=keep*vx+o.rate*g.x; vy=keep*vy+o.rate*g.y;
-    const nx=clamp(x+vx,.02,.98), ny=clamp(y+vy,.02,.98);
-    spent+=launchCost(ver,Math.hypot(nx-x,ny-y));
+    const g=shownSlope(f,x,y);
+    const rate=f.cond==='shrink'?o.rate*Math.pow(SETTINGS.shrinkDecay,i-1):o.rate;
+    vx=keep*vx+rate*g.x; vy=keep*vy+rate*g.y;
+    let dx=vx, dy=vy;
+    const ms=maxStepFor(f.cond,i-1), L=Math.hypot(dx,dy);
+    if(L>ms){ dx*=ms/L; dy*=ms/L }
+    const rx=clamp(x+dx,.02,.98), ry=clamp(y+dy,.02,.98);
+    const pullDist=Math.hypot(rx-x,ry-y);
+    let nx=rx, ny=ry, cx, cy;
+    if(f.cond==='cliffs'){
+      const t=cliffThrow(f,rx,ry,pullDist);
+      if(t.flung){
+        cx=rx; cy=ry;
+        if(keep>0){ vx+=(t.x-rx)*0.8; vy+=(t.y-ry)*0.8 }
+        nx=t.x; ny=t.y;
+      }
+    }
+    spent+=launchCost(ver,pullDist);
     const hit=isFound(f,{x:nx,y:ny});
     x=hit?f.best.x:nx; y=hit?f.best.y:ny;
     const nd=hit?f.best.d:depth(f,x,y);
     if(nd>bestD) bestD=nd;
     const sc=gainOf(f,bestD)-spent+(hit?SETTINGS.foundBonus:0);
-    path.push({x,y,d:nd,spent,score:sc,bestD,found:hit,lx:nx,ly:ny});
+    const pt={x,y,d:nd,spent,score:sc,bestD,found:hit,lx:nx,ly:ny};
+    if(cx!==undefined){ pt.cx=cx; pt.cy=cy }
+    path.push(pt);
     if(hit) break;
     if(sc>bestScore){ bestScore=sc; stale=0 }
     else { stale++; if(stale>=SETTINGS.optPatience) break }
@@ -174,11 +287,25 @@ body.done,.done #map{touch-action:auto}
 .opt-row i{width:9px;height:9px;border-radius:50%}
 .opt-row b{font-weight:650}
 .opt-row span{color:var(--muted);font-size:13px}
+.title-row{width:100%;line-height:1.12}
+.title-row h1{display:inline;width:auto;margin-right:8px;vertical-align:baseline}
+.cond-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 7px;border-radius:40px;border:1px solid color-mix(in srgb,var(--cond-c,#5bf4dc) 52%,transparent);background:color-mix(in srgb,var(--cond-c,#5bf4dc) 13%,#041629);color:var(--cond-c,#5bf4dc);font-size:12.5px;font-weight:600;line-height:1.2;letter-spacing:0;white-space:nowrap;vertical-align:middle;margin-top:-3px}
+.cond-tag:hover{background:color-mix(in srgb,var(--cond-c,#5bf4dc) 22%,#041629)}
+.cond-tag svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cond-note{width:100%;font-size:13.5px;color:var(--muted);line-height:1.3;margin-top:2px}
+.cond-pick{display:flex;flex-wrap:wrap;gap:5px;width:100%;margin-top:4px}
+.cond-pick button{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 9px;border-radius:40px;border:1px solid #a3d5e038;background:#04162988;color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap}
+.cond-pick button svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cond-pick button:hover{color:var(--ink);border-color:#a3d5e077}
+.cond-pick button[aria-pressed=true]{border-color:color-mix(in srgb,var(--cond-c,#5bf4dc) 75%,transparent);background:color-mix(in srgb,var(--cond-c,#5bf4dc) 20%,#0b283b);color:var(--cond-c,#5bf4dc)}
 @media (min-width:900px){
   body{grid-template:auto 1fr/318px auto;column-gap:clamp(28px,4.5vw,84px);justify-content:center;justify-items:start;align-content:center;padding:18px 0}
   #map{grid-area:1/2/3/3}
   .gh,#side{width:318px}
   .gh{padding-bottom:0}
+  .title-row h1{display:inline;width:auto;margin-right:10px}
+  .cond-tag{font-size:13px;padding:4px 10px 4px 8px;margin-top:-6px}
+  .cond-note{font-size:14px;margin-top:-2px}
   #side{padding-top:clamp(16px,3vh,30px)}
   #playbar{flex-direction:column;align-items:flex-start;gap:20px}
   .stats{gap:26px}.stat .val{font-size:32px}.stat .lbl{font-size:14px}
@@ -191,11 +318,13 @@ body.done,.done #map{touch-action:auto}
   #chartWrap{margin-bottom:5px;padding:5px 8px 2px}#chartCv{height:58px}#optList{margin-bottom:4px;font-size:13px;gap:2px 12px}.opt-row span{font-size:12px}
   #pad{margin-top:3vh}
 }
-</style></head><body data-place="deep"><div class="rays"></div>
+</style></head><body data-game="deepest"><div class="rays"></div>
 <header class="gh">
   <nav class="gnav"><a class="back" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Games</a><button class="gbtn" id="helpBtn" type="button">Help</button></nav>
-  <h1>Deepest Point<span>.</span></h1>
+  <div class="title-row"><h1>Deepest Point<span>.</span></h1><button type="button" id="condTag" class="cond-tag" aria-expanded="false"></button></div>
+  <p id="condNote" class="cond-note" hidden></p>
   <div class="seg" role="group" aria-label="Which floor"><button type="button" id="segToday" aria-pressed="true">Today</button><button type="button" id="segPrac" aria-pressed="false">Practice</button></div>
+  <div id="condPick" class="cond-pick" role="group" aria-label="Floor condition" hidden></div>
 </header>
 <canvas id="map" tabindex="0" role="application" aria-label="Sea floor map with a depth line. Pull back and let go to launch, or use the arrow keys and Enter."></canvas>
 <section id="side">
@@ -244,19 +373,55 @@ const $=id=>document.getElementById(id), cv=$('map'), g=cv.getContext('2d'), S=S
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches, T=ms=>calm?1:ms;
 const GOLD='#ffcf70',AQUA='#5bf4dc',ROSE='#ff9db0',VIOLET='#a79bff',PALE='#dff9ff',FONT='"Segoe UI",system-ui,sans-serif', sound=GameFrame.sound, signed=n=>n<0?"−"+-n:String(n);
 const day=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
-const PREFIX='deepest-point:', SEEN_KEY=PREFIX+'seen-help', VER_KEY=PREFIX+'ver', PULLED_KEY=PREFIX+'pulled', m=metres;
+const PREFIX='deepest-point:', SEEN_KEY=PREFIX+'seen-help', VER_KEY=PREFIX+'ver', PULLED_KEY=PREFIX+'pulled', SEEN_COND_KEY=PREFIX+'seen-conds', m=metres;
 const store={
   get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},
   set(v,k){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 };
 
+const COND_ICONS={
+  clear:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 6.5c1.6-1.4 3.4-1.4 5 0s3.4 1.4 5 0 2.5-1.1 3-.7M1.5 10.8c1.6-1.4 3.4-1.4 5 0s3.4 1.4 5 0 2.5-1.1 3-.7"/></svg>',
+  noisy:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l9.5-9.5M8.5 3.5h4v4"/><path d="M2.2 6.8a6.2 6.2 0 0 1 2.4-3.3M13.5 9.2a6.2 6.2 0 0 1-2.4 3.3" stroke-dasharray="2 2"/></svg>',
+  plateau:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12l2.5-5.5h8l2.5 5.5"/></svg>',
+  cliffs:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5h4l2 5 2-2.2 2.5 5.2h2.5"/></svg>',
+  shrink:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke-dasharray="2.4 2.2"/><circle cx="8" cy="8" r="2.8"/></svg>'
+};
+
 const FLOOR_LIT=1350, RACE_DUR=5000;
 
-let ver='dist', curSeed=null, fixedFloorParam=null;
+let ver='dist', curSeed=null, fixedFloorParam=null, pracCond='clear', condNoteOpen=false;
 let f,path,mode,aim=null,fly=null,rev=null,W=0,M=0,LX=0,px=1,floorImg,lit=document.createElement('canvas'),hint=0,touched=false,raf=0,opt,race=null,drops=[],dots=[],wt={d:0,v:0,to:0,hit:0},best,gold={x:0,y:0},over=false,finished=false,found=false,celebrate=null,revLit=false,last=0,labelMem={};
 let spent=0, hist=[];
 
 const todayKey=()=>PREFIX+day+':'+ver;
+const curMaxStep=()=>maxStepFor(f?f.cond:'clear',Math.max(0,(path?path.length:1)-1));
+
+function syncCondUI(){
+  const c=CONDITIONS[f.cond]||CONDITIONS.clear;
+  const tag=$('condTag');
+  tag.style.setProperty('--cond-c',c.color);
+  tag.innerHTML=(COND_ICONS[c.id]||'')+'<span>'+c.name+'</span>';
+  tag.title=c.note;
+  const seen=store.get(SEEN_COND_KEY)||{};
+  const show=condNoteOpen||!seen[c.id];
+  $('condNote').textContent=c.note;
+  $('condNote').hidden=!show;
+  tag.setAttribute('aria-expanded',show?'true':'false');
+  const pick=$('condPick');
+  pick.hidden=mode!=='practice';
+  if(!pick.childElementCount){
+    pick.innerHTML=COND_IDS.map(id=>{
+      const ci=CONDITIONS[id];
+      return `<button type="button" data-c="${id}" style="--cond-c:${ci.color}">${COND_ICONS[id]||''}<span>${ci.short}</span></button>`;
+    }).join('');
+  }
+  for(const b of pick.querySelectorAll('button')) b.setAttribute('aria-pressed',b.dataset.c===f.cond?'true':'false');
+}
+function markCondSeen(id){
+  const seen=store.get(SEEN_COND_KEY)||{};
+  if(!seen[id]){ seen[id]=1; store.set(seen,SEEN_COND_KEY) }
+  if(!condNoteOpen) $('condNote').hidden=true;
+}
 
 function syncVersionUI(){
   $('verFlat').setAttribute('aria-pressed',ver==='flat'?'true':'false');
@@ -300,7 +465,17 @@ function evalOpt(floor,pts,sched,elapsed){
   const mv=ez(clamp(u/moveFrac,0,1));
   const a=pts[i-1], b=pts[i];
   let x,y;
-  if(b.found&&b.lx!==undefined){
+  if(b.cx!==undefined&&b.cy!==undefined){
+    const hitFrac=0.44;
+    if(u<hitFrac){ const k1=ez(u/hitFrac); x=lerp(a.x,b.cx,k1); y=lerp(a.y,b.cy,k1) }
+    else if(b.found&&b.lx!==undefined){
+      const k2=ez(clamp((u-hitFrac)/(moveFrac-hitFrac),0,1));
+      x=lerp(b.cx,b.x,k2); y=lerp(b.cy,b.y,k2);
+    } else {
+      const k2=ez(clamp((u-hitFrac)/(moveFrac-hitFrac),0,1));
+      x=lerp(b.cx,b.x,k2); y=lerp(b.cy,b.y,k2);
+    }
+  } else if(b.found&&b.lx!==undefined){
     const flyFrac=0.68;
     if(u<flyFrac){ const fk=ez(u/flyFrac); x=lerp(a.x,b.lx,fk); y=lerp(a.y,b.ly,fk) }
     else { const sk=ez(clamp((u-flyFrac)/(moveFrac-flyFrac),0,1)); x=lerp(b.lx,b.x,sk); y=lerp(b.ly,b.y,sk) }
@@ -325,7 +500,8 @@ function recomputeStats(){
   for(let i=1;i<path.length;i++){
     const p=path[i];
     const landPt=p.lx!==undefined&&p.ly!==undefined?{x:p.lx,y:p.ly}:p;
-    const c=launchCost(ver,dist(path[i-1],landPt));
+    const pullPt=p.cx!==undefined&&p.cy!==undefined?{x:p.cx,y:p.cy}:landPt;
+    const c=launchCost(ver,typeof p.pd==='number'?p.pd:dist(path[i-1],pullPt));
     spent+=c;
     const hitNow=!found&&(p.found||isFound(f,landPt)||isFound(f,p));
     if(hitNow){
@@ -349,10 +525,13 @@ function updateHUD(flash=false){
   $('finish').disabled=path.length<2||!!fly||!!rev||!!celebrate||over;
 }
 
-function load(kind,seed){
+function load(kind,seed,cond){
   mode=kind;
   curSeed=kind==='today'?'drift4-'+day:seed;
-  f=makeFloor(curSeed);
+  const useCond=kind==='today'?dayCondition(day):(CONDITIONS[cond]?cond:pracCond);
+  if(kind==='practice') pracCond=useCond;
+  condNoteOpen=false;
+  f=makeFloor(curSeed,useCond);
   path=[{...f.start,age:1}]; aim=fly=rev=celebrate=null; drops=[]; dots=[]; over=finished=found=revLit=false; labelMem={};
   $('bonusTag').hidden=true; document.querySelector('.stat.score').classList.remove('won');
   opt={gd:optimizer(f,'gd',ver),momentum:optimizer(f,'momentum',ver)};
@@ -361,12 +540,15 @@ function load(kind,seed){
   document.body.classList.remove('done'); cv.classList.remove('off');
   $('segToday').setAttribute('aria-pressed',kind==='today'); $('segPrac').setAttribute('aria-pressed',kind!=='today'); showPad();
   syncVersionUI();
+  syncCondUI();
   const old=kind==='today'&&store.get(todayKey());
   if(old&&Array.isArray(old.path)){
     for(const p of old.path){
       if(!p||typeof p.x!=='number'||typeof p.y!=='number') continue;
       const pt={x:p.x,y:p.y,d:depth(f,p.x,p.y),age:1};
       if(typeof p.lx==='number'&&typeof p.ly==='number'){ pt.lx=p.lx; pt.ly=p.ly }
+      if(typeof p.cx==='number'&&typeof p.cy==='number'){ pt.cx=p.cx; pt.cy=p.cy }
+      if(typeof p.pd==='number') pt.pd=p.pd;
       if(p.found) pt.found=true;
       path.push(pt);
     }
@@ -388,12 +570,59 @@ function shade(v){ v=clamp(v,0,1); let i=1; while(RAMP[i][0]<v)i++; const a=RAMP
 function paintFloorTo(floor,n){
   const c=document.createElement('canvas'); c.width=c.height=n;
   const q=c.getContext('2d'),im=q.createImageData(n,n),D=new Float32Array(n*n);
-  for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++) D[k++]=depth(floor,i/n,j/n);
+  const cond=floor.cond||'clear';
+  const R=cond==='plateau'?new Float32Array(n*n):null;
+  for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){
+    const x=i/n, y=j/n;
+    D[k]=depth(floor,x,y);
+    if(R) R[k]=rawDepth(floor,x,y);
+  }
   for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){
     const d=D[k],dx=(D[i<n-1?k+1:k]-D[i?k-1:k])/2,dy=(D[j<n-1?k+n:k]-D[j?k-n:k])/2,s=Math.hypot(dx,dy)+1e-6;
     const c3=shade(d/1.1),rel=clamp(1+(dx+dy)*n*.13,.72,1.3),u=d*20,lv=Math.round(u),big=lv%4===0;
-    const near=Math.abs(u-lv)/(s*20)*(1.35/Math.max(1,px)),ln=clamp(1.15-near,0,1)*(big?.62:.34),hi=d<.78?[150,255,232]:[12,96,104];
-    for(let z=0;z<3;z++) im.data[k*4+z]=c3[z]*rel*(1-ln)+hi[z]*ln; im.data[k*4+3]=255;
+    const near=Math.abs(u-lv)/(s*20)*(1.35/Math.max(1,px));
+    let ln=clamp(1.15-near,0,1)*(big?.62:.34);
+    const hi=d<.78?[150,255,232]:[12,96,104];
+    let r0=c3[0]*rel*(1-ln)+hi[0]*ln, g0=c3[1]*rel*(1-ln)+hi[1]*ln, b0=c3[2]*rel*(1-ln)+hi[2]*ln;
+
+    if(cond==='plateau'){
+      const drv=plateauDeriv(R[k],floor.pLo,floor.pHi);
+      const gm=s*n;
+      const inShelf=R[k]<floor.pHi+0.03;
+      const flatBySlope=inShelf?clamp(1-(gm-0.18)/0.38,0,1):0;
+      const flatByDeriv=clamp(1-(drv-0.02)/0.30,0,1);
+      const flat=Math.max(flatBySlope,flatByDeriv);
+      if(flat>0.01){
+        const x=i/n, y=j/n;
+        const rip=Math.sin(y*185+Math.sin(x*22)*2.4)*5+Math.sin(x*120-y*55)*2;
+        const sr=160+rip, sg=144+rip*0.9, sb=108+rip*0.72;
+        const blend=flat*0.84;
+        const baseR=c3[0]*rel, baseG=c3[1]*rel, baseB=c3[2]*rel;
+        const keepLn=1-flat*0.95;
+        r0=(baseR*(1-ln*keepLn)+hi[0]*ln*keepLn)*(1-blend)+sr*blend;
+        g0=(baseG*(1-ln*keepLn)+hi[1]*ln*keepLn)*(1-blend)+sg*blend;
+        b0=(baseB*(1-ln*keepLn)+hi[2]*ln*keepLn)*(1-blend)+sb*blend;
+      }
+    } else if(cond==='cliffs'){
+      const x=i/n, y=j/n;
+      const gm=s*n;
+      const jag=Math.sin(x*92+y*68)*Math.cos(x*58-y*104)*0.11;
+      const eff=gm+jag;
+      const cliff=clamp((eff-(SETTINGS.cliffSlope-0.10))/0.55,0,1);
+      if(cliff>0.02){
+        const edge=eff>SETTINGS.cliffSlope-0.08&&eff<SETTINGS.cliffSlope+0.24?1:0;
+        const litSide=(dx+dy)>0;
+        const cr=edge?255:(litSide?235:38), cg=edge?184:(litSide?138:44), cb=edge?112:(litSide?82:66);
+        const w=edge?0.64:cliff*(litSide?0.46:0.42);
+        r0=r0*(1-w)+cr*w; g0=g0*(1-w)+cg*w; b0=b0*(1-w)+cb*w;
+      }
+    } else if(cond==='noisy'){
+      const h=((i*374761393+j*668265263)^0x5bf03635)*1274126177;
+      const n0=(((h^(h>>>16))>>>0)/4294967296-.5)*18;
+      r0+=n0; g0+=n0; b0+=n0*1.1;
+    }
+
+    im.data[k*4]=clamp(r0,0,255); im.data[k*4+1]=clamp(g0,0,255); im.data[k*4+2]=clamp(b0,0,255); im.data[k*4+3]=255;
   }
   q.putImageData(im,0,0); return c;
 }
@@ -447,19 +676,35 @@ let zoom=0;
 const TOP=()=>M>500?34:28, BOT=()=>M-(M>500?50:40), share=d=>clamp((d-f.start.d)/(f.best.d-f.start.d),0,1);
 const LY=d=>lerp(14+clamp(d/1.4,0,1)*(M-32),TOP()+share(d)*(BOT()-TOP()),zoom);
 
-function arrowOn(ctx,floor,p,sz,a,col='#fff',maxL=sz*.075){
-  const s=slope(floor,p.x,p.y),k=Math.hypot(s.x,s.y),x=p.x*sz,y=p.y*sz; if(k<.2) return null;
-  const u={x:s.x/k,y:s.y/k},L=5+clamp(k*17,3,maxL),x0=x+u.x*10,y0=y+u.y*10,ex=x0+u.x*L,ey=y0+u.y*L,h=5;
-  ctx.save(); ctx.globalAlpha*=a; ctx.lineCap=ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(ex,ey);
+function arrowOn(ctx,floor,p,sz,a,col='#fff',maxL=sz*.075,now=0){
+  const s=shownSlope(floor,p.x,p.y),k=Math.hypot(s.x,s.y),x=p.x*sz,y=p.y*sz; if(k<.2) return null;
+  let ang=Math.atan2(s.y,s.x);
+  const noisy=floor.cond==='noisy';
+  if(noisy&&!calm&&now) ang+=Math.sin(now/145+p.x*31+p.y*19)*0.075;
+  const u={x:Math.cos(ang),y:Math.sin(ang)},L=5+clamp(k*17,3,maxL),x0=x+u.x*10,y0=y+u.y*10,ex=x0+u.x*L,ey=y0+u.y*L,h=5;
+  ctx.save(); ctx.globalAlpha*=a; ctx.lineCap=ctx.lineJoin='round';
+  if(noisy){
+    ctx.save();
+    const ar=10+L*0.88;
+    ctx.beginPath(); ctx.arc(x,y,ar,ang-0.68,ang+0.68);
+    ctx.setLineDash([3,3]); ctx.strokeStyle=ROSE; ctx.globalAlpha*=0.86; ctx.lineWidth=1.8; ctx.stroke();
+    ctx.setLineDash([]);
+    for(const side of [-0.68,0.68]){
+      const bx=x+Math.cos(ang+side)*ar, by=y+Math.sin(ang+side)*ar;
+      ctx.beginPath(); ctx.arc(bx,by,2.1,0,TAU); ctx.fillStyle=ROSE; ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(ex,ey);
   ctx.moveTo(ex-u.x*h-u.y*h,ey-u.y*h+u.x*h); ctx.lineTo(ex,ey); ctx.lineTo(ex-u.x*h+u.y*h,ey-u.y*h-u.x*h);
-  ctx.strokeStyle='#04182ba0'; ctx.lineWidth=4.6; ctx.stroke(); ctx.strokeStyle=col; ctx.lineWidth=2.1; ctx.stroke(); ctx.restore(); return u;
+  ctx.strokeStyle='#04182ba0'; ctx.lineWidth=4.6; ctx.stroke(); ctx.strokeStyle=noisy&&col==='#fff'?'#ffd8e0':col; ctx.lineWidth=2.1; ctx.stroke(); ctx.restore(); return u;
 }
-const arrow=(p,a)=>arrowOn(g,f,p,M,a);
+const arrow=(p,a,now)=>arrowOn(g,f,p,M,a,'#fff',M*.075,now);
 function depthLabels(now){
   const cur=path.at(-1), put=[], order=[best,...path.slice().reverse().filter(p=>p!==best)];
   for(const p of order){
     if(p!==best&&p.t0&&now-p.t0<T(200)) continue;
-    const on=p===cur&&!fly, z=p===best?15:on?14:12, x=p.x*M, y=p.y*M, up=slope(f,p.x,p.y).y<-.2; g.font=`600 ${z}px ${FONT}`;
+    const on=p===cur&&!fly, z=p===best?15:on?14:12, x=p.x*M, y=p.y*M, up=shownSlope(f,p.x,p.y).y<-.2; g.font=`600 ${z}px ${FONT}`;
     const s=m(p.d)+' m', h=g.measureText(s).width/2+3, v=p===best?21:19;
     const spots=[[0,up?v:-v],[0,up?-v:v],[h+13,0],[-h-13,0],[0,up?v+16:-v-16],[0,up?-v-16:v+16]];
     const free=spots.map(([a,b])=>({x:clamp(x+a,h+3,M-h-3),y:clamp(y+b,11,M-11),h})).find(q=>put.every(o=>Math.abs(o.x-q.x)>o.h+q.h||Math.abs(o.y-q.y)>17)&&path.every(o=>Math.abs(o.x*M-q.x)>q.h+3||Math.abs(o.y*M-q.y)>11));
@@ -662,6 +907,11 @@ function frame(now){
     if(k<1) disc(q,best.x*M,best.y*M,r*1.1,1); else { q.fillStyle='#fff'; q.fillRect(0,0,M,M) }
     gdSt=evalOpt(f,opt.gd,race.gd,ph.raceElapsed);
     momSt=evalOpt(f,opt.momentum,race.mom,ph.raceElapsed);
+    if(!calm&&rt<ph.totalDur&&ph.raceElapsed>0){
+      if(!race._s){ race._s=true; sound('dp_race'); }
+      if(gdSt.step>(race._g||0)){ race._g=gdSt.step; sound('dp_race_step',0); }
+      if(momSt.step>(race._m||0)){ race._m=momSt.step; sound('dp_race_step',1); }
+    }
   }
   q.globalCompositeOperation='source-in'; q.drawImage(floorImg,0,0,M,M); g.drawImage(lit,0,0,M,M);
   if(celebrate){
@@ -677,11 +927,27 @@ function frame(now){
   }
 
   const bx=best.x*M,by=best.y*M;
-  if(!rev&&!celebrate) path.forEach(p=>{
-    if(p===best||p.t0&&now-p.t0<T(200)) return;
-    const on=p===cur&&!fly; arrow(p,on?1:.5);
-    if(!on) dot(p.x*M,p.y*M,3,'#cfe9ee99');
-  });
+  if(!rev&&!celebrate){
+    if(f.cond==='noisy'&&!calm&&!over) busy=true;
+    if(f.cond==='cliffs'){
+      for(let i=1;i<path.length;i++){
+        const p=path[i];
+        if(p.cx===undefined||(p.t0&&now-p.t0<T(200))) continue;
+        const on=p===cur&&!fly;
+        g.save();
+        g.strokeStyle='#ffb067'; g.globalAlpha=on?.72:.28; g.lineWidth=on?2.2:1.4; g.setLineDash([4,4]); g.lineCap='round';
+        g.beginPath(); g.moveTo(p.cx*M,p.cy*M); g.lineTo(p.x*M,p.y*M); g.stroke();
+        g.setLineDash([]);
+        dot(p.cx*M,p.cy*M,on?4.2:2.6,'#ffb067',1.4);
+        g.restore();
+      }
+    }
+    path.forEach(p=>{
+      if(p===best||p.t0&&now-p.t0<T(200)) return;
+      const on=p===cur&&!fly; arrow(p,on?1:.5,now);
+      if(!on) dot(p.x*M,p.y*M,3,'#cfe9ee99');
+    });
+  }
 
   if(celebrate){
     const fx=f.best.x*M, fy=f.best.y*M;
@@ -722,9 +988,22 @@ function frame(now){
       g.beginPath();
       for(let i=0;i<shownCount;i++){
         const p=path[i];
-        if(!i) g.moveTo(p.x*M,p.y*M); else g.lineTo(p.x*M,p.y*M);
+        if(!i) g.moveTo(p.x*M,p.y*M);
+        else {
+          if(p.cx!==undefined) g.lineTo(p.cx*M,p.cy*M);
+          g.lineTo(p.x*M,p.y*M);
+        }
       }
       g.stroke(); g.restore();
+      if(f.cond==='cliffs'){
+        for(let i=1;i<shownCount;i++){
+          const p=path[i];
+          if(p.cx===undefined) continue;
+          g.save(); g.strokeStyle='#ffb067b0'; g.lineWidth=2; g.setLineDash([3,3]);
+          g.beginPath(); g.moveTo(p.cx*M,p.cy*M); g.lineTo(p.x*M,p.y*M); g.stroke();
+          g.setLineDash([]); dot(p.cx*M,p.cy*M,3.5,'#ffb067',1.3); g.restore();
+        }
+      }
     }
     for(let i=0;i<shownCount;i++){
       const p=path[i];
@@ -784,24 +1063,86 @@ function frame(now){
     gold.x+=(best.x-gold.x)*(calm?1:1-Math.exp(-dt*9)); gold.y+=(best.y-gold.y)*(calm?1:1-Math.exp(-dt*9));
     if(Math.hypot(best.x-gold.x,best.y-gold.y)>.001) busy=true;
     const gx=gold.x*M,gy=gold.y*M; glow(gx,gy,S.lightRadius*M*1.25,GOLD,.42+wt.hit*.4);
-    if(best!==cur||fly){ arrow(best,.6); star(gx,gy,15) }
-    { if(best===cur&&!fly) arrow(best,1); depthLabels(now) }
+    if(best!==cur||fly){ arrow(best,.6,now); star(gx,gy,15) }
+    { if(best===cur&&!fly) arrow(best,1,now); depthLabels(now) }
+
+    const ms=curMaxStep();
+    if(f.cond==='shrink'&&!fly){
+      const nearLim=aim?clamp(Math.hypot(aim.mx,aim.my)/ms,0,1):0;
+      g.save();
+      if(path.length>1){
+        // Faint reference ring showing initial reach so shrinkage is obvious at a glance
+        g.setLineDash([2,6]); g.strokeStyle='#b5a8ff'; g.globalAlpha=0.22; g.lineWidth=1.2;
+        g.beginPath(); g.arc(cur.x*M,cur.y*M,S.maxStep*M,0,TAU); g.stroke();
+      }
+      g.setLineDash([6,5]);
+      g.strokeStyle=nearLim>.94?'#e2dcff':'#b5a8ff';
+      g.globalAlpha=0.58+0.36*nearLim;
+      g.lineWidth=nearLim>.94?2.4:1.9;
+      g.beginPath(); g.arc(cur.x*M,cur.y*M,ms*M,0,TAU); g.stroke();
+      g.setLineDash([]);
+      // 4 crisp cardinal ticks on the active reach ring
+      for(let t=0;t<4;t++){
+        const ta=t*Math.PI/2, r0=ms*M-5, r1=ms*M+5;
+        g.beginPath(); g.moveTo(cur.x*M+Math.cos(ta)*r0,cur.y*M+Math.sin(ta)*r0);
+        g.lineTo(cur.x*M+Math.cos(ta)*r1,cur.y*M+Math.sin(ta)*r1); g.stroke();
+      }
+      if(!calm&&cur.t0&&path.length>1){
+        const st=clamp((now-cur.t0)/T(900),0,1);
+        if(st<1){
+          busy=true;
+          const prevMs=maxStepFor('shrink',path.length-2);
+          g.setLineDash([3,5]); g.globalAlpha=(1-st)*0.6; g.lineWidth=1.5;
+          g.beginPath(); g.arc(cur.x*M,cur.y*M,lerp(prevMs,ms,outC(st))*M,0,TAU); g.stroke();
+        }
+      }
+      g.restore();
+    }
 
     let at=cur;
     if(fly){
-      busy=true; const t=clamp((now-fly.t0)/fly.dur,0,1),e=outC(t),e0=outC(clamp(t-.16,0,1));
-      at={x:fly.a.x+(fly.b.x-fly.a.x)*e,y:fly.a.y+(fly.b.y-fly.a.y)*e};
-      const tx=(fly.a.x+(fly.b.x-fly.a.x)*e0)*M,ty=(fly.a.y+(fly.b.y-fly.a.y)*e0)*M,G=g.createLinearGradient(tx,ty,at.x*M,at.y*M+.01);
-      G.addColorStop(0,'#dff9ff00'); G.addColorStop(1,PALE); g.strokeStyle=G; g.lineWidth=6; g.lineCap='round'; g.beginPath(); g.moveTo(tx,ty); g.lineTo(at.x*M,at.y*M); g.stroke();
-      dot(at.x*M,at.y*M,7+6*Math.sin(Math.PI*e),'#fff'); if(t===1) landed(now);
+      busy=true;
+      if(fly.flung){
+        const el=now-fly.t0, tot=fly.dur1+fly.dur2;
+        if(el<fly.dur1){
+          const t=clamp(el/fly.dur1,0,1), e=outC(t), e0=outC(clamp(t-.18,0,1));
+          at={x:lerp(fly.a.x,fly.c.x,e),y:lerp(fly.a.y,fly.c.y,e)};
+          const tx=lerp(fly.a.x,fly.c.x,e0)*M, ty=lerp(fly.a.y,fly.c.y,e0)*M;
+          const G=g.createLinearGradient(tx,ty,at.x*M,at.y*M+.01);
+          G.addColorStop(0,'#dff9ff00'); G.addColorStop(1,PALE);
+          g.strokeStyle=G; g.lineWidth=6; g.lineCap='round'; g.beginPath(); g.moveTo(tx,ty); g.lineTo(at.x*M,at.y*M); g.stroke();
+          dot(at.x*M,at.y*M,7+5*Math.sin(Math.PI*e),'#fff');
+        } else {
+          const t=clamp((el-fly.dur1)/fly.dur2,0,1), e=outC(t), e0=outC(clamp(t-.22,0,1));
+          at={x:lerp(fly.c.x,fly.b.x,e),y:lerp(fly.c.y,fly.b.y,e)};
+          // Impact burst ring on cliff edge
+          g.save(); g.globalAlpha=(1-t)*.88;
+          dot(fly.c.x*M,fly.c.y*M,6+outC(t)*26,'#ffb067',2.4);
+          g.restore();
+          // Amber throw streak
+          const tx=lerp(fly.c.x,fly.b.x,e0)*M, ty=lerp(fly.c.y,fly.b.y,e0)*M;
+          const G=g.createLinearGradient(tx,ty,at.x*M,at.y*M+.01);
+          G.addColorStop(0,'#ffb06700'); G.addColorStop(1,'#ffb067');
+          g.strokeStyle=G; g.lineWidth=6.5; g.lineCap='round'; g.beginPath(); g.moveTo(tx,ty); g.lineTo(at.x*M,at.y*M); g.stroke();
+          glow(at.x*M,at.y*M,20,'#ffb067',.85);
+          dot(at.x*M,at.y*M,7+5*Math.sin(Math.PI*e),'#fff3de');
+          if(el>=tot) landed(now);
+        }
+      } else {
+        const t=clamp((now-fly.t0)/fly.dur,0,1),e=outC(t),e0=outC(clamp(t-.16,0,1));
+        at={x:fly.a.x+(fly.b.x-fly.a.x)*e,y:fly.a.y+(fly.b.y-fly.a.y)*e};
+        const tx=(fly.a.x+(fly.b.x-fly.a.x)*e0)*M,ty=(fly.a.y+(fly.b.y-fly.a.y)*e0)*M,G=g.createLinearGradient(tx,ty,at.x*M,at.y*M+.01);
+        G.addColorStop(0,'#dff9ff00'); G.addColorStop(1,PALE); g.strokeStyle=G; g.lineWidth=6; g.lineCap='round'; g.beginPath(); g.moveTo(tx,ty); g.lineTo(at.x*M,at.y*M); g.stroke();
+        dot(at.x*M,at.y*M,7+6*Math.sin(Math.PI*e),'#fff'); if(t===1) landed(now);
+      }
     }
     let a=aim,demo=false;
     if(!a&&!fly&&path.length===1&&!touched&&!helpDlg.open&&!calm){
-      busy=demo=true; const t=((now-hint)/1000)%2.8,ang=Math.atan2(.5-cur.y,.5-cur.x),L=.22*(t<1.3?outC(clamp((t-.2)/1.1,0,1)):t<1.7?1:0);
+      busy=demo=true; const t=((now-hint)/1000)%2.8,ang=Math.atan2(.5-cur.y,.5-cur.x),L=Math.min(.22,ms*.7)*(t<1.3?outC(clamp((t-.2)/1.1,0,1)):t<1.7?1:0);
       if(L>0) a={mx:Math.cos(ang)*L,my:Math.sin(ang)*L};
     }
     if(a&&!fly){
-      const L=Math.hypot(a.mx,a.my),k=L/S.maxStep,to=land(cur,a.mx,a.my),x=cur.x*M,y=cur.y*M;
+      const L=Math.hypot(a.mx,a.my),k=L/ms,to=land(cur,a.mx,a.my,ms),x=cur.x*M,y=cur.y*M;
       if(demo||L>TINY){
         const ux=a.mx/L,uy=a.my/L,ex=x-a.mx*M,ey=y-a.my*M,w=9*(1-.55*k),G=g.createLinearGradient(x,y,ex,ey);
         G.addColorStop(0,'#dff9ff'); G.addColorStop(1,k>.99?'#fff':'#5bf4dc');
@@ -821,7 +1162,7 @@ function frame(now){
       }
     }
     if(!fly){
-      const pull=aim?Math.min(1,Math.hypot(aim.mx,aim.my)/S.maxStep):0;
+      const pull=aim?Math.min(1,Math.hypot(aim.mx,aim.my)/ms):0;
       const x=(cur.x-(aim?aim.mx*.05:0))*M,y=(cur.y-(aim?aim.my*.05:0))*M;
       if(cur===best) star(x,y,17-2*pull); else { glow(x,y,22,PALE,.9); dot(x,y,7-1.4*pull,'#fff') }
     }
@@ -1095,10 +1436,11 @@ document.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('pointermove',e=>{
   if(!down||e.pointerId!==down.id) return;
+  const ms=curMaxStep();
   let mx=-(e.clientX-down.x)/M,my=-(e.clientY-down.y)/M;
   const L=Math.hypot(mx,my),was=Math.hypot(aim.mx,aim.my);
-  if(L>S.maxStep){ mx*=S.maxStep/L; my*=S.maxStep/L; if(was<S.maxStep*.999&&navigator.vibrate) navigator.vibrate(8) }
-  if(was<.2&&L>=.2) sound('dp_pull',Math.min(1,L/S.maxStep));
+  if(L>ms){ mx*=ms/L; my*=ms/L; if(was<ms*.999&&navigator.vibrate) navigator.vibrate(8) }
+  if(L>=.07&&Math.abs(L-was)>.012) sound('dp_pull',Math.min(1,L/ms));
   aim={mx,my}; draw();
 });
 const letGo=e=>{
@@ -1111,7 +1453,7 @@ document.addEventListener('pointerup',letGo); document.addEventListener('pointer
 
 cv.addEventListener('keydown',e=>{
   if(fly||rev||celebrate||over||helpDlg.open) return;
-  const step=e.shiftKey?.025:.065;
+  const step=e.shiftKey?.025:.065, ms=curMaxStep();
   let dx=0,dy=0;
   if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') dx=-step;
   else if(e.key==='ArrowRight'||e.key==='d'||e.key==='D') dx=step;
@@ -1127,14 +1469,18 @@ cv.addEventListener('keydown',e=>{
   e.preventDefault(); touched=true;
   const cur=aim||{mx:0,my:0};
   let mx=cur.mx+dx, my=cur.my+dy;
-  const L=Math.hypot(mx,my); if(L>S.maxStep){ mx*=S.maxStep/L; my*=S.maxStep/L }
+  const L=Math.hypot(mx,my); if(L>ms){ mx*=ms/L; my*=ms/L }
   aim={mx,my}; draw();
 });
 
 function launch(mx,my){
-  const a=path.at(-1), b=land(a,mx,my);
-  fly={a,b,t0:performance.now(),dur:T(300+dist(a,b)*900)};
-  $('finish').disabled=true; sound('dp_launch'); $('pad').hidden=true; store.set(1,PULLED_KEY);
+  const a=path.at(-1), res=resolveLaunch(f,a,mx,my,path.length-1);
+  if(res.flung){
+    fly={a,c:res.raw,b:{x:res.pt.x,y:res.pt.y,cx:res.raw.x,cy:res.raw.y,pd:res.pullDist},t0:performance.now(),dur1:T(260+res.pullDist*760),dur2:T(240+dist(res.raw,res.pt)*820),flung:true,pullDist:res.pullDist};
+  } else {
+    fly={a,b:{x:res.pt.x,y:res.pt.y,pd:res.pullDist},t0:performance.now(),dur:T(300+res.pullDist*900),flung:false,pullDist:res.pullDist};
+  }
+  $('finish').disabled=true; sound('dp_launch'); sound('dp_flight',fly.dur/1000); $('pad').hidden=true; store.set(1,PULLED_KEY); markCondSeen(f.cond);
 }
 function showPad(){
   $('pad').hidden=!!store.get(PULLED_KEY);
@@ -1142,7 +1488,13 @@ function showPad(){
 }
 function saveToday(){
   if(mode==='today') store.set({
-    path:path.slice(1).map(p=>p.lx!==undefined?{x:p.x,y:p.y,lx:p.lx,ly:p.ly,found:!!p.found}:{x:p.x,y:p.y}),
+    path:path.slice(1).map(p=>{
+      const o={x:p.x,y:p.y};
+      if(p.lx!==undefined){ o.lx=p.lx; o.ly=p.ly; o.found=!!p.found }
+      if(p.cx!==undefined){ o.cx=p.cx; o.cy=p.cy }
+      if(typeof p.pd==='number') o.pd=p.pd;
+      return o;
+    }),
     finished,
     found
   },todayKey());
@@ -1155,7 +1507,7 @@ function recordToday(){
 function landed(now){
   const a=fly.a, b=fly.b;
   const raw={x:b.x,y:b.y};
-  const c=launchCost(ver,dist(a,raw));
+  const c=launchCost(ver,typeof fly.pullDist==='number'?fly.pullDist:dist(a,raw));
   const hitFound=isFound(f,raw);
   if(hitFound){
     b.lx=raw.x; b.ly=raw.y;
@@ -1186,7 +1538,7 @@ function landed(now){
     updateHUD(!calm); saveToday(); recordToday();
     return;
   }
-  sound(jump>=60?'dp_record':'dp_land',clamp(b.d,0,1)); if(deeper) sound('depth',clamp(b.d,0,1));
+  sound(deeper?'dp_record':'dp_land',clamp(b.d,0,1)); if(deeper) sound('depth',clamp(b.d,0,1));
   const sc=gn-spent;
   hist.push({step:path.length-1,gain:gn,spent,score:sc,d:b.d,cost:c,bonus:0,found:false});
   drops.push({x:b.x,y:b.y,d:b.d,best:deeper,t0:now+T(160)});
@@ -1198,7 +1550,7 @@ function landed(now){
 // ---- the reveal: score, chart, optimizer scores, and race ----
 function reveal(quick,fromFound=false){
   revLit=!!fromFound&&!quick&&!calm;
-  rev=performance.now()-(quick||calm?99999:0); over=true; aim=null; labelMem={};
+  rev=performance.now()-(quick||calm?99999:0); over=true; aim=null; labelMem={}; race._s=!!quick; race._g=0; race._m=0;
   cv.classList.add('off');
   const gn=gainOf(f,best.d), bn=found?S.foundBonus:0, sc=gn-spent+bn, launches=path.length-1;
   const me=f;
@@ -1236,9 +1588,16 @@ function setVersion(nextVer){
 $('verFlat').onclick=()=>setVersion('flat');
 $('verDist').onclick=()=>setVersion('dist');
 $('finish').onclick=()=>{ if(fly||rev||celebrate||over||path.length<2) return; finished=true; saveToday(); sound('dp_finish'); reveal(false); recordToday() };
-$('again').onclick=()=>{ fixedFloorParam=null; load('practice','p'+Math.random().toString(36).slice(2)) };
+$('again').onclick=()=>{ fixedFloorParam=null; load('practice','p'+Math.random().toString(36).slice(2),pracCond) };
 $('segToday').onclick=()=>{ if(mode!=='today'&&!fly){ fixedFloorParam=null; load('today') } };
-$('segPrac').onclick=()=>{ if(mode==='today'&&!fly) $('again').onclick() };
+$('segPrac').onclick=()=>{ if(mode==='today'&&!fly){ pracCond=f.cond; $('again').onclick() } };
+$('condTag').onclick=()=>{ condNoteOpen=!condNoteOpen; const show=condNoteOpen; $('condNote').hidden=!show; $('condTag').setAttribute('aria-expanded',show?'true':'false') };
+$('condPick').onclick=e=>{
+  const b=e.target.closest('button[data-c]');
+  if(!b||fly||b.dataset.c===f.cond) return;
+  fixedFloorParam=null;
+  load('practice','p'+Math.random().toString(36).slice(2),b.dataset.c);
+};
 // The picture: one column per launch, deeper is lower, the star is the deepest landing. No meters and no map, so it gives nothing away.
 function resultText(){
   const pts=path.slice(1), n=Math.min(12,pts.length), rows=5, cells=pts.slice(0,n);
@@ -1246,13 +1605,15 @@ function resultText(){
   const at=p=>p===best?rows-1:clamp(Math.floor((p.d-f.start.d)/Math.max(.001,best.d-f.start.d)*(rows-1)),0,rows-2);
   const grid=Array.from({length:rows},(_,r)=>cells.map((p,i)=>at(p)!==r?'🟦':i===star?'⭐':'⚪').join(''));
   const gn=gainOf(f,best.d), bn=found?S.foundBonus:0, sc=gn-spent+bn, gd=opt.gd.at(-1).score, k=pts.length;
+  const cname=(CONDITIONS[f.cond]||CONDITIONS.clear).name;
   const summary=found
     ? `${signed(sc)} points, found in ${k} ${k===1?'launch':'launches'}`
     : `${signed(sc)} points, ${k} ${k===1?'launch':'launches'}`;
-  return ['Deepest Point, '+(mode==='today'?new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}):'practice')+(ver==='flat'?' (flat cost)':''),
+  const qs=mode==='today'?'':'?floor='+encodeURIComponent(curSeed)+(f.cond&&f.cond!=='clear'?'&cond='+encodeURIComponent(f.cond):'');
+  return ['Deepest Point, '+(mode==='today'?new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}):'practice')+', '+cname+(ver==='flat'?' (flat cost)':''),
     '🌊'.repeat(n), ...grid,
     summary, `Gradient descent: ${signed(gd)}${opt.gd.at(-1).found?' (found)':''}`,
-    GameFrame.site+'deepest-point.html'+(mode==='today'?'':'?floor='+encodeURIComponent(curSeed))].join('\n');
+    GameFrame.site+'deepest-point.html'+qs].join('\n');
 }
 $('copy').onclick=()=>GameFrame.copy(resultText(),$('copy'));
 GameFrame.newDay(()=>mode==='today'&&(over||path.length===1));
@@ -1260,18 +1621,19 @@ $('replay').onclick=()=>{
   if(!rev||calm) return;
   labelMem={};
   revLit=false;
-  rev=performance.now()-FLOOR_LIT;
+  rev=performance.now()-FLOOR_LIT; race._s=false; race._g=0; race._m=0;
   draw();
 };
 
-// ===== HELP SLIDESHOW (5 slides matching cost & stopping rules) =====
+// ===== HELP SLIDESHOW (6 slides: core rules + daily sea conditions) =====
 const helpDlg=$('helpDlg'), scv=$('slideCv'), sg=scv.getContext('2d');
 const SLIDES=[
   {title:'Find the deepest spot',text:'One point for every meter below your start, minus launch costs. The deepest point is worth 300 extra, or press Finish to stop.'},
   {title:'Pull back and let go',text:'Pull anywhere on the page. The number in red is what this launch will cost.',flat:'Pull anywhere on the page. Every launch costs the same.',mouse:'Pull back on the map, or use the arrow keys and Enter. The number in red is the cost.'},
   {title:'Read the floor',text:'You only see the floor where you landed. The arrow points downhill.'},
   {title:'Only the deepest counts',text:'A shallower landing costs points but never takes away depth. The next launch starts from where you landed.'},
-  {title:'Then race two optimizers',text:'After Finish, gradient descent and momentum start from the same place and pay the same prices.'}
+  {title:'Then race two optimizers',text:'After Finish, gradient descent and momentum start from the same place and pay the same prices.'},
+  {title:'The sea changes each day',text:'Some days add one condition: a noisy arrow, flat sand, steep cliffs, or shrinking reach. Both optimizers play under it too.'}
 ];
 
 const demoFloor=(()=>{
@@ -1451,7 +1813,7 @@ function drawSlide(now){
     const r=7; sg.fillStyle='#fff1cf'; sg.beginPath(); sg.moveTo(lx,wy-r*1.5); sg.bezierCurveTo(lx+r*.5,wy-r*.7,lx+r,wy-r*.3,lx+r,wy+r*.25); sg.arc(lx,wy+r*.25,r,0,Math.PI); sg.bezierCurveTo(lx-r,wy-r*.3,lx-r*.5,wy-r*.7,lx,wy-r*1.5); sg.fill();
     sText('Depth +'+gn,lx+16,wy,GOLD,18,600,'left');
     sText('Spent −'+spentD,lx+16,210,ROSE,16,600,'left');
-  } else {
+  } else if(slideIdx===4){
     const ox=24, oy=16, sz=196;
     drawDemoMap(ox,oy,sz,[],1,slide5Img);
     const s5=getSlide5Opt();
@@ -1470,6 +1832,50 @@ function drawSlide(now){
     [[ROSE,'Gradient descent',s5.opt.gd,70],[VIOLET,'Momentum',s5.opt.momentum,142]].forEach(([c,name,o,y])=>{
       dotOn(sg,rx+5,y,5,c); sText(name,rx+18,y,c,17,600,'left'); sText('Score '+signed(o.at(-1).score),rx+18,y+24,'#c2d3e4',16,400,'left');
     });
+  } else {
+    // Slide 6: 2x2 overview of daily sea conditions
+    const cards=[
+      {id:'noisy',x:18,y:14,w:196,h:94,title:'Noisy gradient',c:ROSE},
+      {id:'plateau',x:226,y:14,w:196,h:94,title:'Plateau',c:'#e6cb8e'},
+      {id:'cliffs',x:18,y:120,w:196,h:94,title:'Cliffs',c:'#ffb067'},
+      {id:'shrink',x:226,y:120,w:196,h:94,title:'Shrinking steps',c:'#b5a8ff'}
+    ];
+    for(const cd of cards){
+      sg.save();
+      sg.beginPath(); sg.roundRect(cd.x,cd.y,cd.w,cd.h,12);
+      sg.fillStyle='#061e34'; sg.fill();
+      sg.lineWidth=1; sg.strokeStyle='#a3d5e033'; sg.stroke();
+      sg.clip();
+      const cx=cd.x+42, cy=cd.y+cd.h/2;
+      if(cd.id==='noisy'){
+        const ang=-0.4+Math.sin(t*3.2)*0.45;
+        sg.beginPath(); sg.arc(cx,cy,24,-1.1,0.3); sg.setLineDash([3,3]); sg.strokeStyle=ROSE; sg.lineWidth=1.6; sg.stroke(); sg.setLineDash([]);
+        const ux=Math.cos(ang), uy=Math.sin(ang), ex=cx+ux*25, ey=cy+uy*25;
+        sg.strokeStyle='#ffd8e0'; sg.lineWidth=2.3; sg.lineCap='round';
+        sg.beginPath(); sg.moveTo(cx+ux*7,cy+uy*7); sg.lineTo(ex,ey);
+        sg.moveTo(ex-ux*6-uy*5,ey-uy*6+ux*5); sg.lineTo(ex,ey); sg.lineTo(ex-ux*6+uy*5,ey-uy*6-ux*5); sg.stroke();
+        dotOn(sg,cx,cy,5,'#fff');
+      } else if(cd.id==='plateau'){
+        sg.fillStyle='#9e8f6b'; sg.fillRect(cd.x+10,cd.y+22,64,50);
+        sg.strokeStyle='#c5b58a66'; sg.lineWidth=1.1;
+        for(let r=0;r<4;r++){ sg.beginPath(); sg.moveTo(cd.x+15,cd.y+32+r*11); sg.lineTo(cd.x+69,cd.y+32+r*11); sg.stroke() }
+        dotOn(sg,cd.x+42,cd.y+47,4.5,'#fff');
+      } else if(cd.id==='cliffs'){
+        sg.strokeStyle='#ffb067'; sg.lineWidth=2.2; sg.beginPath();
+        sg.moveTo(cd.x+12,cd.y+32); sg.lineTo(cd.x+32,cd.y+32); sg.lineTo(cd.x+40,cd.y+54); sg.lineTo(cd.x+47,cd.y+48); sg.lineTo(cd.x+58,cd.y+72); sg.lineTo(cd.x+74,cd.y+72); sg.stroke();
+        const fk=calm?0.7:(t%1.8)/1.8;
+        const fx=lerp(cd.x+36,cd.x+64,outC(fk)), fy=lerp(cd.y+36,cd.y+66,outC(fk))-Math.sin(Math.PI*fk)*10;
+        sg.setLineDash([3,3]); sg.strokeStyle='#ffb067aa'; sg.lineWidth=1.5; sg.beginPath(); sg.moveTo(cd.x+36,cd.y+36); sg.quadraticCurveTo(cd.x+52,cd.y+34,cd.x+64,cd.y+66); sg.stroke(); sg.setLineDash([]);
+        dotOn(sg,fx,fy,4.5,'#fff3de');
+      } else {
+        const rr=lerp(28,11,calm?0.5:(t%2.2)/2.2);
+        sg.setLineDash([4,4]); sg.strokeStyle='#b5a8ff55'; sg.lineWidth=1.3; sg.beginPath(); sg.arc(cx,cy,28,0,TAU); sg.stroke();
+        sg.strokeStyle='#b5a8ffcc'; sg.lineWidth=2; sg.beginPath(); sg.arc(cx,cy,rr,0,TAU); sg.stroke(); sg.setLineDash([]);
+        dotOn(sg,cx,cy,4.5,'#fff');
+      }
+      sText(cd.title,cd.x+82,cd.y+cd.h/2,cd.c,13.5,650,'left');
+      sg.restore();
+    }
   }
   if(!calm&&helpDlg.open) slideRaf=requestAnimationFrame(drawSlide);
 }
@@ -1504,10 +1910,11 @@ const askVer=params.get('ver');
 const savedVer=store.get(VER_KEY);
 ver=(askVer==='flat'||askVer==='dist')?askVer:(savedVer==='flat'||savedVer==='dist')?savedVer:'dist';
 const ask=params.get('floor');
-if(ask){ fixedFloorParam=ask; load('practice',ask) }
+const askCond=params.get('cond');
+if(ask){ fixedFloorParam=ask; load('practice',ask,CONDITIONS[askCond]?askCond:'clear') }
+else if(askCond&&CONDITIONS[askCond]){ load('practice','p-'+askCond+'-1',askCond) }
 else load('today');
 if(!store.get(SEEN_KEY)&&!params.get('nohelp')) openHelp();
 </script>
-<script src="ocean-sound.js"></script>
-<script src="game-sound.js"></script>
+<script src="game-music.js"></script>
 </body></html>

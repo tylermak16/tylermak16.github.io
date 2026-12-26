@@ -20,7 +20,7 @@
   const where = was => {
     if (page === 'underground') return ['underground', 0.3];
     const n = parseFloat(meter?.textContent) || 0;
-    if (page === 'about') return [/km/.test(meter?.textContent) && n > 4 ? 'space' : 'surface', 0];
+    if (page === 'about') return [/km/.test(meter?.textContent) && n > 4 ? 'space' : 'surface', Math.min(1, Math.log10(Math.max(1, n)) / 3)];
     return n > (was === 'deep' ? 8 : 12) ? ['deep', Math.min(1, n / 200)] : ['surface', 0];
   };
   let S, loading, spot = '', depth = -1, splashed = -1e9;

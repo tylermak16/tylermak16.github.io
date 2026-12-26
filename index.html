@@ -444,6 +444,20 @@ figure i{width:calc(100% - 150px)}
 @media print{#cityGrip{display:none}}
 </style>
 <style>@media(max-width:800px){#mainNav:not(.show) #navGames{display:none}}</style>
+<style>
+#whaleLayer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#whaleStage{position:absolute;right:0;top:var(--head);bottom:0;margin:auto 0;width:min(78vw,calc((100vh - var(--head)) * 1.6));aspect-ratio:16/10;max-height:calc(100vh - var(--head))}
+#puzzles .hold,#palm .hold{position:relative;z-index:1}
+.dive #puzzles .hold,.dive #palm .hold{position:sticky}
+@media(max-width:800px){
+ .dive #puzzles .hold,.dive #palm .hold{position:relative}
+ #whaleStage{left:auto;right:0;top:var(--head);bottom:auto;margin:0;height:calc(39*var(--sv) - var(--head) - 18px);width:min(100vw,calc((39*var(--sv) - var(--head) - 18px) * 2.05));aspect-ratio:auto;max-height:none}
+}
+@media(max-width:600px){
+ #whaleStage{left:0;right:auto;top:var(--head);bottom:auto;margin:0;height:calc(39*var(--sv) - var(--head) - 18px);width:114vw;aspect-ratio:auto;max-height:none}
+}
+@media print{#whaleLayer{display:none!important}}
+</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -459,6 +473,7 @@ figure i{width:calc(100% - 150px)}
 </svg>
 <a href="#intro" class="skip">Skip to content</a>
 <div id="world" aria-hidden="true"><canvas id="sea"></canvas><canvas id="light"></canvas></div>
+<div id="whaleLayer" aria-hidden="true"><div id="whaleStage"></div></div>
 <header>
 <a class="logo" aria-label="Tyler Mak, surface" href="#surface"><svg aria-hidden="true"><use href="#mark"/></svg></a>
 <nav id="mainNav" aria-label="Main"><a href="#research">Research</a><a href="#projects">Projects</a><a href="experience.html">Experience</a><a href="about.html">About</a><a href="games.html" id="navGames">Games</a></nav>
@@ -659,6 +674,7 @@ figure i{width:calc(100% - 150px)}
 <a href="#research" id="scrollHint"><span></span>Scroll to dive</a>
 <button id="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7v10m6-10v10"/></svg><span>Pause motion</span></button>
 </div>
+<script src="whale-piece.js"></script>
 <script>
 (()=>{
 "use strict";
@@ -1358,7 +1374,7 @@ function ready(until=1e9){
  made=true;light.before(el);if(small&&chip.parentNode)light.before(chip);return true
 }
 const early=()=>{if(!ready(performance.now()+5))setTimeout(early,24)};
-addEventListener('load',()=>setTimeout(early,1800));
+addEventListener('load',()=>{if(!window.whalePiece)setTimeout(early,1800)});
 // So are the crime map's program and its letters.
 addEventListener('load',()=>{setTimeout(()=>{if(!small&&!bay.tried){bay.tried=true;bayWire()}},2600);
  ['650 17','500 14.5','600 14.5','600 25','650 14','500 13'].forEach((f,i)=>setTimeout(()=>{if(small)return;c.save();c.font=f+'px "Segoe UI",system-ui,sans-serif';for(const x of ['District 9, most records 17,328','Philadelphia'])c.measureText(x);c.restore()},2700+90*i))});
@@ -1434,25 +1450,74 @@ function labels(S,fade){
   c.fillText(one,x+g,y+big*.34);f(sub,500);c.fillStyle='#d5e8f6';c.fillText(two,x+g,y+big*.34+sub*1.32);c.restore()};
  const name=ease((q-3.8)/1.6),eat=bump(c0,1,2.4,11.2,12.8),gold=bump(c0,15.5,17.5,39.5,42);
  if(slot){
-  tag(0,small?W-14:W-74,small?84:122,'right','NVIDIA Nemotron 3 Nano','32.5 billion parameters',pale,name*(1-eat)*(1-gold));tag(0,small?W-14:W-74,small?84:122,'right','7,775','training puzzles and examples',pale,eat);tag(0,small?W-14:W-74,small?84:122,'right','LoRA trains about 880 million','2.7% of all parameters','#ffd27a',gold);return
+  tag(0,small?W-14:W-74,small?84:122,'right','NVIDIA Nemotron 3 Nano','31.6 billion parameters',pale,name*(1-eat)*(1-gold));tag(0,small?W-14:W-74,small?84:122,'right','7,775','training puzzles and examples',pale,eat);tag(0,small?W-14:W-74,small?84:122,'right','LoRA trains about 880 million','2.7% of all parameters','#ffd27a',gold);return
  }
- tag([...where(.44,-.1,.05)],W*.625,H*.83,'left','NVIDIA Nemotron 3 Nano','32.5 billion parameters',pale,name);
+ tag([...where(.44,-.1,.05)],W*.625,H*.83,'left','NVIDIA Nemotron 3 Nano','31.6 billion parameters',pale,name);
  // Never past the right edge
  const fit=(x,text)=>{c.font='650 '+big+'px "Segoe UI",system-ui,sans-serif';return min(x,W-26-c.measureText(text).width)},high=max(H*.17,122);
  tag(0,fit(W*.8,'training puzzles and ex'),high-H*.02,'left','7,775','training puzzles and examples',pale,eat);
  tag([...where(...hang[1])],fit(W*.77,'LoRA trains about 880 million'),high,'left','LoRA trains about 880 million','2.7% of all parameters','#ffd27a',gold)
 }
-// Loose points for the journey between stops: they gather into the whale, wherever it is just then, and hand over to the threads.
+// New approved whale piece (with automatic fallback to the 3D thread whale if media fails to load)
+const wp=window.whalePiece,stageEl=$('#whaleStage');
+let fallback=!(wp&&stageEl),wpPreloaded=false,boxW=0,boxH=0,stBox={l:0,t:0,w:1,h:1,x0:.4,x1:.96,y0:.22,y1:.84},lastAway='';
+if(!fallback){
+ wp.mount(stageEl,{base:'whale/',onError(){fallback=true;wp.hide();if(!made)setTimeout(early,0);update()},onReady(){update()}});
+}
+function syncStageBox(){
+ if(!stageEl||(boxW===W&&boxH===H))return;
+ boxW=W;boxH=H;
+ stBox={l:stageEl.offsetLeft,t:stageEl.offsetTop,w:stageEl.offsetWidth||1,h:stageEl.offsetHeight||1,
+  x0:W<=600?.06:.40,x1:W<=600?.90:.96,y0:small?.14:.22,y1:small?.86:.84};
+}
+// Loose points for the journey between stops: they gather into the whale and hand over with a smooth fade.
 function swimmer(){
- for(let i=0;i<900;i++){let p;const side=i%2?1:-1;if(i%9<7){const s=pow(rand(),.8);p=skin(s,rand()*PI,side)}else p=(i%9<8?flip:fluke)(rand(),rand(),side);dot(p[0],p[1],p[2],blue,.2+rand()*.7,.95)}
+ for(let i=0;i<900;i++){
+  let p;const side=i%2?1:-1;if(i%9<7){const s=pow(rand(),.8);p=skin(s,rand()*PI,side)}else p=(i%9<8?flip:fluke)(rand(),rand(),side);
+  const d=dot(p[0],p[1],p[2],blue,.2+rand()*.7,.95);
+  const wu=pow(rand(),.72),topP=.43-.38*pow(wu,.85),botP=.47+.48*pow(wu,.72);
+  const isFish=i%11===0;
+  d.wu=isFish?mix(.36,.88,rand()):wu;
+  d.wv=isFish?mix(.56,.82,rand()):mix(topP,botP,rand());
+  d.wgold=isFish?tint(gold,.55+rand()*.45):0;
+ }
 }
 function gather(p){
- const g=where(p.x,p.y,p.z),k=gx&&made?clip(abs(pos-5)/.12):1,u=small?min(.128*H,W*.31):min(W*.176,H*.288);
+ const u=small?min(.128*H,W*.31):min(W*.176,H*.288);
+ if(!fallback){
+  syncStageBox();
+  const gx0=stBox.l+(stBox.x0+p.wu*(stBox.x1-stBox.x0))*stBox.w;
+  const gy0=stBox.t+(stBox.y0+p.wv*(stBox.y1-stBox.y0))*stBox.h;
+  const k=wp.isReady()?clip(abs(pos-5)/.086):1;
+  ox=(gx0-X)/(u*scale[5]);oy=(gy0-(small?H*.22:H*.5))/(u*scale[5]);oz=0;or*=k;
+  if(p.wgold)oc=p.wgold;
+  return;
+ }
+ const g=where(p.x,p.y,p.z),k=gx&&made?clip(abs(pos-5)/.12):1;
  ox=(g[0]-X)/(u*scale[5]);oy=(g[1]-(small?H*.22:H*.5))/(u*scale[5]);oz=0;or*=k*min(1.2,g[2]*1.25)
 }
-const live=()=>!paused&&!!gx&&el.style.display!=='none';
-const hide=()=>{if(el.style.display!=='none')el.style.display='none'};
-return{tell(t){const done=ready(paused?1e9:performance.now()+6);tell(t);if(!done){Z.ran=false;Z.wait=t}},gather,paint,swimmer,hide,live}
+const live=()=>fallback?!paused&&!!gx&&el.style.display!=='none':false;
+const hide=()=>{
+ if(!fallback){
+  wp.hide();
+  if(lastAway){stageEl.style.transform='';lastAway=''}
+ }
+ if(el.style.display!=='none')el.style.display='none'
+};
+function preload(){if(!fallback&&!wpPreloaded){wpPreloaded=true;wp.preload()}}
+function pause(on){if(!fallback)wp.pause(on)}
+function paintAny(cx,cy,size,fade){
+ if(!fallback){
+  if(el.style.display!=='none')el.style.display='none';
+  const away=small&&!root.classList.contains('dive')?cy-H*.22:0;
+  const tr=away?`translateY(${away.toFixed(1)}px)`:'';
+  if(tr!==lastAway){stageEl.style.transform=tr;lastAway=tr}
+  wp.show(ease(clip(fade/.95)));
+  return;
+ }
+ paint(cx,cy,size,fade)
+}
+return{tell(t){if(!fallback){preload();syncStageBox();return}const done=ready(paused?1e9:performance.now()+6);tell(t);if(!done){Z.ran=false;Z.wait=t}},gather,paint:paintAny,swimmer,hide,live,preload,pause}
 })();
 // WHALE PIECE end
 // CITY PIECE start
@@ -1948,6 +2013,7 @@ function render(t){
   }
   drawNet(N,rad,fade,t,k===6?aroundTrunk:k===4&&pinata.on?pinata.cut:0)
  };
+ if(abs(pos-5)<=1.05)whale.preload();
  if(abs(pos-5)>=.12)whale.hide();
  web(stage,at,1-ease(f*2.6),1);if(f)web(next,to,1-ease((1-f)*2.6),1);
  if(f<.12)caption(stage,cx,cy,size,at,1-f/.12);else if(f>.88)caption(next,cx,cy,size,to,(f-.88)/.12);
@@ -1994,7 +2060,7 @@ function motion(){
  $('#pause span').textContent=paused?'Play motion':'Pause motion';
  $('#pause').setAttribute('aria-label',$('#pause span').textContent);
  $('#pause path').setAttribute('d',paused?'M8 6l10 6-10 6Z':'M9 7v10m6-10v10');
- document.documentElement.classList.toggle('still',paused);flow=0;update()
+ document.documentElement.classList.toggle('still',paused);whale.pause(paused);flow=0;update()
 }
 $('#controls').hidden=false;$('#pause').onclick=()=>{paused=!paused;motion()};
 mode.onchange=()=>{paused=mode.matches;motion()};
@@ -2405,7 +2471,7 @@ const pinata=(()=>{
 
  function paintCards(t,still,idx=-1){
   const fn=initGfx();
-  const list=idx<0?cards:[cards[idx]];
+  const list=idx<0?cards:cards.slice(idx,idx+1);
   for(const kd of list){
    const g=kd.cv.getContext('2d');
    g.setTransform(kd.cv.width/320,0,0,kd.cv.height/200,0,0);
@@ -2496,7 +2562,7 @@ const pinata=(()=>{
   const ct0=cos(-curTilt),st0=sin(-curTilt);
   const hx=max(-.42,min(.42,dx*ct0-dy*st0)),hy=max(-.92,min(.82,dx*st0+dy*ct0));
 
-  dispatchEvent(new CustomEvent('gamesound',{detail:{name:'splash'}}));
+  dispatchEvent(new CustomEvent('gamesound',{detail:{name:'pop'}}));
   if(hits>=6){
    // BREAK OPEN!
    state='open';breakAge=0;openIdleAt=now;crackVis=crackTarget=5;

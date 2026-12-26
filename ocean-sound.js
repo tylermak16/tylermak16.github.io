@@ -584,7 +584,7 @@
   function startBed() {
     if (!engine || !enabled || !place) return;
     stopBed(1.8); engine.setRoom(place, variant); bedV = place + variant + ':' + TAKES.space;
-    bed = engine.startPlace(place, variant, depth, engine.ctx.currentTime + 0.05, 2.2); run();
+    bed = place === 'space' ? spaceBed() : engine.startPlace(place, variant, depth, engine.ctx.currentTime + 0.05, 2.2); run();
   }
   function ensure() {
     var AC = root.AudioContext || root.webkitAudioContext;
@@ -596,6 +596,624 @@
       else if (enabled) engine.ctx.resume().then(function () { fade(volume, 0.6); if (bed) { bed.skip(); run(); } });
     });
     return engine;
+  }
+
+  /* Soft one-off sounds and the music for space. Each visit to space plays the next piece. */
+  var SOFT = (function () {
+function dive(ctx, dest, when, version, random) {
+  const t0 = when != null ? when : ctx.currentTime, rnd = typeof random === 'function' ? random : Math.random, R = (a, b) => a + (b - a) * rnd();
+  const big = version === 2 ? 1.18 : version === 3 ? 0.86 : 1;                       // deeper and longer, or lighter and shorter
+  const out = ctx.createGain(), top = ctx.createBiquadFilter(); out.gain.value = 0.34; top.type = 'lowpass'; top.frequency.value = 4200; top.Q.value = 0.5; top.connect(out); out.connect(dest);
+  const len = 2.6, n = Math.floor(ctx.sampleRate * len), buf = ctx.createBuffer(1, n, ctx.sampleRate), x = buf.getChannelData(0);
+  let p = 0; for (let i = 0; i < n; i++) { p = 0.72 * p + 0.28 * (rnd() * 2 - 1); x[i] = p * 1.9; }
+  const noise = (t, dur, type, f0, f1, q, pts) => {                                  // filtered water noise with its own shape over time
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buf; f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0, t);
+    for (const [dt, v] of pts) g.gain.linearRampToValueAtTime(v, t + dt); s.connect(f); f.connect(g); g.connect(top); s.start(t, R(0, len - dur - 0.05)); s.stop(t + dur);
+  };
+  const tone = (t, f0, f1, atk, dur, a, bend) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * (bend || 1));
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + atk); g.gain.setTargetAtTime(0, t + atk, dur / 4.2); o.connect(g); g.connect(top); o.start(t); o.stop(t + dur * 1.5);
+  };
+  // 1. The slap, softened: 18 ms to rise, gone in a tenth of a second
+  noise(t0, 0.2, 'bandpass', R(1500, 1900), 700, 0.7, [[0.018, 0.62], [0.05, 0.34], [0.2, 0]]);
+  // 2. The whoomp: the hollow behind you closes
+  const w = t0 + R(0.075, 0.1);
+  tone(w, 230 / big, 84 / big, 0.04, 0.40 * big, 0.34); tone(w + 0.02, 98 / big, 52 / big, 0.06, 0.50 * big, 0.17);
+  noise(w, 0.55 * big, 'lowpass', 620, 170, 0.8, [[0.05, 0.62], [0.2 * big, 0.30], [0.55 * big, 0]]);
+  // 3. Churning water: uneven, getting darker
+  const c = t0 + 0.2, L = 1.35 * big, sh = [[0.09, 0.30]]; for (let t = 0.17; t < L - 0.08; t += R(0.05, 0.11)) sh.push([t, 0.40 * Math.pow(1 - t / L, 1.7) * R(0.45, 1.25)]); sh.push([L, 0]);
+  noise(c, L, 'bandpass', 1500, 520, 0.55, sh);
+  // 4. Bubbles: a dense cloud first, then single round ones that rise and spread out
+  const bub = (t, f, a, d) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * R(1.12, 1.6), t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + Math.min(0.012, d * 0.2)); g.gain.setTargetAtTime(0, t + Math.min(0.012, d * 0.2), d / 3.6); o.connect(g); g.connect(top); o.start(t); o.stop(t + d * 1.7); };
+  for (let i = 0, m = Math.round(34 * big); i < m; i++) { const u = Math.pow(rnd(), 1.25); bub(t0 + 0.2 + u * 1.15 * big, 330 * Math.pow(4.4, rnd()), R(0.03, 0.085) * (1 - 0.55 * u), R(0.03, 0.085)); }
+  let t = t0 + 0.62, f = R(230, 300); for (let i = 0; i < 13; i++) { const u = i / 12; bub(t, f * R(0.88, 1.14), 0.12 * (1 - 0.74 * u), 0.15 - 0.075 * u); if (rnd() < 0.45) bub(t + R(0.045, 0.07), f * R(1.2, 1.5), 0.05 * (1 - 0.7 * u), 0.09); t += R(0.09, 0.17) + 0.07 * u; f *= 1.085; }
+  return t - t0 + 0.4;
+}
+function pop(ctx, dest, when, random) {
+  const t0 = (when != null) ? when : ctx.currentTime;
+  const rnd = (typeof random === "function") ? random : Math.random;
+
+  const lp = ctx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.setValueAtTime(2100, t0);
+  lp.Q.setValueAtTime(0.7, t0);
+  lp.connect(dest);
+
+  // Main round, juicy pop with soft >= 32 ms rise
+  const atk = 0.036 + rnd() * 0.008;
+  const bodyDur = 0.145 + rnd() * 0.025;
+  const body = ctx.createOscillator();
+  const bodyGain = ctx.createGain();
+  body.type = "sine";
+  const fBase = 148 + rnd() * 28;
+  const fPeak = 450 + rnd() * 75;
+  body.frequency.setValueAtTime(fBase, t0);
+  body.frequency.exponentialRampToValueAtTime(fPeak, t0 + atk + 0.018);
+  body.frequency.exponentialRampToValueAtTime(260 + rnd() * 40, t0 + bodyDur);
+
+  bodyGain.gain.setValueAtTime(0.0001, t0);
+  bodyGain.gain.linearRampToValueAtTime(0.112, t0 + atk);
+  bodyGain.gain.exponentialRampToValueAtTime(0.0001, t0 + bodyDur);
+
+  body.connect(bodyGain);
+  bodyGain.connect(lp);
+  body.start(t0);
+  body.stop(t0 + bodyDur + 0.02);
+
+  // Soft juicy overtone
+  const juice = ctx.createOscillator();
+  const juiceGain = ctx.createGain();
+  juice.type = "sine";
+  const jDur = 0.115 + rnd() * 0.02;
+  juice.frequency.setValueAtTime(fBase * 2.05, t0);
+  juice.frequency.exponentialRampToValueAtTime(fPeak * 1.75, t0 + atk + 0.015);
+  juice.frequency.exponentialRampToValueAtTime(fPeak * 1.15, t0 + jDur);
+
+  juiceGain.gain.setValueAtTime(0.0001, t0);
+  juiceGain.gain.linearRampToValueAtTime(0.032, t0 + atk * 0.95);
+  juiceGain.gain.exponentialRampToValueAtTime(0.0001, t0 + jDur);
+
+  juice.connect(juiceGain);
+  juiceGain.connect(lp);
+  juice.start(t0);
+  juice.stop(t0 + jDur + 0.02);
+
+  // Small drops following the pop
+  const dropCount = 3 + Math.floor(rnd() * 3);
+  let lastEnd = t0 + bodyDur;
+  let cursor = t0 + 0.13 + rnd() * 0.03;
+
+  for (let i = 0; i < dropCount; i++) {
+    const start = cursor;
+    const dur = 0.055 + rnd() * 0.035;
+    const dAtk = 0.011 + rnd() * 0.005;
+    const f0 = 380 + i * 95 + rnd() * 140;
+    const f1 = Math.min(1380, f0 * (1.6 + rnd() * 0.4));
+    const amp = (0.04 - i * 0.006) * (0.8 + rnd() * 0.35);
+
+    const drop = ctx.createOscillator();
+    const dg = ctx.createGain();
+    drop.type = "sine";
+    drop.frequency.setValueAtTime(f0, start);
+    drop.frequency.exponentialRampToValueAtTime(f1, start + dur);
+
+    dg.gain.setValueAtTime(0.0001, start);
+    dg.gain.linearRampToValueAtTime(Math.max(0.012, amp), start + dAtk);
+    dg.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    drop.connect(dg);
+    dg.connect(lp);
+    drop.start(start);
+    drop.stop(start + dur + 0.02);
+
+    if (start + dur > lastEnd) lastEnd = start + dur;
+    cursor += 0.075 + rnd() * 0.085;
+  }
+
+  return (lastEnd - t0) + 0.25;
+}
+function spacePiece(ctx, dest, name, random) {
+  const piece = (name === "neon" || name === "monolith" || name === "drifting") ? name : "wonder";
+  const rnd = (typeof random === "function") ? random : Math.random;
+  const isOffline = (typeof OfflineAudioContext !== "undefined") && (ctx instanceof OfflineAudioContext);
+
+  let height = 0.5;
+  let timerId = null;
+  let started = false;
+  let stopped = false;
+
+  // Local output chain (no globals)
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, 0);
+
+  const heightFilter = ctx.createBiquadFilter();
+  heightFilter.type = "lowpass";
+  heightFilter.Q.setValueAtTime(0.65, 0);
+  heightFilter.frequency.setValueAtTime(1600, 0);
+
+  const safetyLP = ctx.createBiquadFilter();
+  safetyLP.type = "lowpass";
+  safetyLP.Q.setValueAtTime(0.7, 0);
+  safetyLP.frequency.setValueAtTime(2400, 0);
+
+  master.connect(heightFilter);
+  heightFilter.connect(safetyLP);
+  safetyLP.connect(dest);
+
+  // Optional local damped echo for neon and drifting
+  let echoIn = null;
+  let echoFeedback = null;
+  if (piece === "neon" || piece === "drifting") {
+    const delay = ctx.createDelay(2.0);
+    delay.delayTime.setValueAtTime(piece === "neon" ? 0.74 : 0.61, 0);
+    const fb = ctx.createGain();
+    fb.gain.setValueAtTime(piece === "neon" ? 0.44 : 0.34, 0);
+    const damp = ctx.createBiquadFilter();
+    damp.type = "lowpass";
+    damp.frequency.setValueAtTime(piece === "neon" ? 1150 : 1350, 0);
+    const wet = ctx.createGain();
+    wet.gain.setValueAtTime(piece === "neon" ? 0.52 : 0.4, 0);
+
+    delay.connect(damp);
+    damp.connect(fb);
+    fb.connect(delay);
+    damp.connect(wet);
+    wet.connect(master);
+
+    echoIn = delay;
+    echoFeedback = fb;
+  }
+
+  const updateFilterForHeight = (atTime) => {
+    const baseMin = piece === "monolith" ? 1150 : 950;
+    const span = piece === "monolith" ? 750 : 1250;
+    const freq = baseMin + height * span;
+    if (isOffline) {
+      heightFilter.frequency.setValueAtTime(freq, atTime);
+    } else {
+      heightFilter.frequency.setTargetAtTime(freq, atTime, 0.35);
+    }
+  };
+
+  // Piece-specific non-repeating state
+  let tA = 0;
+  let tB = 0;
+  let tC = 0;
+  let stepA = 0;
+  let stepB = 0;
+  let stepC = 0;
+  let prevIdx = -1;
+
+  const pickIndex = (len) => {
+    let idx = Math.floor(rnd() * len);
+    if (idx === prevIdx) idx = (idx + 1 + Math.floor(rnd() * (len - 1))) % len;
+    prevIdx = idx;
+    return idx;
+  };
+
+  // --- WONDER: slow pipe organ swell + soft repeating figure high above ---
+  const wonderChords = [
+    [146.83, 220.00, 329.63], // D3 A3 E4
+    [164.81, 246.94, 369.99], // E3 B3 F#4
+    [130.81, 196.00, 293.66], // C3 G3 D4
+    [110.00, 164.81, 246.94], // A2 E3 B3
+    [123.47, 185.00, 293.66], // B2 F#3 D4
+    [174.61, 261.63, 392.00], // F3 C4 G4
+    [138.59, 207.65, 329.63]  // C#3 G#3 E4
+  ];
+  const wonderHighSets = [
+    [880.00, 1174.66, 1318.51, 987.77],
+    [987.77, 1318.51, 1479.98, 1174.66],
+    [783.99, 1174.66, 1318.51, 880.00],
+    [1046.50, 1318.51, 1567.98, 1174.66],
+    [880.00, 1108.73, 1318.51, 1479.98]
+  ];
+
+  const scheduleWonderOrgan = (start) => {
+    const chord = wonderChords[pickIndex(wonderChords.length)];
+    const swellUp = 3.8 + rnd() * 1.8;
+    const hold = 1.4 + rnd() * 1.6;
+    const swellDown = 4.2 + rnd() * 2.0;
+    const dur = swellUp + hold + swellDown;
+    const detuneShift = (stepA % 3 === 0 ? 1.0 : (stepA % 3 === 1 ? 1.0012 : 0.9988));
+    stepA++;
+
+    const organLP = ctx.createBiquadFilter();
+    organLP.type = "lowpass";
+    organLP.frequency.setValueAtTime(750 + height * 550, start);
+    organLP.Q.setValueAtTime(0.6, start);
+    organLP.connect(master);
+
+    const harm = [
+      { mult: 1, amp: 0.022 },
+      { mult: 2, amp: 0.0075 },
+      { mult: 3, amp: 0.0028 }
+    ];
+
+    for (let n = 0; n < chord.length; n++) {
+      const fBase = chord[n] * detuneShift;
+      for (let h = 0; h < harm.length; h++) {
+        const freq = fBase * harm[h].mult;
+        if (freq > 1800) continue;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, start);
+
+        const peak = harm[h].amp * (0.85 + rnd() * 0.25);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(peak, start + swellUp);
+        g.gain.setValueAtTime(peak * 0.94, start + swellUp + hold);
+        g.gain.linearRampToValueAtTime(0.0001, start + dur);
+
+        osc.connect(g);
+        g.connect(organLP);
+        osc.start(start);
+        osc.stop(start + dur + 0.05);
+      }
+    }
+
+    const rest = 5.5 + rnd() * 4.5 + (stepA % 2) * 1.3;
+    return start + dur + rest;
+  };
+
+  const scheduleWonderFigure = (start) => {
+    const set = wonderHighSets[(stepB + Math.floor(rnd() * 2)) % wonderHighSets.length];
+    const repeats = 4 + (stepB % 3);
+    const spacing = 0.62 + rnd() * 0.24;
+    const rot = stepB % set.length;
+    stepB++;
+
+    for (let i = 0; i < repeats; i++) {
+      const nt = start + i * spacing + (rnd() - 0.5) * 0.03;
+      const freq = set[(i + rot) % set.length];
+      const noteDur = 1.6 + rnd() * 0.7;
+      const amp = (0.009 + height * 0.005) * (0.75 + 0.25 * Math.sin(Math.PI * (i + 0.5) / repeats));
+
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, nt);
+
+      g.gain.setValueAtTime(0.0001, nt);
+      g.gain.linearRampToValueAtTime(amp, nt + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, nt + noteDur);
+
+      osc.connect(g);
+      g.connect(master);
+      osc.start(nt);
+      osc.stop(nt + noteDur + 0.04);
+    }
+
+    const phraseLen = repeats * spacing + 1.8;
+    return start + phraseLen + 8.5 + rnd() * 7.5;
+  };
+
+  // --- NEON: warm detuned analog pads with slow glide and long echo ---
+  const neonPairs = [
+    [[130.81, 196.00], [146.83, 220.00]],
+    [[146.83, 220.00], [174.61, 261.63]],
+    [[116.54, 174.61], [130.81, 207.65]],
+    [[155.56, 233.08], [130.81, 196.00]],
+    [[174.61, 246.94], [146.83, 220.00]],
+    [[110.00, 164.81], [123.47, 196.00]]
+  ];
+
+  const scheduleNeonPad = (start) => {
+    const pair = neonPairs[pickIndex(neonPairs.length)];
+    const atk = 3.2 + rnd() * 1.4;
+    const glideDur = 2.8 + rnd() * 1.4;
+    const rel = 3.5 + rnd() * 1.8;
+    const dur = atk + glideDur + rel;
+    stepA++;
+
+    const padLP = ctx.createBiquadFilter();
+    padLP.type = "lowpass";
+    padLP.Q.setValueAtTime(1.4, start);
+    padLP.frequency.setValueAtTime(340 + height * 240, start);
+    padLP.frequency.exponentialRampToValueAtTime(680 + height * 480, start + atk + glideDur * 0.6);
+    padLP.frequency.exponentialRampToValueAtTime(300 + height * 180, start + dur);
+
+    padLP.connect(master);
+    if (echoIn) padLP.connect(echoIn);
+
+    for (let v = 0; v < 2; v++) {
+      const fA = pair[0][v];
+      const fB = pair[1][v];
+      const detunes = [-6.5 - rnd() * 2.5, 6.5 + rnd() * 2.5];
+      for (let d = 0; d < 2; d++) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = d === 0 ? "triangle" : "sawtooth";
+        osc.detune.setValueAtTime(detunes[d], start);
+        osc.frequency.setValueAtTime(fA, start);
+        osc.frequency.setValueAtTime(fA, start + atk * 0.75);
+        osc.frequency.exponentialRampToValueAtTime(fB, start + atk * 0.75 + glideDur);
+
+        const peak = (d === 0 ? 0.017 : 0.0085) * (0.85 + rnd() * 0.25);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(peak, start + atk);
+        g.gain.setValueAtTime(peak * 0.85, start + atk + glideDur * 0.8);
+        g.gain.linearRampToValueAtTime(0.0001, start + dur);
+
+        osc.connect(g);
+        g.connect(padLP);
+        osc.start(start);
+        osc.stop(start + dur + 0.06);
+      }
+    }
+
+    const rest = 7.5 + rnd() * 5.0 + (stepA % 3) * 1.1;
+    return start + dur + rest;
+  };
+
+  // --- MONOLITH: distant wordless voices (formant filters) in close clusters ---
+  const monolithClusters = [
+    [174.61, 196.00, 233.08], // F3 G3 Bb3
+    [164.81, 185.00, 220.00], // E3 F#3 A3
+    [146.83, 164.81, 220.00], // D3 E3 A3
+    [196.00, 220.00, 261.63], // G3 A3 C4
+    [155.56, 174.61, 233.08], // Eb3 F3 Bb3
+    [138.59, 164.81, 196.00]  // C#3 E3 G3
+  ];
+  const vowels = [
+    [300, 780],  // oo
+    [430, 920],  // oh
+    [520, 1140], // uh
+    [620, 1100]  // ah
+  ];
+
+  const scheduleMonolithChoir = (start) => {
+    const cluster = monolithClusters[pickIndex(monolithClusters.length)];
+    const vStart = vowels[stepA % vowels.length];
+    const vEnd = vowels[(stepA + 1 + Math.floor(rnd() * 2)) % vowels.length];
+    const atk = 4.2 + rnd() * 1.8;
+    const hold = 1.6 + rnd() * 1.8;
+    const rel = 4.4 + rnd() * 2.0;
+    const dur = atk + hold + rel;
+    stepA++;
+
+    const f1 = ctx.createBiquadFilter();
+    f1.type = "bandpass";
+    f1.Q.setValueAtTime(5.2, start);
+    f1.frequency.setValueAtTime(vStart[0], start);
+    f1.frequency.exponentialRampToValueAtTime(vEnd[0], start + dur * 0.85);
+
+    const f2 = ctx.createBiquadFilter();
+    f2.type = "bandpass";
+    f2.Q.setValueAtTime(6.2, start);
+    f2.frequency.setValueAtTime(vStart[1] * (0.92 + height * 0.16), start);
+    f2.frequency.exponentialRampToValueAtTime(vEnd[1] * (0.92 + height * 0.16), start + dur * 0.85);
+
+    const g1 = ctx.createGain();
+    g1.gain.setValueAtTime(0.9, start);
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.5, start);
+
+    f1.connect(g1);
+    f2.connect(g2);
+    g1.connect(master);
+    g2.connect(master);
+
+    const voiceCount = (stepA % 4 === 0) ? 2 : 3;
+    for (let i = 0; i < voiceCount; i++) {
+      const fBase = cluster[i];
+      const driftRatio = (i === 1) ? (rnd() > 0.5 ? 1.059 : 0.944) : (0.997 + rnd() * 0.006);
+
+      const osc = ctx.createOscillator();
+      const vg = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(fBase, start);
+      osc.frequency.setValueAtTime(fBase, start + atk * 0.8);
+      osc.frequency.exponentialRampToValueAtTime(fBase * driftRatio, start + atk + hold + rel * 0.5);
+
+      const peak = 0.056 * (0.85 + rnd() * 0.25);
+      vg.gain.setValueAtTime(0.0001, start);
+      vg.gain.linearRampToValueAtTime(peak, start + atk + i * 0.35);
+      vg.gain.setValueAtTime(peak * 0.9, start + atk + hold);
+      vg.gain.linearRampToValueAtTime(0.0001, start + dur);
+
+      osc.connect(vg);
+      vg.connect(f1);
+      vg.connect(f2);
+      osc.start(start);
+      osc.stop(start + dur + 0.06);
+    }
+
+    const rest = 6.5 + rnd() * 5.0 + (stepA % 2) * 1.4;
+    return start + dur + rest;
+  };
+
+  // --- DRIFTING: lonely glass/EP note, very low hum, faint distant radio chirps ---
+  const driftNotes = [293.66, 329.63, 369.99, 440.00, 493.88, 554.37, 659.25, 739.99];
+  const humPitches = [55.0, 61.74, 65.41, 73.42];
+
+  const scheduleDriftHum = (start) => {
+    const f = humPitches[stepA % humPitches.length] * (0.996 + rnd() * 0.008);
+    const atk = 4.5 + rnd() * 2.0;
+    const rel = 4.8 + rnd() * 2.2;
+    const dur = atk + rel;
+    stepA++;
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(f, start);
+
+    const peak = 0.025 * (0.85 + rnd() * 0.25);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.linearRampToValueAtTime(peak, start + atk);
+    g.gain.linearRampToValueAtTime(0.0001, start + dur);
+
+    osc.connect(g);
+    g.connect(master);
+    osc.start(start);
+    osc.stop(start + dur + 0.05);
+
+    const rest = 9.0 + rnd() * 6.5;
+    return start + dur + rest;
+  };
+
+  const scheduleDriftNote = (start) => {
+    const f = driftNotes[pickIndex(driftNotes.length)];
+    const dur = 3.8 + rnd() * 1.8;
+    const peak = (0.024 + height * 0.006) * (0.8 + rnd() * 0.3);
+    stepB++;
+
+    // Fundamental (warm electric piano / glass body)
+    const osc1 = ctx.createOscillator();
+    const g1 = ctx.createGain();
+    osc1.type = "sine";
+    osc1.frequency.setValueAtTime(f, start);
+    g1.gain.setValueAtTime(0.0001, start);
+    g1.gain.linearRampToValueAtTime(peak, start + 0.04);
+    g1.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    osc1.connect(g1);
+    g1.connect(master);
+    if (echoIn) g1.connect(echoIn);
+    osc1.start(start);
+    osc1.stop(start + dur + 0.05);
+
+    // Tine / glass overtone (decays faster)
+    const overtoneFreq = f * (stepB % 3 === 0 ? 3.0 : 2.0);
+    if (overtoneFreq < 2100) {
+      const osc2 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      osc2.type = "sine";
+      osc2.frequency.setValueAtTime(overtoneFreq * 1.002, start);
+      g2.gain.setValueAtTime(0.0001, start);
+      g2.gain.linearRampToValueAtTime(peak * 0.28, start + 0.032);
+      g2.gain.exponentialRampToValueAtTime(0.0001, start + 0.75);
+      osc2.connect(g2);
+      g2.connect(master);
+      osc2.start(start);
+      osc2.stop(start + 0.8);
+    }
+
+    return start + 6.5 + rnd() * 7.5;
+  };
+
+  const scheduleDriftChirp = (start) => {
+    const pips = 2 + (stepC % 2);
+    const baseF = 820 + rnd() * 520;
+    stepC++;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(baseF * 1.05, start);
+    bp.Q.setValueAtTime(2.6, start);
+    bp.connect(master);
+    if (echoIn) bp.connect(echoIn);
+
+    for (let i = 0; i < pips; i++) {
+      const pt = start + i * (0.11 + rnd() * 0.05);
+      const pdur = 0.055 + rnd() * 0.03;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      const f0 = baseF * (1 + i * 0.08);
+      osc.frequency.setValueAtTime(f0, pt);
+      osc.frequency.exponentialRampToValueAtTime(Math.min(1850, f0 * (1.06 + rnd() * 0.14)), pt + pdur);
+
+      const amp = 0.009 + height * 0.004;
+      g.gain.setValueAtTime(0.0001, pt);
+      g.gain.linearRampToValueAtTime(amp, pt + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, pt + pdur);
+
+      osc.connect(g);
+      g.connect(bp);
+      osc.start(pt);
+      osc.stop(pt + pdur + 0.02);
+    }
+
+    return start + 13.0 + rnd() * 11.0;
+  };
+
+  const scheduleUntil = (horizon) => {
+    if (stopped) return;
+    if (piece === "wonder") {
+      while (tA < horizon) tA = scheduleWonderOrgan(tA);
+      while (tB < horizon) tB = scheduleWonderFigure(tB);
+    } else if (piece === "neon") {
+      while (tA < horizon) tA = scheduleNeonPad(tA);
+    } else if (piece === "monolith") {
+      while (tA < horizon) tA = scheduleMonolithChoir(tA);
+    } else {
+      while (tA < horizon) tA = scheduleDriftHum(tA);
+      while (tB < horizon) tB = scheduleDriftNote(tB);
+      while (tC < horizon) tC = scheduleDriftChirp(tC);
+    }
+  };
+
+  return {
+    start(when) {
+      if (started || stopped) return;
+      started = true;
+      const t0 = (when != null) ? when : ctx.currentTime;
+      updateFilterForHeight(t0);
+
+      // 6-second fade in
+      master.gain.cancelScheduledValues(t0);
+      master.gain.setValueAtTime(0.0001, t0);
+      master.gain.linearRampToValueAtTime(1.0, t0 + 6.0);
+
+      // Stagger voice start times slightly
+      tA = t0 + 0.2;
+      tB = t0 + (piece === "wonder" ? 4.2 + rnd() * 2.5 : 2.6 + rnd() * 2.0);
+      tC = t0 + 8.5 + rnd() * 5.0;
+
+      if (isOffline) {
+        const maxDur = Math.min(120, ctx.length / ctx.sampleRate - t0);
+        const end = t0 + maxDur;
+        scheduleUntil(end - 1.5);
+        master.gain.setValueAtTime(1.0, Math.max(t0 + 6.0, end - 2.0));
+        master.gain.linearRampToValueAtTime(0.0001, end);
+      } else {
+        scheduleUntil(t0 + 6.0);
+        timerId = setInterval(() => {
+          if (stopped) return;
+          scheduleUntil(ctx.currentTime + 6.0);
+        }, 1000);
+      }
+    },
+
+    stop(fadeSeconds) {
+      if (stopped) return;
+      stopped = true;
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      if (isOffline) return;
+      const fade = Math.max(0.03, (fadeSeconds != null) ? fadeSeconds : 1.5);
+      const now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+      master.gain.linearRampToValueAtTime(0.0001, now + fade);
+      if (echoFeedback) {
+        echoFeedback.gain.cancelScheduledValues(now);
+        echoFeedback.gain.setValueAtTime(echoFeedback.gain.value, now);
+        echoFeedback.gain.linearRampToValueAtTime(0.0001, now + fade);
+      }
+    },
+
+    setHeight(h) {
+      height = Math.max(0, Math.min(1, Number(h) || 0));
+      if (started && !stopped) {
+        updateFilterForHeight(ctx.currentTime);
+      }
+    }
+  };
+}
+  return { dive: dive, pop: pop, spacePiece: spacePiece };
+  })();
+  var SPACE_MUSIC = ['wonder', 'drifting', 'neon'], spaceAt = Math.floor(Math.random() * 3);
+  function spaceBed() {
+    var p = SOFT.spacePiece(engine.ctx, engine.masterGain, SPACE_MUSIC[spaceAt++ % 3], Math.random);
+    p.setHeight(depth); p.start(engine.ctx.currentTime + 0.05);
+    return { advance: function () {}, skip: function () {}, setDepth: function (d) { p.setHeight(d); }, stop: function (s) { p.stop(Math.max(s, 2.5)); } };
   }
 
   var OceanSound = {
@@ -627,7 +1245,10 @@
     play: function (name, val) {
       if (!enabled || !engine || doc.hidden) return;
       if (engine.ctx.state === 'suspended') engine.ctx.resume().catch(function () {});
-      engine.playSfx(name, val);
+      var now = engine.ctx.currentTime + 0.03;
+      if (name === 'splash') SOFT.dive(engine.ctx, engine.masterGain, now, 1 + Math.floor(Math.random() * 3), Math.random);
+      else if (name === 'pop') SOFT.pop(engine.ctx, engine.masterGain, now, Math.random);
+      else engine.playSfx(name === 'whale_click' ? 'bubble' : name, val);
     },
     stop: function () { place = null; stopBed(1); if (engine) engine.setRoom(null); },
     onChange: function (fn) { if (typeof fn === 'function') listeners.push(fn); },
