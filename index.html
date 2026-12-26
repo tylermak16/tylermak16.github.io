@@ -202,7 +202,8 @@ h1{font-size:clamp(50px,15vw,67px);margin-bottom:10px}
 @media(prefers-reduced-motion:no-preference){html:not(.still):not(:has(:focus-visible)){scroll-behavior:smooth}}
 /* The dive: each stop holds still for a while before it scrolls away, so there is a journey between drawings. */
 .dive .hold{position:sticky;top:var(--pin,0px)}
-.dive section:not(#contact):after{content:"";display:block;height:52vh;height:calc(52*var(--sv))}
+.dive section:not(#contact):after{content:"";display:block;height:105vh;height:calc(105*var(--sv))}.dive #surface:after{height:52vh;height:calc(52*var(--sv))}
+@media(max-width:800px){.dive section:not(#contact):not(#surface):after{height:92vh;height:calc(92*var(--sv))}}
 /* On a phone a held stop would only cover the drawing, so the words leave at once and the water stays open longer. */
 @media(max-width:800px){.dive .hold{position:relative;top:0}.dive .hold:has(:focus-visible){opacity:1!important}}
 @media print{
@@ -1467,34 +1468,89 @@ let fallback=!(wp&&stageEl),wpPreloaded=false,boxW=0,boxH=0,stBox={l:0,t:0,w:1,h
 if(!fallback){
  wp.mount(stageEl,{base:'whale/',avoid:'#puzzles .copy,header,#gauge,#controls>*',onError(){fallback=true;wp.hide();if(!made)setTimeout(early,0);update()},onReady(){update()}});
 }
-const trip={on:false,t0:0,out:0,off:0,e:0,seen:0};
+// How whole the whale is: g is 0 at the stops before and after it and 1 at its own. It follows the scroll, but no faster than it can be seen.
+const trip={g:0,to:0,x:0,y:0,t:0,skin:0,side:1,body:null,deep:'',back:0,cold:false,inked:0};
 const swims=()=>!paused&&root.classList.contains('dive');
-function near(d){
- if(fallback||!swims()){if(trip.on||trip.out){trip.on=false;trip.out=0;trip.e=0;settle(0)}if(d>=.12)hide();return}
- const now=performance.now(),want=d<(trip.on?.46:.34)&&wp.isReady();
- if(want&&!trip.on){
-  // Turning back while it is still fading out: no second entrance.
-  if(!trip.out){trip.t0=now;trip.e=0}else trip.t0+=now-trip.out;
-  trip.on=true;trip.out=0
- }else if(!want&&trip.on){trip.on=false;trip.out=now}
- if(trip.on){
-  syncStageBox();
-  const T=trip.seen?3200:4400,q=min(1,(now-trip.t0)/T);
-  trip.e=1-pow(1-q,2.3);if(q>=1)trip.seen=1;
-  settle(1-trip.e,q);wp.show(1)
- }else if(trip.out){
-  const k=1-(now-trip.out)/520;
-  if(k<=0){trip.out=0;trip.e=0;wp.hide();settle(0)}else wp.show(ease(k))
- }else wp.hide()
+const part=(a,b,v)=>ease(clip((v-a)/(b-a)));
+function near(p){
+ const now=performance.now(),dt=min(.1,(now-trip.t)/1000);trip.t=now;trip.body=null;
+ if(fallback||!swims()){
+  if(!fallback){if(trip.back!==2){trip.back=2;wp.scene({net:1,skin:1,fish:1});place(0,0,true)}trip.g=abs(p)<.01?1:0;trip.skin=trip.g;if(trip.g&&wp.isReady()){syncStageBox();const b=wp.body();if(b)tintDeep(b)}}
+  if(abs(p)>=.12)hide();return
+ }
+ trip.back=0;trip.to=wp.isReady()&&(wp.bare()||wp.body())?1-min(1,abs(p)):0;
+ // After a jump, or while the whale still loads, the page's points stand in for it: they then turn into the nodes from where they are.
+ if(trip.g<=0)trip.cold=abs(p)<.5;
+ trip.g=trip.to>trip.g?min(trip.to,trip.g+dt/1.25):max(trip.to,trip.g-dt/.6);
+ if(p)trip.side=p<0?-1:1;
+ const g=trip.g;
+ if(g<=0){wp.hide();wp.scene({net:0,skin:0,fish:0});trip.skin=0;return}
+ syncStageBox();
+ // Down from the last stop it glides in from the open water on the right and below. On the way deeper it stays behind, a little above.
+ if(g>=1)trip.cold=false;
+ const r=trip.cold?0:1-part(.1,1,g),low=small?.5:1;
+ place(trip.side<0?r*stBox.w*(W<=600?.3:.34):-r*stBox.w*.05,(trip.side<0?1:-1)*r*H*.075*low+sin(g*9)*r*H*.012,g>.985);
+ wp.scene({net:clip((g-.42)/.38),skin:trip.skin=part(.66,.97,g),fish:clip((g-.8)/.19)});
+ wp.show(1);trip.body=wp.body();
+ if(trip.body&&trip.skin>0)tintDeep(trip.body)
 }
-function settle(r,q=1){
+function place(x,y,home){
  const w=wpRoot||=stageEl.firstElementChild;if(!w)return;
- trip.off=r*stBox.w*(W<=600?.99:.8);
- stageEl.classList.toggle('coming',r>.02);
- // A slow beat of the tail: the body rises and falls a little less with every stroke.
- const beat=sin(q*11)*r;
- w.style.transform=r>.0005?`translate3d(${trip.off.toFixed(1)}px,${(r*H*.05+beat*H*.022).toFixed(1)}px,0) rotate(${(-1.6*r+beat*1.3).toFixed(2)}deg)`:'';
- w.style.willChange=r>.0005?'transform':''
+ trip.x=x;trip.y=y;stageEl.classList.toggle('coming',!home);
+ w.style.transform=home&&abs(x)+abs(y)<.3?'':`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`
+}
+// A small copy of the water behind the whale. Its body is lit on top of this, so its edge has the water's own color at any depth.
+function tintDeep(b){
+ const q=b.rect,x=stBox.l+trip.x+q.ox,y=stBox.t+trip.y+q.oy,key=[pos.toFixed(3),round(x/3),round(y/3),round(q.cw),W,H].join();const now=performance.now();
+ // The haze is soft: ten times a second is enough, and copying the water costs time
+ if(key===trip.deep||now-trip.inked<95&&swims())return;trip.deep=key;trip.inked=now;
+ const e=b.deep,g=e.getContext('2d'),kx=e.width/q.cw,ky=e.height/q.ch;
+ g.setTransform(1,0,0,1,0,0);g.fillStyle='#04162b';g.fillRect(0,0,e.width,e.height);
+ g.setTransform(kx,0,0,ky,-x*kx,-y*ky);g.drawImage(sea,0,0,W,F);
+ // What the page lays over its water
+ const fall=(x1,y1,s)=>{const f=g.createLinearGradient(0,0,x1,y1);for(const [v,c] of s)f.addColorStop(v,c);g.fillStyle=f;g.fillRect(x,y,q.cw,q.ch)};
+ if(small)fall(0,F,[[0,'#020d20ad'],[.14,'#020d2000'],[.32,'#020e2000'],[.61,'#020e2077'],[1,'#020d20']]);
+ else{fall(0,H,[[0,'#010915c7'],[.22,'#01091500'],[.8,'#010a1c00'],[1,'#010a1c88']]);fall(W,0,[[0,'#010916c7'],[.34,'#020d1d94'],[.59,'#020d1d00']])}
+ // Laid over the skin with plain alpha. The water is made three times as bright and a third as strong, so that it adds its color without hiding the skin.
+ g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='lighter';g.drawImage(e,0,0);g.globalAlpha=.5;g.drawImage(e,0,0);g.globalAlpha=1;
+ const v=(op,s)=>{const f=g.createLinearGradient(0,e.height*(small?.28:.18),e.height*.22,e.height*(small?.68:.88));s.forEach((c,i)=>f.addColorStop(i/(s.length-1),c));g.globalCompositeOperation=op;g.fillStyle=f;g.fillRect(0,0,e.width,e.height)};
+ v('destination-in',['#0000003a','#00000020','#00000012','#00000016','#0000002e']);
+ v('destination-over',['#00000000','#0000000c','#00000020','#00000038','#00000070']);
+ // The water is a little clearer around the eye
+ const ex=b.eye.x*e.width,ey=b.eye.y*e.height,c=g.createRadialGradient(ex,ey,0,ex,ey,5);c.addColorStop(0,'#000000d8');c.addColorStop(.45,'#000000a0');c.addColorStop(1,'#00000000');
+ g.globalCompositeOperation='destination-out';g.fillStyle=c;g.fillRect(0,0,e.width,e.height);g.globalCompositeOperation='source-over'
+}
+// The page's points on their way to the whale and back. Most turn into something: a node, a stretch of line, the outline, a fish. The rest drift on.
+const FLOCK=5500;let flock=null;
+function gatherFlock(b){
+ let s=.37;const R=()=>(s=(s*9301+.49297)%1,s),N=b.N,A=[],w=b.mode==='phone'?720:1440,x0=N.x[0],xw=w*.97-x0,edge=(list,x)=>{const u=clip((x-N.x[0])/(N.x[1]-N.x[0]))*(list.length-1),j=min(floor(u),list.length-2);return mix(list[j],list[j+1],u-j)};
+ for(let i=0;i<FLOCK;i++){
+  const j=(i*1597)%FLOCK,p={kind:1,x:0,y:0,u:0,r:.8,ink:blue[2+floor(R()*2)],n:0,jx:R()-.5,jy:R()-.5};
+  if(j<N.nodes.length*7){const q=N.nodes[j%N.nodes.length];p.kind=0;p.x=q[0];p.y=q[1];p.u=q[3];p.r=q[2];p.ink=blue[3+j%2]}
+  else if(j<900){p.kind=3;p.n=j%6;p.x=R()-.5;p.y=(R()-.5)*(1-abs(p.x)*1.2);p.u=.6+.3*R();p.ink=gold[2+floor(R()*3)]}
+  else if(j<1900){p.kind=2;p.x=x0+xw*R();p.y=edge(j%5<3?N.top:N.bot,p.x)+(j%5<3?1:-1)*R()*R()*16}
+  else if(j<2250){p.kind=4;p.x=x0-w*.3+w*R();p.y=(b.mode==='phone'?420:130)+(b.mode==='phone'?420:680)*R();p.r=.34+.3*R();p.u=R()}
+  else{const l=N.links[floor(R()*N.links.length)],P=N.nodes[l[0]],Q=N.nodes[l[1]],t=R();p.x=mix(P[0],Q[0],t);p.y=mix(P[1],Q[1],t);p.r=.5+.4*R()}
+  if(p.kind===1||p.kind===2)p.u=clip((p.x-x0)/(N.nodes.at(-1)[0]-x0));
+  p.go=p.kind===3?.22+.2*R():.03+.2*R();p.at=p.kind===3?.8:p.kind===4?.9:.36+.24*p.u+.06*R();A.push(p)
+ }
+ A.mode=b.mode;return flock=A
+}
+const aim={x:0,y:0,r:0,a:0,on:0,ink:''};
+// Where point i is headed (aim.x, aim.y), how far it is on its way (aim.on), and how much of it is left once the thing it turns into is there (aim.a).
+function flight(i,t){
+ const b=trip.body,g=trip.g,p=flock[i%FLOCK],on=aim.on=part(p.go,p.at,g),M=b.m;let x,y;
+ aim.ink=p.ink;
+ if(p.kind===3){const f=b.fish[p.n],c=cos(f.a),s=sin(f.a),l=p.x*f.len*.95,h=p.y*f.len*.16;x=f.x+l*c-h*s;y=f.y+l*s+h*c;aim.a=1-wp.fishIn(p.n);aim.r=.62}
+ else{x=M[0]*p.x+M[2]*p.y+M[4];y=M[1]*p.x+M[3]*p.y+M[5];
+  if(p.kind===0){aim.a=(1-clip(wp.nodeIn(p.u,clip((g-.42)/.38))/.24))*(.35+.65*p.r);aim.r=mix(.9,1.3,p.r)}
+  else if(p.kind===1){aim.a=1-part(.3,1,wp.nodeIn(p.u,clip((g-.42)/.38)));aim.r=p.r}
+  else if(p.kind===2){aim.a=1-part(.05,.75,trip.skin);aim.r=.62}
+  else{aim.a=.55;aim.r=p.r;x+=14*sin(t*.21+i);y+=10*cos(t*.17+i*1.7)}
+  x+=p.jx*1.6;y+=p.jy*1.6
+ }
+ aim.a=mix(1,aim.a,part(.9,1,on));
+ aim.x=x+stBox.l+trip.x;aim.y=y+stBox.t+trip.y
 }
 let wpRoot=null;
 function syncStageBox(){
@@ -1521,15 +1577,7 @@ function gather(p){
   syncStageBox();
   const gx0=stBox.l+(stBox.x0+p.wu*(stBox.x1-stBox.x0))*stBox.w;
   const gy0=stBox.t+(stBox.y0+p.wv*(stBox.y1-stBox.y0))*stBox.h;
-  let k,sx=0,sy=0;
-  if(swims()){
-   k=1;
-   if(trip.on){
-    const snout=stBox.l+stBox.w*(W<=600?.05:.235)+trip.off,ahead=snout-gx0,mid=stBox.t+stBox.h*.46;
-    k=clip((ahead+26)/60);
-    if(ahead<150&&ahead>-40){const w=1-clip(ahead/150);sx=-44*w*w;sy=(gy0<mid?-1:1)*54*w*w}
-   }
-  }else k=wp.isReady()?clip(abs(pos-5)/.086):1;
+  const k=swims()?1-trip.skin:wp.isReady()?clip(abs(pos-5)/.086):1,sx=0,sy=0;
   ox=(gx0+sx-X)/(u*scale[5]);oy=(gy0+sy-(small?H*.22:H*.5))/(u*scale[5]);oz=0;or*=k;
   if(p.wgold)oc=p.wgold;
   return;
@@ -1537,7 +1585,8 @@ function gather(p){
  const g=where(p.x,p.y,p.z),k=gx&&made?clip(abs(pos-5)/.12):1;
  ox=(g[0]-X)/(u*scale[5]);oy=(g[1]-(small?H*.22:H*.5))/(u*scale[5]);oz=0;or*=k*min(1.2,g[2]*1.25)
 }
-const live=()=>fallback?!paused&&!!gx&&el.style.display!=='none':trip.on&&trip.e<1||trip.out>0;
+const live=()=>fallback?!paused&&!!gx&&el.style.display!=='none':swims()&&abs(trip.g-trip.to)>.001;
+const flies=()=>{if(fallback||!trip.body||!swims())return null;if(!flock||flock.mode!==trip.body.mode)gatherFlock(trip.body);return flight};
 const hide=()=>{
  if(!fallback){
   wp.hide();
@@ -1558,7 +1607,7 @@ function paintAny(cx,cy,size,fade){
  }
  paint(cx,cy,size,fade)
 }
-return{tell(t){if(!fallback){preload();syncStageBox();return}const done=ready(paused?1e9:performance.now()+6);tell(t);if(!done){Z.ran=false;Z.wait=t}},gather,paint:paintAny,swimmer,hide,live,preload,pause,near}
+return{flies,aim,cold:()=>trip.cold,whole:()=>trip.g>=1,drifts:i=>flock[i%FLOCK].kind===4,tell(t){if(!fallback){preload();syncStageBox();return}const done=ready(paused?1e9:performance.now()+6);tell(t);if(!done){Z.ran=false;Z.wait=t}},gather,paint:paintAny,swimmer,hide,live,preload,pause,near}
 })();
 // WHALE PIECE end
 // CITY PIECE start
@@ -1851,7 +1900,7 @@ function wire(){
  // The same soft point as the atlas: two glows and a bright middle, 32 units across.
  // A wide screen reads the atlas itself, exactly as drawImage did.
  make(gl.FRAGMENT_SHADER,small?'precision mediump float;varying vec4 col;varying float px;void main(){float d=length(gl_PointCoord-.5)*32.,e=16./px,a=col.a*(1.-(1.-.14*max(0.,1.-d/16.))*(1.-.45*max(0.,1.-d/9.))*smoothstep(4.5-e,4.5+e,d));gl_FragColor=vec4(col.rgb*a,a);}'
-  :'precision highp float;uniform sampler2D dots;varying float at;void main(){gl_FragColor=texture2D(dots,vec2((floor(at+.5)+clamp(gl_PointCoord.x,.0157,.9843))/'+inks.length+'.,gl_PointCoord.y));}');
+  :'precision highp float;uniform sampler2D dots;varying float at;varying vec4 col;void main(){gl_FragColor=texture2D(dots,vec2((floor(at+.5)+clamp(gl_PointCoord.x,.0157,.9843))/'+inks.length+'.,gl_PointCoord.y))*min(1.,col.a);}');
  gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS)){gl=null;return}
  gl.useProgram(P);wire.s=gl.getUniformLocation(P,'s');
  gl.uniform3fv(gl.getUniformLocation(P,'ink'),inks.flatMap(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)));
@@ -1906,7 +1955,7 @@ function position(){
  const end=stops[i+1], len=min(end-stops[i],H);
  // The drawing starts to come apart while the words still hold, and is whole again as the next ones settle.
  const dive=document.documentElement.classList.contains('dive');
- let f=i===LAST?0:dive?travelled((y-end+len*(small?1.3:1.2))/(len*(small?1.18:1.13))):ease((y-end+len*.96)/(len*.9));
+ let f=i===LAST?0:dive?travelled((y-end+len*(i?small?1.65:1.55:small?1.3:1.2))/(len*(i?small?1.53:1.48:small?1.18:1.13))):ease((y-end+len*.96)/(len*.9));
  if(small)holds.forEach((h,k)=>{
   // On a phone the words cover the drawing as they leave, so they fade and let the journey show.
   const out=dive&&k===i&&k<LAST?clip((y-ends[k]+H*.76)/(H*.42)):0,a=out?(1-ease(out)).toFixed(3):'';if(h.style.opacity!==a){h.style.opacity=a;h.style.willChange=a&&'opacity'}
@@ -1962,6 +2011,8 @@ function aroundTrunk(A,B,p,q){
 }
 // Each point's own drift, worked out once.
 const [sway1,sway2,sway3]=[1.3,18.51,27.19].map(k=>Float64Array.from({length:5500},(_,i)=>sin(i*k)));
+// A point that has settled on the whale no longer shies from the pointer.
+const far01=on=>1-on;
 function render(t){
  c.clearRect(0,0,W,F);
  // On a phone the points have their own canvas above the water, so what lies behind them is painted on the water.
@@ -1980,7 +2031,10 @@ function render(t){
  }
  const deep=clip(pos),near=clip(1-abs(pos-1)*6);
  zoom+=((playing?1:0)-zoom)*(paused?1:.13);const grow=zoom*near;
- let size=mix(S,small?min(.128*H,W*.31):min(W*.176,H*.288),deep)*mix(scale[stage],scale[next],f);
+ // Around the whale the points fly on their own terms, and the other stop's drawing keeps its size and tilt while they do.
+ if(abs(pos-5)<=1.6)whale.preload();
+ whale.near(pos-5);const fly=abs(pos-5)<1&&whale.flies(),cold=fly&&whale.cold(),fm=fly&&!cold?stage===5?1:0:f,whole=fly&&whale.whole(),other=stage===5?next:stage;
+ let size=mix(S,small?min(.128*H,W*.31):min(W*.176,H*.288),deep)*mix(scale[stage],scale[next],fm);
  if(grow>.001)size=mix(size,small?min(.163*H,W*.37):size*1.13,grow);
  let cx=X,cy=mix(mix(Y,small?H*.22:H*.5,deep),small?70+1.3*size:H*.5,grow)+size*.024*sin(t*.93)*(1-grow);
  if(small){
@@ -1988,7 +2042,7 @@ function render(t){
   if(pos<1)cy-=min(scrollY,frameH-H)*(1-pos);
   else if(!document.documentElement.classList.contains('dive')){const idx=stops.findIndex(y=>y>scrollY-H*.32);cy+=stops[max(1,idx===-1?LAST:idx)]-scrollY}
  }
- const tilt=mix(rotation[stage],rotation[next],f),yaw=mix(turn0[stage],turn0[next],f)+mix(sway[stage],sway[next],f)*sin(t*.52)*(1-grow);
+ const tilt=mix(rotation[stage],rotation[next],fm),yaw=mix(turn0[stage],turn0[next],fm)+mix(sway[stage],sway[next],fm)*sin(t*.52)*(1-grow);
  seat(near>.5,cx,cy,size);
  if(abs(pos-7)<1){turnBay();layBay(size)}else bay.moving=bay.settling=false;
  // Once the map has scrolled away with its words (reduced motion on a phone), Tab skips it.
@@ -1998,7 +2052,7 @@ function render(t){
  for(let k=0;k<=LAST;k++)if(k!==stage&&!(f&&k===next))seen[k]=-1;else if(seen[k]<0)seen[k]=t;
  const clock=k=>localTime?t-seen[k]:STILL[k],at=clock(stage),to=clock(next);
  for(const [k,v] of [[stage,at],[next,to]])if(prepare[k])prepare[k](v);
- const spray=sin(PI*f),a=scenes[stage],b=scenes[next],N=f?max(a.length,b.length):a.length;
+ const spray=sin(PI*f),a=scenes[stage],b=scenes[next],N=fly?5500:f?max(a.length,b.length):a.length;
  const rad=small?min(.92,max(.58,size/202)):min(1.28,max(.78,size/218));
  // On a phone, points drop out while a drawing is scattered and come back as the next one gathers.
  const share=small?mix(1,.38,ease(min(f,1-f)*12)):1;
@@ -2016,6 +2070,25 @@ function render(t){
  c.globalCompositeOperation='source-over';
  for(let i=0;i<N;i++){
   if((i*71)%113>share*113)continue;
+  if(fly){
+   if(whole&&!whale.drifts(i))continue;
+   fly(i,t);const q=whale.aim,on=q.on;let u=q.x,v=q.y,r=q.r*rad*8,ink=q.ink,A=q.a;
+   if(on<1&&(f||cold)){
+    if(cold){
+     pose(stage,a[i%a.length],at);
+     if(f){const x=ox,y=oy,z=oz,s=or,o=oc;pose(next,b[i%b.length],to);ox=mix(x,ox,f);oy=mix(y,oy,f);oz=mix(z,oz,f);or=mix(s,or,f);if(f<=((i*71)%113)/113)oc=o}
+    }else pose(other,scenes[other][i%scenes[other].length],stage===5?to:at);
+    const xx=ox*ca+oz*sa,zz=oz*ca-ox*sa,s=size*(1+.11*zz),far=sin(PI*on),lane=sway3[i];
+    // One stream with some width: it leaves in a curve and thins out as it nears the whale
+    u=mix(cx+s*(xx*ct-oy*st),u,on)+far*size*(.2*sway2[i]+.07*sin(t*.42+i*1.3));
+    v=mix(cy+s*(xx*st+oy*ct),v,on)+far*size*(.2*lane+.3*(stage===5?-1:1)*(1-on)+.07*cos(t*.36+i*2.1));
+    r=mix(rad*or*(1+.36*zz)*8,r,on);if(on<((i*71)%113)/113)ink=oc
+   }
+   if(flow>.01){const dx=u-mx,dy=v-my,d=dx*dx+dy*dy;if(d<14400){const push=flow*far01(on)*(1-d/14400)**3;u+=push*(dx*.8+dy*.41);v+=push*(dy*.8-dx*.41)}}
+   if(r<.6||A<.02)continue;
+   if(gl)press(ink,u,v,r,A);else{c.globalAlpha=A;c.drawImage(atlas,tile[ink],0,32,32,u-r/2,v-r/2,r,r);c.globalAlpha=1}
+   continue
+  }
   let p=a[i%a.length],q=f?b[i%b.length]:p;
   let k=0;
   pose(stage,p,at);let x=ox,y=oy,z=oz,size1=or,ink=oc;
@@ -2054,8 +2127,6 @@ function render(t){
   }
   drawNet(N,rad,fade,t,k===6?aroundTrunk:k===4&&pinata.on?pinata.cut:0)
  };
- if(abs(pos-5)<=1.05)whale.preload();
- whale.near(abs(pos-5));
  web(stage,at,1-ease(f*2.6),1);if(f)web(next,to,1-ease((1-f)*2.6),1);
  if(f<.12)caption(stage,cx,cy,size,at,1-f/.12);else if(f>.88)caption(next,cx,cy,size,to,(f-.88)/.12);
 }

@@ -8,7 +8,10 @@
  *   without blocking links, buttons, text selection, or touch scrolling.
  * - A forward pass inside the whale (net-*.webp, net.json): a puzzle is swallowed, light crosses 52 ribs,
  *   the fish add gold as it passes, the answer leaves the blowhole as a bubble. Optional: without its files
- *   the whale works as before. mount option `avoid`: a selector for things that labels must stay clear of.
+ *   the whale works as before.
+ * - scene({ net, skin, fish }) shows it in parts: first the lattice, then the body behind it, then the fish. body() says
+ *   where it is, so that the page's own particles can fly to the nodes. `deep` lies over the skin: the light of its
+ *   depth and the page's own water color, painted by the page. mount option `avoid`: a selector for things that labels must stay clear of.
  */
 (function () {
   'use strict';
@@ -37,10 +40,25 @@
   overflow: hidden;
   pointer-events: none;
 }
-.wp-media-mask {
+@media (max-width: 800px) {
+  .wp-media-clip {
+    -webkit-mask-image: linear-gradient(#000 86%, transparent);
+    mask-image: linear-gradient(#000 86%, transparent);
+  }
+}
+.wp-media-mask,
+.wp-body {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+.wp-deep {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wp-body {
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
@@ -62,7 +80,7 @@
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
 }
-.wp-root.wp-phone .wp-media-mask {
+.wp-root.wp-phone .wp-body {
   -webkit-mask-image:
     radial-gradient(ellipse 62% 28% at 54% 48.5%,
       rgba(0,0,0,1) 0%, rgba(0,0,0,1) 56%, rgba(0,0,0,0.78) 73%,
@@ -213,6 +231,7 @@ html.wp-hover-whale .hold {
 
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function lerp(a, b, t) { return a + (b - a) * t; }
+  function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
   function lerpAngle(a, b, t) {
     let d = b - a;
     while (d > Math.PI) d -= Math.PI * 2;
@@ -225,6 +244,10 @@ html.wp-hover-whale .hold {
     host: null,
     root: null,
     mediaMask: null,
+    body: null,
+    deep: null,
+    silClips: {},
+    rv: { net: 1, skin: 1, fish: 1 },
     still: null,
     video: null,
     eyeCanvas: null,
@@ -349,6 +372,10 @@ html.wp-hover-whale .hold {
     const img = rctx.createImageData(m.w, m.h);
     const d = img.data;
 
+    const topY = new Array(m.w).fill(m.h), botY = new Array(m.w).fill(0);
+    for (let i = 0; i < m.hit.length; i++) {
+      if (m.hit[i] > 5) { const x = i % m.w, y = (i / m.w) | 0; topY[x] = Math.min(topY[x], y); botY[x] = Math.max(botY[x], y); }
+    }
     for (let y = 0; y < m.h; y++) {
       const ny = (y + 0.5) / m.h;
       for (let x = 0; x < m.w; x++) {
@@ -366,9 +393,11 @@ html.wp-hover-whale .hold {
           const finCut = clamp((fd - 0.62) / 0.36, 0, 1);
           a *= leftFade * rightFade * finCut;
         } else {
-          const rightFade = clamp((0.995 - nx) / 0.135, 0, 1);
-          a *= rightFade;
+          a *= Math.pow(clamp((0.995 - nx) / 0.2, 0, 1), 0.8);
         }
+        // The belly gives way to the water
+        const v = (y - topY[x]) / Math.max(1, botY[x] - topY[x]);
+        a *= 1 - 0.6 * smooth((v - 0.58) / 0.42);
         const p = idx * 4;
         d[p] = 0;
         d[p + 1] = 0;
@@ -378,18 +407,30 @@ html.wp-hover-whale .hold {
     }
     rctx.putImageData(img, 0, 0);
 
-    // Upscale 2x and apply soft organic feather so whale edge melts into any sea color with zero dark halo
+    // A wide, soft edge that starts inside the outline: the whale melts into the water without a dark rim
     const out = document.createElement('canvas');
     out.width = m.w * 2;
     out.height = m.h * 2;
     const octx = out.getContext('2d');
     octx.imageSmoothingEnabled = true;
-    octx.filter = isPhone ? 'blur(2.6px)' : 'blur(3.2px)';
-    octx.drawImage(raw, 0, 0, out.width, out.height);
-    // Reinforce inner core to 100% solid while keeping feathered outer silhouette
-    octx.filter = isPhone ? 'blur(1.2px)' : 'blur(1.4px)';
+    octx.filter = isPhone ? 'blur(3px)' : 'blur(3.4px)';
     octx.drawImage(raw, 0, 0, out.width, out.height);
     octx.filter = 'none';
+    const soft = octx.getImageData(0, 0, out.width, out.height);
+    for (let i = 3; i < soft.data.length; i += 4) {
+      const e = soft.data[i] / 255;
+      soft.data[i] = 255 * Math.min(1, e * smooth((e - 0.06) / 0.5));
+    }
+    octx.putImageData(soft, 0, 0);
+    // The box that the whale fills: nothing outside it has to be drawn
+    let bx0 = out.width, by0 = out.height, bx1 = 0, by1 = 0;
+    for (let i = 3; i < soft.data.length; i += 4) {
+      if (soft.data[i] < 2) continue;
+      const x = (i >> 2) % out.width, y = ((i >> 2) / out.width) | 0;
+      if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
+    }
+    const pc = (v, n) => Math.max(0, v / n * 100).toFixed(2) + '%';
+    S.silClips[mode] = bx1 > bx0 ? `inset(${pc(by0 - 1, out.height)} ${pc(out.width - bx1 - 2, out.width)} ${pc(out.height - by1 - 2, out.height)} ${pc(bx0 - 1, out.width)})` : '';
 
     const url = out.toDataURL('image/png');
     S.silMasks[mode] = url;
@@ -397,14 +438,15 @@ html.wp-hover-whale .hold {
   }
 
   function applySilhouetteMask() {
-    if (!S.mediaMask || !S.anchors) return;
+    if (!S.body || !S.anchors) return;
     const url = buildSilhouetteMask(S.mode);
     if (!url) return;
     const val = `url("${url}")`;
-    S.mediaMask.style.webkitMaskImage = val;
-    S.mediaMask.style.maskImage = val;
-    S.mediaMask.style.webkitMaskComposite = 'source-over';
-    S.mediaMask.style.maskComposite = 'add';
+    S.body.style.webkitMaskImage = val;
+    S.body.style.maskImage = val;
+    S.body.style.webkitMaskComposite = 'source-over';
+    S.body.style.maskComposite = 'add';
+    S.body.style.clipPath = S.silClips[S.mode] || '';
   }
 
   function sampleMask(mode, nx, ny) {
@@ -593,12 +635,21 @@ html.wp-hover-whale .hold {
     const frame = sampleAnchors(mode, phase);
     if (!frame) return;
 
-    const ctx = S.fishCtx;
-    ctx.clearRect(0, 0, W, H);
+    // A canvas with nothing on it steps aside: cleared and laid over the page at full size it would cost every frame
+    const ctx = S.fishCtx, bare = S.rv.fish <= 0 && S.rv.skin < 0.55;
+    if (S.fishCanvas._off !== bare) {
+      S.fishCanvas._off = bare;
+      S.fishCanvas.style.display = bare ? 'none' : '';
+    }
+    if (!bare) ctx.clearRect(0, 0, W, H);
 
     // 1. Eye Blink Overlay (drawn on eyeCanvas inside .wp-media-mask, in cov local coords!)
     const ectx = S.eyeCtx;
-    ectx.clearRect(0, 0, cov.cw, cov.ch);
+    if (S.eyeCanvas._on !== S.blinkState.active) {
+      S.eyeCanvas._on = S.blinkState.active;
+      S.eyeCanvas.style.display = S.blinkState.active ? 'block' : 'none';
+    }
+    if (S.blinkState.active) ectx.clearRect(0, 0, cov.cw, cov.ch);
     if (S.blinkState.active) {
       const elapsed = (now - S.blinkState.startMs) / 1000;
       const delay = 0.40;
@@ -643,6 +694,7 @@ html.wp-hover-whale .hold {
 
     stepStory(gap, cov, phase, now);   // real time, like the fish, even when frames are slow
     drawNet(phase);
+    if (bare) return;
 
     // 2. Render 6 Golden Remoras + Warm Skin Glow + Contact Shadow (back to front)
     const staticNow = isStaticMode();
@@ -713,7 +765,7 @@ html.wp-hover-whale .hold {
       st.bankX = bankX;
 
       const mSample = sampleMask(mode, (drawX - cov.ox) / cov.cw, (drawY - cov.oy) / cov.ch);
-      const edgeVis = clamp(mSample.vis * 1.15, 0, 1);
+      const edgeVis = clamp(mSample.vis * 1.15, 0, 1) * fishIn(i);
       if (edgeVis <= 0.01) continue;
 
       const skinProx = clamp(0.18 + 0.82 * mSample.hit, 0, 1);
@@ -819,7 +871,6 @@ html.wp-hover-whale .hold {
   const glyphs = new Map();
   let netMs = [];
 
-  const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
   function loadNet(mode) {
     if (nets[mode] || typeof createImageBitmap !== 'function') return;
@@ -835,7 +886,7 @@ html.wp-hover-whale .hold {
           resizeCanvases();
         }
       })
-      .catch(() => { N.ready = false; });
+      .catch(() => { N.ready = false; N.failed = true; });
   }
 
   // One rib: a ring around the body, seen a little from the front. Returns its x at height v (0 top, 1 bottom).
@@ -855,6 +906,8 @@ html.wp-hover-whale .hold {
     const canvas = () => { const c = document.createElement('canvas'); c.width = mw; c.height = mh; return c; };
     N.k = k;
     N.mask = canvas(); N.maskCtx = N.mask.getContext('2d');
+    N.grow = canvas(); N.growCtx = N.grow.getContext('2d');
+    for (const p of N.nodes) p[3] = clamp((p[0] - N.nodes[0][0]) / (N.nodes[N.nodes.length - 1][0] - N.nodes[0][0]), 0, 1);
     N.goldMask = canvas(); N.goldCtx = N.goldMask.getContext('2d');
     // The strip of body that belongs to each rib, and a few more behind the last one
     N.bands = [];
@@ -916,7 +969,7 @@ html.wp-hover-whale .hold {
         N.fit = {};
         NET_FILES.forEach((n, i) => {
           N.fit[n] = b[i];
-          c[n].width = w; c[n].height = h; c[n]._l = c[n]._r = 0;
+          c[n].width = w; c[n].height = h; c[n]._l = c[n]._r = 0; c[n]._part = undefined; c[n]._edge = 0;
         });
         for (const n of ['rest', 'rim']) c[n].getContext('2d').drawImage(N.fit[n], 0, 0, w, h);
         if (S.shown) renderOnce(performance.now());
@@ -945,6 +998,49 @@ html.wp-hover-whale .hold {
     return d < 0 ? Math.exp(-d * d / 1.6) : 0.8 * Math.exp(-d / 8) + 0.2 * Math.exp(-d / 24);
   }
 
+  function stampLight(e, img, mask, l, r, W, H) {
+    const g = e._g || (e._g = e.getContext('2d')), w = r - l, s = mask.width / W;
+    // Clear what the last frame left, then lay the light down inside its mask
+    if (e._r > e._l) g.clearRect(e._l, 0, e._r - e._l, H);
+    e._l = l; e._r = r;
+    if (w < 2) return;
+    g.save();
+    g.beginPath(); g.rect(l, 0, w, H); g.clip();
+    const z = img.width / W;
+    g.drawImage(img, l * z, 0, w * z, H * z, l, 0, w, H);
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(mask, l * s, 0, w * s, mask.height, l, 0, w, H);
+    g.restore();
+  }
+
+  // How far the lines around a node have grown. u: 0 at the nose, 1 at the tail.
+  function nodeIn(u, grown) { return clamp((grown - 0.62 * u) / 0.38, 0, 1); }
+  let blob = null;
+  function drawGrowth(N, e, grown) {
+    if (e._part === grown) return;
+    e._part = grown < 1 ? grown : 0;
+    const g = N.growCtx, k = N.k, [x0, y0] = N.box;
+    if (!blob) {
+      blob = document.createElement('canvas');
+      blob.width = blob.height = 64;
+      const b = blob.getContext('2d'), q = b.createRadialGradient(32, 32, 0, 32, 32, 32);
+      q.addColorStop(0, '#000'); q.addColorStop(0.5, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)');
+      b.fillStyle = q; b.fillRect(0, 0, 64, 64);
+    }
+    g.clearRect(0, 0, N.grow.width, N.grow.height);
+    for (const p of N.nodes) {
+      const t = nodeIn(p[3], grown);
+      if (t <= 0) continue;
+      const r = (9 + 118 * smooth((t - 0.2) / 0.8)) * k;
+      g.globalAlpha = smooth(t / 0.24);
+      g.drawImage(blob, (p[0] - x0) * k - r, (p[1] - y0) * k - r, r * 2, r * 2);
+    }
+    const all = smooth((grown - 0.88) / 0.12);
+    if (all > 0) { g.globalAlpha = all; g.fillRect(0, 0, N.grow.width, N.grow.height); }
+    g.globalAlpha = 1;
+    stampLight(e, N.fit.rest, N.grow, 0, N.w, N.w, N.h);
+  }
+
   function drawNet(phase) {
     const N = nets[S.mode], el = S.net;
     if (!N || !N.ready || !N.scale) return;
@@ -953,13 +1049,31 @@ html.wp-hover-whale .hold {
     // The lattice is still; only its box follows the body
     el.box.style.transform = `matrix(${(1 + m[1]).toFixed(5)},${m[4].toFixed(5)},${m[2].toFixed(5)},${(1 + m[5]).toFixed(5)},${((m[0] + m[1] * x0 + m[2] * y0) * k).toFixed(2)},${((m[3] + m[4] * x0 + m[5] * y0) * k).toFixed(2)})`;
     const setOp = (e, v) => { const o = v.toFixed(2); if (e._o !== o) { e._o = o; e.style.opacity = o; } };
-    setOp(el.rest, Math.min(1, (isStaticMode() ? 0.78 : 0.64) + 0.3 * hover.whale));
-    const f = story.front, live = f > -3 && f < LAYERS + 34 && !!N.fit;
+    const grown = S.rv.net, seen = grown > 0.001;
+    if (el.box._v !== seen) { el.box._v = seen; el.box.style.visibility = seen ? 'inherit' : 'hidden'; }
+    if (!seen) return;
+    // Before the body is there, the lattice is the only light
+    setOp(el.rest, Math.min(1, lerp(1, isStaticMode() ? 0.78 : 0.64, S.rv.skin) + 0.3 * hover.whale));
+    const whole = smooth((S.rv.skin - 0.55) / 0.4), f = story.front, live = whole > 0.01 && f > -3 && f < LAYERS + 34 && !!N.fit;
     const show = (e, on) => { if (e._v !== on) { e._v = on; e.style.visibility = on ? 'inherit' : 'hidden'; } };
     const gold = live && story.gave.some((v) => v > 0);
-    show(el.rim, hover.whale > 0.02);
-    if (hover.whale > 0.02) setOp(el.rim, 0.85 * hover.whale);
+    // Once the whale is whole, its faint edge light is drawn into the lattice: one layer less in every frame
+    const base = isStaticMode() ? 0.78 : 0.64, edge = !!N.fit && grown >= 1 && S.rv.skin >= 1;
+    const rim = edge ? (0.6 - 0.06 / base) * hover.whale : S.rv.skin * (0.2 + 0.6 * hover.whale);
+    show(el.rim, rim > 0.01);
+    if (rim > 0.01) setOp(el.rim, rim);
+    if (N.fit && (grown < 1 || el.rest._part)) drawGrowth(N, el.rest, grown);
+    const kind = edge ? base : 0;
+    if (N.fit && grown >= 1 && (el.rest._edge || 0) !== kind) {
+      const e = el.rest, g = e._g || (e._g = e.getContext('2d'));
+      e._edge = kind; e._l = 0; e._r = N.w;
+      g.clearRect(0, 0, N.w, N.h);
+      g.drawImage(N.fit.rest, 0, 0, N.w, N.h);
+      if (edge) { g.globalAlpha = 0.2 / base; g.drawImage(N.fit.rim, 0, 0, N.w, N.h); g.globalAlpha = 1; }
+    }
+    if (grown < 1) el.rest._edge = 0;
     show(el.lit, live); show(el.gold, gold);
+    if (live) { setOp(el.lit, whole); setOp(el.gold, whole); }
     if (live) {
       const M = N.maskCtx, W = N.w, H = N.h, q = W / (N.box[2] - x0);
       const fade = smooth((LAYERS + 34 - f) / 26);
@@ -974,20 +1088,7 @@ html.wp-hover-whale .hold {
       }
       M.globalAlpha = 1;
       l = clamp(Math.floor((l - x0) * q), 0, W); r = clamp(Math.ceil((r - x0) * q), 0, W);
-      const stamp = (e, img, mask) => {
-        const g = e._g || (e._g = e.getContext('2d')), w = r - l, s = mask.width / W;
-        // Clear what the last frame left, then lay the light down inside its mask
-        if (e._r > e._l) g.clearRect(e._l, 0, e._r - e._l, H);
-        e._l = l; e._r = r;
-        if (w < 2) return;
-        g.save();
-        g.beginPath(); g.rect(l, 0, w, H); g.clip();
-        const z = img.width / W;
-        g.drawImage(img, l * z, 0, w * z, H * z, l, 0, w, H);
-        g.globalCompositeOperation = 'destination-in';
-        g.drawImage(mask, l * s, 0, w * s, mask.height, l, 0, w, H);
-        g.restore();
-      };
+      const stamp = (e, img, mask) => stampLight(e, img, mask, l, r, W, H);
       stamp(el.lit, N.fit.lit, N.mask);
       if (gold) {
         const G = N.goldCtx;
@@ -1000,6 +1101,28 @@ html.wp-hover-whale .hold {
       }
     }
     noteMs(performance.now() - t0);
+  }
+
+  // The fish come last, one after the other
+  function fishIn(i) { return S.rv.fish >= 1 ? 1 : smooth((S.rv.fish * 1.75 - [0.6, 0.3, 0, 0.45, 0.75, 0.7][i]) / 1); }
+
+  function scene(v) {
+    const r = S.rv, was = r.skin;
+    r.net = v.net; r.skin = v.skin; r.fish = v.fish;
+    if (was !== v.skin && S.body) S.body.style.opacity = v.skin >= 1 ? '' : v.skin.toFixed(3);
+    if (v.fish < 0.02) for (const f of S.fishState) f.swimming = false;
+  }
+  // Where the body is now: the video's pixels as pixels of the stage, and the fish
+  function whereabouts() {
+    const N = nets[S.mode];
+    if (!N || !N.ready || !N.fit || !S.stageW) return null;
+    const d = S.anchors[S.mode], cov = getCoverRect(S.stageW, S.stageH, d.w, d.h, S.mode === 'phone');
+    const ph = currentLoopPhase(), m = bodyMove(N, ph), k = cov.cw / d.w, l = cov.ch / d.h, a = sampleAnchors(S.mode, ph);
+    return {
+      N, mode: S.mode, rect: cov, k, deep: S.deep, eye: a.eye,
+      m: [k * (1 + m[1]), l * m[4], k * m[2], l * (1 + m[5]), cov.ox + k * m[0], cov.oy + l * m[3]],
+      fish: a.fish.map((f) => ({ x: cov.ox + f.x * cov.cw, y: cov.oy + f.y * cov.ch, a: f.a, len: f.s * cov.cw }))
+    };
   }
 
   function fishGlow(i) {
@@ -1054,6 +1177,7 @@ html.wp-hover-whale .hold {
     const N = nets[S.mode];
     if (!N || !N.ready || isStaticMode()) return;
     N.now = bodyMove(N, phase);
+    if (S.rv.skin < 0.55) { if (story.on) resetStory(); if (tips.whale.on || tips.lora.on) dropTips(); return; }
     if (!story.on || story.told) warmGlyphs(story.on ? story.n + 1 : story.n, cov);
     if (!story.on) {
       if (S.host.classList.contains('coming') || S.opacity < 0.98) return;
@@ -1142,6 +1266,7 @@ html.wp-hover-whale .hold {
     if (!N || !N.ready) return;
     const t0 = performance.now(), still = isStaticMode();
     if (!still && !story.on) return;
+    const whole = still ? 1 : smooth((S.rv.skin - 0.55) / 0.4);
     if (!story.ask || story.ask.key !== S.stageW + 'x' + S.stageH + S.mode) story.ask = askLayout(cov);
     const A = story.ask, t = still ? 1.6 : story.t, phone = S.mode === 'phone';
     story.shy += ((overlapsTip(A.x - 8, A.y - A.px, A.w + 16, A.px * 2) ? 0.12 : 1) - story.shy) * (still ? 1 : 0.12);
@@ -1155,7 +1280,7 @@ html.wp-hover-whale .hold {
         const u = still ? 0 : clamp((t - story.sw - i * 0.026) / 0.72, 0, 1), e = u * u * (3 - 2 * u) * 0.35 + u * u * 0.65;
         const bx = mouth[0] - (phone ? 16 : 74), by = lerp(sy, mouth[1], 0.8), ex = mouth[0] + cov.cw * 0.026, ey = mouth[1];
         const x = (1 - e) * (1 - e) * sx + 2 * e * (1 - e) * bx + e * e * ex, y = (1 - e) * (1 - e) * sy + 2 * e * (1 - e) * by + e * e * ey;
-        const a = inn * (1 - smooth((e - 0.74) / 0.26)) * story.shy, g = glyph(A.text[i], A.px), z = 1 - 0.62 * e;
+        const a = inn * (1 - smooth((e - 0.74) / 0.26)) * story.shy * whole, g = glyph(A.text[i], A.px), z = 1 - 0.62 * e;
         if (a < 0.01) continue;
         ctx.globalAlpha = a;
         ctx.drawImage(g.c, x - g.w * z / 2, y - g.h * z / 2, g.w * z, g.h * z);
@@ -1163,7 +1288,7 @@ html.wp-hover-whale .hold {
       ctx.globalAlpha = 1;
     }
     if (still && (!reply.img || reply.text !== PUZZLES[0][1] || reply.key !== S.mode + S.dpr)) openReply(PUZZLES[0][1], true);
-    if (reply.on || still) drawReply(ctx, cov, still);
+    if (reply.on || still) drawReply(ctx, cov, still, whole);
     netMs[netMs.length - 1] += performance.now() - t0;
   }
 
@@ -1197,13 +1322,13 @@ html.wp-hover-whale .hold {
     if (sure) g.fillText(text, 0, 0.5);
     Object.assign(reply, { on: !isStaticMode(), t: 0, img: c, s, r, sure, text, key: S.mode + S.dpr });
   }
-  function drawReply(ctx, cov, still) {
+  function drawReply(ctx, cov, still, whole) {
     const phone = S.mode === 'phone', t = still ? 1.9 : reply.t, hole = onStage(SPOT[S.mode].hole, cov), r = reply.r;
     const up = 1 - Math.pow(1 - clamp(t / 2.2, 0, 1), 2.4), late = clamp((t - 2.95) / 0.5, 0, 1);
     const tx = phone ? Math.max(174, hole[0] - 98) : hole[0] - cov.cw * 0.028;
     const ty = phone ? r + 3 : Math.max(r + 8, hole[1] - cov.ch * 0.155);
     const x = lerp(hole[0], tx, phone ? Math.sqrt(up) : up) + Math.sin(t * 2.6) * 3 * up, y = lerp(hole[1] - 2, ty, up) - (still ? 0 : t * 1.5);
-    const z = lerp(0.18, 1, smooth(t / 0.75)) * (1 + late * 0.16), a = smooth(t / 0.25) * (1 - smooth(late)) * (reply.sure ? 1 : 0.8);
+    const z = lerp(0.18, 1, smooth(t / 0.75)) * (1 + late * 0.16), a = smooth(t / 0.25) * (1 - smooth(late)) * (reply.sure ? 1 : 0.8) * whole;
     reply.x = x; reply.y = y;
     reply.shy += ((overlapsTip(x - r, y - r, r * 2, r * 2) ? 0.12 : 1) - reply.shy) * (still ? 1 : 0.12);
     if (a < 0.01) return;
@@ -1376,7 +1501,7 @@ html.wp-hover-whale .hold {
   }
 
   function hitTestClient(clientX, clientY, isTouch) {
-    if (!S.root || !S.anchors || !S.stageW || !S.stageH) return null;
+    if (!S.root || !S.anchors || !S.stageW || !S.stageH || S.rv.skin < 0.6) return null;
     const rect = S.root.getBoundingClientRect();
     const x = clientX - rect.left;
     const y = clientY - rect.top;
@@ -1822,8 +1947,15 @@ html.wp-hover-whale .hold {
     eyeCanvas.className = 'wp-eye-canvas';
     eyeCanvas.setAttribute('aria-hidden', 'true');
 
-    mediaMask.appendChild(still);
-    mediaMask.appendChild(video);
+    const body = document.createElement('div');
+    body.className = 'wp-body';
+    // Light of the deep: an overlay that dims the skin toward the belly and adds the water's own color
+    const deep = document.createElement('canvas');
+    deep.className = 'wp-deep';
+    deep.width = 40;
+    deep.height = 25;
+    body.append(still, video, eyeCanvas, deep);
+    mediaMask.appendChild(body);
     const net = { box: document.createElement('div'), mode: '' };
     net.box.className = 'wp-net';
     for (const n of NET_FILES) {
@@ -1832,7 +1964,6 @@ html.wp-hover-whale .hold {
       net.box.appendChild(net[n]);
     }
     mediaMask.appendChild(net.box);
-    mediaMask.appendChild(eyeCanvas);
     mediaClip.appendChild(mediaMask);
 
     const fishCanvas = document.createElement('canvas');
@@ -1854,6 +1985,8 @@ html.wp-hover-whale .hold {
 
     S.root = root;
     S.mediaMask = mediaMask;
+    S.body = body;
+    S.deep = deep;
     S.still = still;
     S.video = video;
     S.eyeCanvas = eyeCanvas;
@@ -1945,7 +2078,7 @@ html.wp-hover-whale .hold {
     syncPlayback();
   }
 
-  const api = { mount, preload, isReady, show, hide, pause };
+  const api = { mount, preload, isReady, show, hide, pause, scene, body: whereabouts, nodeIn, fishIn, bare: () => typeof createImageBitmap !== 'function' || !!(nets[S.mode] && nets[S.mode].failed) };
   Object.defineProperty(api, '_debug', {
     enumerable: false,
     value: () => ({
