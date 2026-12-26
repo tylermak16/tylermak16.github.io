@@ -590,7 +590,7 @@
     var AC = root.AudioContext || root.webkitAudioContext;
     if (engine || !AC) return engine;
     engine = createEngine(new AC({ latencyHint: 'interactive' }), { volume: volume, takes: TAKES }); engine.masterGain.gain.value = 0;
-    engine.warm(['bubble', 'splash', 'creature', 'shrimp']);
+    engine.warm(['bubble', 'creature', 'shrimp']); loadPlunge();
     doc.addEventListener('visibilitychange', function () {
       if (doc.hidden) { halt(); fade(0, 0.2); rest(300, function () { return doc.hidden; }); }
       else if (enabled) engine.ctx.resume().then(function () { fade(volume, 0.6); if (bed) { bed.skip(); run(); } });
@@ -600,37 +600,6 @@
 
   /* Soft one-off sounds and the music for space. Each visit to space plays the next piece. */
   var SOFT = (function () {
-function dive(ctx, dest, when, version, random) {
-  const t0 = when != null ? when : ctx.currentTime, rnd = typeof random === 'function' ? random : Math.random, R = (a, b) => a + (b - a) * rnd();
-  const big = version === 2 ? 1.18 : version === 3 ? 0.86 : 1;                       // deeper and longer, or lighter and shorter
-  const out = ctx.createGain(), top = ctx.createBiquadFilter(); out.gain.value = 0.34; top.type = 'lowpass'; top.frequency.value = 4200; top.Q.value = 0.5; top.connect(out); out.connect(dest);
-  const len = 2.6, n = Math.floor(ctx.sampleRate * len), buf = ctx.createBuffer(1, n, ctx.sampleRate), x = buf.getChannelData(0);
-  let p = 0; for (let i = 0; i < n; i++) { p = 0.72 * p + 0.28 * (rnd() * 2 - 1); x[i] = p * 1.9; }
-  const noise = (t, dur, type, f0, f1, q, pts) => {                                  // filtered water noise with its own shape over time
-    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buf; f.type = type; f.Q.value = q;
-    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0, t);
-    for (const [dt, v] of pts) g.gain.linearRampToValueAtTime(v, t + dt); s.connect(f); f.connect(g); g.connect(top); s.start(t, R(0, len - dur - 0.05)); s.stop(t + dur);
-  };
-  const tone = (t, f0, f1, atk, dur, a, bend) => {
-    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * (bend || 1));
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + atk); g.gain.setTargetAtTime(0, t + atk, dur / 4.2); o.connect(g); g.connect(top); o.start(t); o.stop(t + dur * 1.5);
-  };
-  // 1. The slap, softened: 18 ms to rise, gone in a tenth of a second
-  noise(t0, 0.2, 'bandpass', R(1500, 1900), 700, 0.7, [[0.018, 0.62], [0.05, 0.34], [0.2, 0]]);
-  // 2. The whoomp: the hollow behind you closes
-  const w = t0 + R(0.075, 0.1);
-  tone(w, 230 / big, 84 / big, 0.04, 0.40 * big, 0.34); tone(w + 0.02, 98 / big, 52 / big, 0.06, 0.50 * big, 0.17);
-  noise(w, 0.55 * big, 'lowpass', 620, 170, 0.8, [[0.05, 0.62], [0.2 * big, 0.30], [0.55 * big, 0]]);
-  // 3. Churning water: uneven, getting darker
-  const c = t0 + 0.2, L = 1.35 * big, sh = [[0.09, 0.30]]; for (let t = 0.17; t < L - 0.08; t += R(0.05, 0.11)) sh.push([t, 0.40 * Math.pow(1 - t / L, 1.7) * R(0.45, 1.25)]); sh.push([L, 0]);
-  noise(c, L, 'bandpass', 1500, 520, 0.55, sh);
-  // 4. Bubbles: a dense cloud first, then single round ones that rise and spread out
-  const bub = (t, f, a, d) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * R(1.12, 1.6), t + d);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + Math.min(0.012, d * 0.2)); g.gain.setTargetAtTime(0, t + Math.min(0.012, d * 0.2), d / 3.6); o.connect(g); g.connect(top); o.start(t); o.stop(t + d * 1.7); };
-  for (let i = 0, m = Math.round(34 * big); i < m; i++) { const u = Math.pow(rnd(), 1.25); bub(t0 + 0.2 + u * 1.15 * big, 330 * Math.pow(4.4, rnd()), R(0.03, 0.085) * (1 - 0.55 * u), R(0.03, 0.085)); }
-  let t = t0 + 0.62, f = R(230, 300); for (let i = 0; i < 13; i++) { const u = i / 12; bub(t, f * R(0.88, 1.14), 0.12 * (1 - 0.74 * u), 0.15 - 0.075 * u); if (rnd() < 0.45) bub(t + R(0.045, 0.07), f * R(1.2, 1.5), 0.05 * (1 - 0.7 * u), 0.09); t += R(0.09, 0.17) + 0.07 * u; f *= 1.085; }
-  return t - t0 + 0.4;
-}
 function pop(ctx, dest, when, random) {
   const t0 = (when != null) ? when : ctx.currentTime;
   const rnd = (typeof random === "function") ? random : Math.random;
@@ -1207,13 +1176,25 @@ function spacePiece(ctx, dest, name, random) {
     }
   };
 }
-  return { dive: dive, pop: pop, spacePiece: spacePiece };
+  return { pop: pop, spacePiece: spacePiece };
   })();
   var SPACE_MUSIC = ['wonder', 'drifting', 'neon'], spaceAt = Math.floor(Math.random() * 3);
   function spaceBed() {
     var p = SOFT.spacePiece(engine.ctx, engine.masterGain, SPACE_MUSIC[spaceAt++ % 3], Math.random);
     p.setHeight(depth); p.start(engine.ctx.currentTime + 0.05);
     return { advance: function () {}, skip: function () {}, setDepth: function (d) { p.setHeight(d); }, stop: function (s) { p.stop(Math.max(s, 2.5)); } };
+  }
+
+  /* The dive is a real recording: "5 meters dive" by bruno.auzet, Pixabay Content License. Fetched once sound is on. */
+  var dived = null;
+  function loadPlunge() {
+    fetch('plunge.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return engine.ctx.decodeAudioData(b); }).then(function (b) { dived = b; }).catch(function () {});
+  }
+  function plunge(t) {
+    if (!dived) return;
+    var s = engine.ctx.createBufferSource(), g = engine.ctx.createGain();
+    s.buffer = dived; s.playbackRate.value = 0.97 + 0.06 * Math.random(); g.gain.value = 0.72;
+    s.connect(g); g.connect(engine.masterGain); s.start(t);
   }
 
   var OceanSound = {
@@ -1246,7 +1227,7 @@ function spacePiece(ctx, dest, name, random) {
       if (!enabled || !engine || doc.hidden) return;
       if (engine.ctx.state === 'suspended') engine.ctx.resume().catch(function () {});
       var now = engine.ctx.currentTime + 0.03;
-      if (name === 'splash') return;  /* silent until Tyler has picked a real recording (Dec 25, 6:26 PM) */
+      if (name === 'splash') plunge(now);
       else if (name === 'pop') SOFT.pop(engine.ctx, engine.masterGain, now, Math.random);
       else engine.playSfx(name === 'whale_click' ? 'bubble' : name, val);
     },
