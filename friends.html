@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Secret friends</title>
+<meta name="theme-color" content="#07162e">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+:root{
+  --ink:#f5fbff;
+  --muted:#c2d3e4;
+  --aqua:#5bf4dc;
+  --gold:#ffcf70;
+  --night:#041326;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html,body{
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#030917;
+  color:var(--ink);
+  font:16px/1.4 "Segoe UI",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%;
+  overscroll-behavior:none;
+}
+#bg{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  pointer-events:none;
+}
+#stage{
+  position:fixed;
+  inset:0;
+  overflow:hidden;
+}
+header{
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  z-index:20;
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  padding:max(14px,env(safe-area-inset-top)) clamp(16px,3.2vw,36px) 0;
+  pointer-events:none;
+}
+.head-left{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:2px;
+  pointer-events:auto;
+}
+.back{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  min-height:40px;
+  font-size:15px;
+  font-weight:600;
+  color:var(--muted);
+  text-decoration:none;
+  transition:color .18s ease;
+}
+.back:hover{color:var(--aqua)}
+.back svg{
+  width:18px;
+  height:18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:none;
+}
+h1{
+  font-size:clamp(30px,4.4vw,52px);
+  font-weight:650;
+  letter-spacing:-.042em;
+  line-height:1.04;
+  text-shadow:0 2px 18px rgba(3,10,22,.65);
+}
+h1 span{color:var(--aqua)}
+.still-btn{
+  pointer-events:auto;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:38px;
+  padding:0 15px;
+  margin-top:4px;
+  border:1px solid #e1f7ff52;
+  border-radius:40px;
+  background:#07162e88;
+  backdrop-filter:blur(6px);
+  font:600 14px/1 "Segoe UI",system-ui,sans-serif;
+  color:var(--ink);
+  cursor:pointer;
+  white-space:nowrap;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  transition:border-color .18s ease,background .18s ease,color .18s ease;
+}
+.still-btn:hover{background:#ceeeff22;border-color:#e1f7ff99}
+.still-btn[aria-pressed="true"]{border-color:var(--aqua);color:var(--aqua)}
+a:focus-visible,button:focus-visible{
+  outline:3px solid #ffc475;
+  outline-offset:4px;
+  border-radius:40px;
+}
+.critter{
+  position:absolute;
+  left:0;
+  top:0;
+  padding:0;
+  border:0;
+  background:none;
+  cursor:pointer;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  will-change:transform;
+  border-radius:18px;
+}
+.critter:focus-visible{
+  outline:3px solid #ffc475;
+  outline-offset:6px;
+  border-radius:18px;
+}
+.critter i,.seed-sprite{
+  display:block;
+  image-rendering:pixelated;
+  background-repeat:no-repeat;
+  pointer-events:none;
+}
+.seed-sprite{
+  position:absolute;
+  left:0;
+  top:0;
+  will-change:transform;
+}
+.bubble{
+  position:absolute;
+  left:0;
+  top:0;
+  border-radius:50%;
+  border:1px solid #a8dce8;
+  background:radial-gradient(circle at 32% 32%,rgba(235,252,255,.55),rgba(130,210,235,.08));
+  pointer-events:none;
+  opacity:0;
+  will-change:transform,opacity;
+}
+.rawr{
+  position:absolute;
+  left:0;
+  top:0;
+  font:700 15px/1 Consolas,"Courier New",monospace;
+  letter-spacing:.12em;
+  color:#edf8fc;
+  text-shadow:0 1px 0 #041828,1px 0 0 #041828,0 2px 10px rgba(4,24,40,.75);
+  pointer-events:none;
+  opacity:0;
+  white-space:nowrap;
+  will-change:transform,opacity;
+}
+@media (max-width:800px){
+  .rawr{font-size:13px}
+  .still-btn{font-size:13px;padding:0 12px;min-height:36px}
+}
+@media print{
+  .still-btn{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<header>
+  <div class="head-left">
+    <a class="back" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to the surface</a>
+    <h1>Secret friends<span>.</span></h1>
+  </div>
+  <button type="button" class="still-btn" id="stillBtn" aria-pressed="false">Pause motion</button>
+</header>
+<main id="stage" aria-label="Secret friends scene"></main>
+
+<script src="friends.js" defer></script>
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  'use strict';
+  const DATA = window.FRIEND_SHEET;
+  if (!DATA) return;
+  const { rows: ROWS, sheet: SHEET, size: SIZE } = DATA;
+
+  const bg = document.getElementById('bg');
+  const ctx = bg.getContext('2d');
+  const stage = document.getElementById('stage');
+  const stillBtn = document.getElementById('stillBtn');
+  const root = document.documentElement;
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let userStill = false;
+  const calm = () => mq.matches || userStill || root.classList.contains('still');
+  const small = () => innerWidth <= 800;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const mix = (a, b, u) => a + (b - a) * u;
+  const px = v => Math.round(v * devicePixelRatio) / devicePixelRatio;
+  const swim = (t, beat) => Math.floor((t / beat) * 4) % 4;
+
+  function syncStillBtn() {
+    const isStill = calm();
+    stillBtn.setAttribute('aria-pressed', String(isStill));
+    stillBtn.textContent = isStill ? 'Resume motion' : 'Pause motion';
+  }
+  stillBtn.addEventListener('click', () => {
+    userStill = !userStill;
+    root.classList.toggle('still', userStill);
+    syncStillBtn();
+    if (calm()) {
+      drawBg(0);
+      actors.forEach(a => a.placeStill());
+    } else {
+      lastNow = performance.now();
+    }
+  });
+  mq.addEventListener?.('change', () => {
+    syncStillBtn();
+    if (calm()) {
+      drawBg(0);
+      actors.forEach(a => a.placeStill());
+    }
+  });
+  syncStillBtn();
+
+  // ---- Background scene: deep space + warm horizon above, sunlit open sea + swaying kelp below
+  let W = innerWidth, H = innerHeight, HORIZON = Math.round(H * 0.34);
+  const stars = Array.from({ length: 92 }, (_, i) => ({
+    x: (((i + 1) * 0.7548776662) % 1),
+    y: (((i + 1) * 0.5698402909) % 1),
+    r: 0.65 + (i % 4) * 0.36,
+    p: i * 1.7,
+    warm: i % 9 === 0
+  }));
+  const specks = Array.from({ length: 42 }, (_, i) => ({
+    x: ((i * 0.7548776) % 1),
+    y: ((i * 0.5698402) % 1),
+    r: 0.8 + (i % 3) * 0.45,
+    s: 4 + (i % 5) * 2.2,
+    p: i * 1.3
+  }));
+  const kelps = Array.from({ length: 14 }, (_, i) => ({
+    x: (i + 0.5) / 14 + ((i % 3) - 1) * 0.022,
+    h: 58 + (i * 29) % 72,
+    p: i * 0.9
+  }));
+
+  function resizeBg() {
+    W = innerWidth;
+    H = innerHeight;
+    HORIZON = Math.round(H * (small() ? 0.33 : 0.35));
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    bg.width = Math.round(W * dpr);
+    bg.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function drawBg(t) {
+    // 1. Space & sky above horizon
+    const sky = ctx.createLinearGradient(0, 0, 0, HORIZON);
+    sky.addColorStop(0, '#030816');
+    sky.addColorStop(0.56, '#07162e');
+    sky.addColorStop(0.86, '#0d2948');
+    sky.addColorStop(1, '#1c445d');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, HORIZON + 2);
+
+    // Subtle nebula glow in space
+    const neb = ctx.createRadialGradient(W * 0.72, HORIZON * 0.42, 10, W * 0.72, HORIZON * 0.42, W * 0.36);
+    neb.addColorStop(0, 'rgba(90, 118, 210, 0.14)');
+    neb.addColorStop(0.6, 'rgba(56, 130, 195, 0.06)');
+    neb.addColorStop(1, 'rgba(56, 130, 195, 0)');
+    ctx.fillStyle = neb;
+    ctx.fillRect(0, 0, W, HORIZON);
+
+    // Warm sunrise horizon glow
+    const sunX = W * 0.52;
+    const sun = ctx.createRadialGradient(sunX, HORIZON, 6, sunX, HORIZON, Math.max(W * 0.42, 260));
+    sun.addColorStop(0, 'rgba(255, 207, 112, 0.34)');
+    sun.addColorStop(0.32, 'rgba(255, 168, 98, 0.14)');
+    sun.addColorStop(0.75, 'rgba(91, 244, 220, 0.05)');
+    sun.addColorStop(1, 'rgba(91, 244, 220, 0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, W, HORIZON + 90);
+
+    // Stars
+    for (const st of stars) {
+      const sy = st.y * (HORIZON - 24) + 8;
+      const fade = clamp(1 - (sy / HORIZON) * 0.85, 0.15, 1);
+      const tw = 0.62 + 0.38 * Math.sin(t * 1.1 + st.p);
+      ctx.globalAlpha = fade * tw * 0.88;
+      ctx.fillStyle = st.warm ? '#ffe6b8' : '#e6f4ff';
+      ctx.beginPath();
+      ctx.arc(st.x * W, sy, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 2. Open sea below horizon
+    const sea = ctx.createLinearGradient(0, HORIZON, 0, H);
+    sea.addColorStop(0, '#0c4d5e');
+    sea.addColorStop(0.24, '#08364b');
+    sea.addColorStop(0.62, '#041f35');
+    sea.addColorStop(1, '#020e1e');
+    ctx.fillStyle = sea;
+    ctx.fillRect(0, HORIZON, W, H - HORIZON);
+
+    // Shimmering water surface line
+    ctx.save();
+    const surf = ctx.createLinearGradient(0, HORIZON - 2, 0, HORIZON + 20);
+    surf.addColorStop(0, 'rgba(164, 242, 232, 0.48)');
+    surf.addColorStop(0.35, 'rgba(91, 244, 220, 0.18)');
+    surf.addColorStop(1, 'rgba(91, 244, 220, 0)');
+    ctx.fillStyle = surf;
+    ctx.fillRect(0, HORIZON - 1, W, 22);
+    ctx.strokeStyle = 'rgba(218, 250, 245, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 24) {
+      const y = HORIZON + Math.sin(x * 0.018 + t * 1.2) * 1.6;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Soft descending sunlit rays in upper/mid sea
+    ctx.save();
+    for (let i = 0; i < 6; i++) {
+      const rx = W * (0.14 + i * 0.16) + Math.sin(t * 0.28 + i) * 18;
+      const rw = 36 + (i % 3) * 26;
+      const rh = (H - HORIZON) * (0.48 + (i % 2) * 0.18);
+      const rg = ctx.createLinearGradient(rx, HORIZON, rx + 50, HORIZON + rh);
+      rg.addColorStop(0, 'rgba(127, 233, 224, 0.10)');
+      rg.addColorStop(0.6, 'rgba(91, 244, 220, 0.03)');
+      rg.addColorStop(1, 'rgba(91, 244, 220, 0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(rx - rw * 0.4, HORIZON);
+      ctx.lineTo(rx + rw * 0.4, HORIZON);
+      ctx.lineTo(rx + rw * 1.45 + 64, HORIZON + rh);
+      ctx.lineTo(rx - rw * 0.25 + 64, HORIZON + rh);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Gentle drifting marine snow specks
+    ctx.fillStyle = '#9fe5e8';
+    for (const sp of specks) {
+      const x = ((sp.x * W + Math.sin(t * 0.35 + sp.p) * 14) % W + W) % W;
+      const y = HORIZON + 18 + (((sp.y * (H - HORIZON - 28) - t * sp.s) % (H - HORIZON - 28) + (H - HORIZON - 28)) % (H - HORIZON - 28));
+      ctx.globalAlpha = 0.14 + 0.08 * Math.sin(t * 0.9 + sp.p);
+      ctx.beginPath();
+      ctx.arc(x, y, sp.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Silhouetted deep kelp swaying softly along the bottom
+    ctx.save();
+    for (const k of kelps) {
+      const bx = k.x * W;
+      const kh = k.h * (small() ? 0.72 : 1.0);
+      const sway = Math.sin(t * 0.9 + k.p) * 9;
+      ctx.strokeStyle = 'rgba(16, 62, 74, 0.55)';
+      ctx.lineWidth = small() ? 3 : 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bx, H + 4);
+      ctx.quadraticCurveTo(bx + sway * 0.55, H - kh * 0.5, bx + sway, H - kh);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ---- Sprite button builder
+  function scaleFor(name) {
+    if (small()) return { hamster: 1.45, turtle: 1.5, shark: 1.5, puffer: 1.5, dragon: 1.35 }[name] || 1.5;
+    return { hamster: 2.35, turtle: 2.5, shark: 2.5, puffer: 2.5, dragon: 2.25 }[name] || 2.5;
+  }
+
+  function makeCritter(name, label, z) {
+    const [row, w, h] = ROWS[name];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'critter';
+    btn.dataset.friend = name;
+    btn.setAttribute('aria-label', label);
+    btn.style.zIndex = String(z);
+    const ic = document.createElement('i');
+    ic.style.backgroundImage = `url(${SHEET})`;
+    btn.appendChild(ic);
+    stage.appendChild(btn);
+
+    let k = scaleFor(name), was = -1;
+    const obj = {
+      el: btn, ic, name, w: w * k, h: h * k, k, x: 0, y: 0, flip: 1, deg: 0,
+      resize() {
+        k = scaleFor(name);
+        obj.k = k; obj.w = w * k; obj.h = h * k;
+        btn.style.width = obj.w + 'px';
+        btn.style.height = obj.h + 'px';
+        ic.style.width = obj.w + 'px';
+        ic.style.height = obj.h + 'px';
+        ic.style.backgroundSize = `${SIZE[0] * k}px ${SIZE[1] * k}px`;
+        was = -1;
+        obj.frame(0);
+      },
+      frame(n) {
+        if (n !== was) ic.style.backgroundPosition = `${-(was = n) * w * k}px ${-row * k}px`;
+      },
+      at(x, y, flip = 1, deg = 0) {
+        obj.x = x; obj.y = y; obj.flip = flip; obj.deg = deg;
+        btn.style.transform = `translate(${px(x)}px,${px(y)}px)${deg ? ` rotate(${deg.toFixed(1)}deg)` : ''}`;
+        ic.style.transform = flip < 0 ? 'scaleX(-1)' : '';
+      }
+    };
+    obj.resize();
+    return obj;
+  }
+
+  function makeSeed(parentScale) {
+    const [row, w, h] = ROWS.seed;
+    const el = document.createElement('span');
+    el.className = 'seed-sprite';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.backgroundImage = `url(${SHEET})`;
+    stage.appendChild(el);
+    let k = parentScale, was = -1;
+    const o = {
+      el, w: w * k, h: h * k,
+      resize(nk) {
+        k = nk; o.w = w * k; o.h = h * k;
+        el.style.width = o.w + 'px'; el.style.height = o.h + 'px';
+        el.style.backgroundSize = `${SIZE[0] * k}px ${SIZE[1] * k}px`;
+        was = -1; o.frame(0);
+      },
+      frame(n) { if (n !== was) el.style.backgroundPosition = `${-(was = n) * w * k}px ${-row * k}px`; },
+      at(x, y) { el.style.transform = `translate(${px(x)}px,${px(y)}px)`; },
+      front(z) { el.style.zIndex = String(z); }
+    };
+    o.resize(k);
+    return o;
+  }
+
+  // ---- Wire real pointer/click/tap/keyboard triggers
+  function wireInteract(critter, onTrigger) {
+    let lastHover = -10;
+    critter.el.addEventListener('click', () => onTrigger(true));
+    critter.el.addEventListener('pointerenter', e => {
+      if (e.pointerType !== 'mouse' || calm()) return;
+      const now = performance.now() / 1000;
+      if (now - lastHover > 2.2) { lastHover = now; onTrigger(false); }
+    });
+  }
+
+  // ---- 1. Space Hamster (top space/sky band)
+  function createHamster() {
+    const s = makeCritter('hamster', 'Space hamster in a clear helmet', 5);
+    const d = makeSeed(s.k);
+    let x = W * 0.62, y = HORIZON * 0.36, vx = -18, vy = 8;
+    let roll = 0, rollV = 0, spinLeft = 0;
+    let ang = 2.6, nextPush = 4.2, pushEnd = -1, stillBlink = 0;
+    const p1 = 0.7, p2 = 2.4, p3 = 4.1;
+    const padX = () => small() ? 14 : 36;
+    const minY = () => small() ? 78 : 26;
+    const maxY = () => Math.max(minY() + 16, HORIZON - s.h - (small() ? 8 : 14));
+    const headAvoid = () => small() ? { r: 210, b: 108 } : { r: 340, b: 112 };
+
+    function trigger() {
+      if (calm()) {
+        stillBlink = 1;
+        s.frame(7);
+        setTimeout(() => { if (calm()) { stillBlink = 0; s.frame(0); } }, 1100);
+        return;
+      }
+      if (spinLeft <= 0) spinLeft = 360;
+      pushEnd = tNow + 0.75;
+    }
+    wireInteract(s, trigger);
+
+    return {
+      name: 'hamster',
+      resize() { s.resize(); d.resize(s.k); x = clamp(x, padX(), W - s.w - padX()); y = clamp(y, minY(), maxY()); },
+      placeStill() {
+        const sx = small() ? W * 0.56 : W * 0.62;
+        const sy = clamp(HORIZON * 0.42 - s.h * 0.35, minY(), maxY());
+        x = sx; y = sy; roll = 0;
+        s.frame(stillBlink ? 7 : 0);
+        s.at(x, y, 1, 0);
+        d.front(6); d.frame(1);
+        d.at(x + s.w * 0.96, y + s.h * 0.32);
+      },
+      step(t, dt) {
+        ang += (Math.sin(t * 0.31 + p1) * 0.42 + Math.cos(t * 0.73 + p2) * 0.28 + (Math.random() - 0.5) * 0.6) * dt;
+        const isSm = small();
+        let ax = Math.cos(ang) * (isSm ? 10 : 16);
+        let ay = Math.sin(ang) * (isSm ? 8 : 12);
+        if (t >= nextPush) {
+          nextPush = t + 4.8 + Math.random() * 4.5;
+          pushEnd = t + 0.7;
+          rollV += (Math.cos(ang) >= 0 ? 1 : -1) * 9;
+        }
+        if (t < pushEnd) { ax += Math.cos(ang) * (isSm ? 18 : 28); ay += Math.sin(ang) * (isSm ? 14 : 20); }
+
+        const px0 = padX(), y0 = minY(), y1 = maxY(), ep = isSm ? 34 : 68;
+        if (x < px0 + ep) ax += 32 * ((px0 + ep - x) / ep);
+        if (x + s.w > W - px0 - ep) ax -= 32 * ((x + s.w - (W - px0 - ep)) / ep);
+        if (y < y0 + 26) ay += 28 * ((y0 + 26 - y) / 26);
+        if (y > y1 - 24) ay -= 28 * ((y - (y1 - 24)) / 24);
+        // Keep clear of top-left title block
+        const ha = headAvoid();
+        if (x < ha.r + 24 && y < ha.b + 14) { ax += 36; ay += 14; }
+
+        vx = (vx + ax * dt) * Math.exp(-0.48 * dt);
+        vy = (vy + ay * dt) * Math.exp(-0.48 * dt);
+        const sp = Math.hypot(vx, vy), maxSp = isSm ? 26 : 42;
+        if (sp > maxSp) { vx = vx / sp * maxSp; vy = vy / sp * maxSp; }
+        x = clamp(x + vx * dt, px0, W - s.w - px0);
+        y = clamp(y + vy * dt, y0, y1);
+        if (x < ha.r && y < ha.b) x = ha.r;
+
+        if (spinLeft > 0) {
+          const ds = Math.min(spinLeft, 180 * dt);
+          roll += ds; spinLeft -= ds;
+          if (spinLeft <= 0) roll = ((roll + 180) % 360 + 360) % 360 - 180;
+        } else {
+          const target = Math.sin(t * 0.41 + p2) * 11 + Math.cos(t * 0.23 + p3) * 6 + clamp(vx * 0.2, -8, 8);
+          rollV += (target - roll) * 1.4 * dt;
+          rollV *= Math.exp(-2.2 * dt);
+          roll += rollV * dt;
+        }
+
+        const a = t * 0.68 - 2.4, dx = Math.cos(a), dy = Math.sin(a);
+        const rx = s.w * 0.68, ry = s.h * 0.19;
+        d.front(dy > 0 ? 6 : 4);
+        d.frame(Math.floor(t * 2) % 8);
+        d.at(x + s.w * 0.53 - d.w / 2 + dx * rx, y + s.h * 0.48 - d.h / 2 + dy * ry - dx * 6);
+        const q = ((a % 6.283) + 6.283) % 6.283, blink = t % 5.3 < 0.18, pushing = t < pushEnd;
+        s.frame(pushing ? 7 : blink || (q > 0.75 && q < 0.95) ? 6 : (q > 5.5 || q < 0.35) ? 7 : q > 4.2 ? 4 : q > 3.2 ? 5 : swim(t, 3.4));
+        s.at(x, y, 1, roll);
+      }
+    };
+  }
+
+  // ---- 2. Sea Turtle (upper sunlit sea, loose woven straw hat with red band + hat-catch trait)
+  function createTurtle() {
+    const s = makeCritter('turtle', 'Sea turtle wearing a straw sun hat with a red band', 8);
+    let x = W * 0.18, dir = 1, traitT = -1, nextAuto = 11 + Math.random() * 6, stillTrait = 0;
+    const baseY = () => HORIZON + (H - HORIZON) * 0.11;
+
+    function trigger() {
+      if (calm()) {
+        stillTrait = 1; s.frame(6);
+        setTimeout(() => { if (calm()) { stillTrait = 0; s.frame(1); } }, 1400);
+        return;
+      }
+      if (traitT < 0) traitT = tNow;
+    }
+    wireInteract(s, trigger);
+
+    return {
+      name: 'turtle',
+      resize() { s.resize(); x = clamp(x, 12, W - s.w - 12); },
+      placeStill() {
+        x = small() ? W * 0.12 : W * 0.18;
+        s.frame(stillTrait ? 6 : 1);
+        s.at(x, baseY(), 1);
+      },
+      step(t, dt) {
+        const sp = small() ? 24 : 36;
+        const y = baseY() + Math.sin(t * 0.95) * 6;
+        if (traitT < 0 && t >= nextAuto) {
+          traitT = t; nextAuto = t + 13 + Math.random() * 8;
+        }
+        if (traitT >= 0) {
+          const u = t - traitT;
+          x += dir * sp * 0.18 * dt;
+          s.frame(u < 0.55 ? 4 : u < 1.45 ? 5 : u < 2.15 ? 6 : 7);
+          s.at(x, y - (u > 1.45 && u < 2.15 ? 3 : 0), dir);
+          if (u > 2.65) traitT = -1;
+        } else {
+          x += dir * sp * dt;
+          if (x > W - s.w - (small() ? 18 : 48)) dir = -1;
+          if (x < (small() ? 18 : 48)) dir = 1;
+          s.frame(swim(t, 2.3));
+          s.at(x, y, dir);
+        }
+      }
+    };
+  }
+
+  // ---- 3. Shark (mid open sea, Vietnamese conical hat + chin strap + periodic & interactive 'rawr')
+  function createShark() {
+    const s = makeCritter('shark', 'Shark wearing a conical hat', 9);
+    const tag = document.createElement('span');
+    tag.className = 'rawr';
+    tag.textContent = 'rawr';
+    tag.setAttribute('aria-hidden', 'true');
+    tag.style.zIndex = '11';
+    stage.appendChild(tag);
+
+    let x = W * 0.64, dir = -1, rawrStart = -10, nextRawr = 4.2 + Math.random() * 4.0, stillRawrT = 0;
+    const baseY = () => HORIZON + (H - HORIZON) * 0.34;
+
+    function placeTag(sx, sy, d) {
+      const tw = 46;
+      const rx = d > 0 ? Math.min(W - tw - 8, sx + s.w + 6) : Math.max(8, sx - tw - 4);
+      const ry = sy + s.h * 0.56;
+      tag.style.transform = `translate(${px(rx)}px,${px(ry)}px)`;
+    }
+
+    function trigger() {
+      if (calm()) {
+        clearTimeout(stillRawrT);
+        placeTag(s.x, s.y, s.flip);
+        tag.style.opacity = '0.95';
+        stillRawrT = setTimeout(() => { tag.style.opacity = '0'; }, 1200);
+        return;
+      }
+      rawrStart = tNow;
+      nextRawr = tNow + 7 + Math.random() * 5;
+    }
+    wireInteract(s, trigger);
+
+    return {
+      name: 'shark',
+      resize() { s.resize(); x = clamp(x, 12, W - s.w - 12); },
+      placeStill() {
+        x = small() ? W * 0.52 : W * 0.56;
+        dir = -1;
+        s.frame(0);
+        s.at(x, baseY(), dir);
+        tag.style.opacity = '0';
+      },
+      step(t, dt) {
+        const sp = small() ? 32 : 48;
+        const y = baseY() + Math.sin(t * 1.05 + 1.2) * 5;
+        x += dir * sp * dt;
+        const margin = small() ? 22 : 64;
+        if (x > W - s.w - margin) dir = -1;
+        if (x < margin) dir = 1;
+        s.frame(swim(t, 1.85));
+        s.at(x, y, dir);
+
+        if (t >= nextRawr) {
+          rawrStart = t;
+          nextRawr = t + 8 + Math.random() * 6;
+        }
+        const u = t - rawrStart;
+        if (u >= 0 && u < 1.25) {
+          const op = u < 0.15 ? u / 0.15 : u < 0.95 ? 1 : 1 - (u - 0.95) / 0.3;
+          placeTag(x, y - u * 4, dir);
+          tag.style.opacity = (op * 0.94).toFixed(2);
+        } else if (tag.style.opacity !== '0') {
+          tag.style.opacity = '0';
+        }
+      }
+    };
+  }
+
+  // ---- 4. Puffer Fish (lower-mid sea, puffs up into a ball + zooms off with bubbles)
+  function createPuffer() {
+    const s = makeCritter('puffer', 'Puffer fish', 10);
+    const bubbles = Array.from({ length: 7 }, () => {
+      const b = document.createElement('span');
+      b.className = 'bubble';
+      b.setAttribute('aria-hidden', 'true');
+      b.style.zIndex = '9';
+      stage.appendChild(b);
+      return b;
+    });
+    let x = W * 0.30, dir = 1, puffT = -1, fromX = 0, flyDist = 0, stillPuff = 0;
+    const baseY = () => HORIZON + (H - HORIZON) * 0.57;
+
+    function trigger() {
+      if (calm()) {
+        stillPuff = 1; s.frame(5);
+        setTimeout(() => { if (calm()) { stillPuff = 0; s.frame(0); } }, 1800);
+        return;
+      }
+      if (puffT < 0) {
+        puffT = tNow;
+        fromX = x;
+        const roomRight = W - s.w - 28 - x;
+        const roomLeft = x - 28;
+        if (dir > 0 && roomRight < 90) dir = -1;
+        if (dir < 0 && roomLeft < 90) dir = 1;
+        flyDist = dir * Math.min(small() ? 110 : 210, Math.max(60, dir > 0 ? roomRight : roomLeft));
+      }
+    }
+    wireInteract(s, trigger);
+
+    return {
+      name: 'puffer',
+      resize() { s.resize(); x = clamp(x, 12, W - s.w - 12); },
+      placeStill() {
+        x = small() ? W * 0.16 : W * 0.24;
+        s.frame(stillPuff ? 5 : 0);
+        s.at(x, baseY(), 1);
+        bubbles.forEach(b => b.style.opacity = '0');
+      },
+      step(t, dt) {
+        const sp = small() ? 26 : 38;
+        const y = baseY() + Math.sin(t * 1.3 + 2.1) * 5;
+        if (puffT < 0) {
+          x += dir * sp * dt;
+          if (x > W - s.w - (small() ? 20 : 54)) dir = -1;
+          if (x < (small() ? 20 : 54)) dir = 1;
+          s.frame(swim(t, 0.92));
+          s.at(x, y, dir);
+        } else {
+          const u = t - puffT;
+          const up = -Math.min(14, u * 6) * s.k * 0.45;
+          if (u < 0.16) {
+            s.frame(4); s.at(x, y + up, dir);
+          } else if (u < 2.2) {
+            s.frame([5, 6, 5, 7][swim(t, 1.15)]); s.at(x, y + up, dir);
+          } else if (u < 2.4) {
+            s.frame(4); s.at(x, y + up, dir);
+          } else {
+            const v = Math.min(1, (u - 2.4) / 1.05);
+            const g = 1 - (1 - v) ** 3;
+            x = clamp(fromX + g * flyDist, 14, W - s.w - 14);
+            s.frame(swim(t, 0.25));
+            s.at(x, y + up * (1 - v) + Math.sin(v * 18) * 6 * (1 - v), dir);
+            bubbles.forEach((b, i) => {
+              const q = v * 1.6 - i * 0.12;
+              const r = (4 + (i % 3) * 2.5) * (s.k / 2.0);
+              b.style.width = b.style.height = r + 'px';
+              b.style.opacity = q > 0 && q < 1 ? (0.75 * (1 - q)).toFixed(2) : '0';
+              const bx = fromX + (dir > 0 ? s.w * 0.15 : s.w * 0.85) + flyDist * Math.min(g, i / 8);
+              const by = y + s.h * 0.48 - q * 34;
+              b.style.transform = `translate(${px(bx)}px,${px(by)}px)`;
+            });
+            if (v >= 1) { puffT = -1; bubbles.forEach(b => b.style.opacity = '0'); }
+          }
+        }
+      }
+    };
+  }
+
+  // ---- 5. Leafy Sea Dragon (deep sea, freezes upright pretending to be kelp while glancing sideways)
+  function createDragon() {
+    const s = makeCritter('dragon', 'Leafy sea dragon', 10);
+    let x = W * 0.68, dir = -1, kelpT = -1, stillKelp = 0;
+    const baseY = () => HORIZON + (H - HORIZON) * 0.77;
+
+    function trigger() {
+      if (calm()) {
+        stillKelp = 1; s.frame(6);
+        setTimeout(() => { if (calm()) { stillKelp = 0; s.frame(0); } }, 1800);
+        return;
+      }
+      if (kelpT < 0) kelpT = tNow;
+    }
+    wireInteract(s, trigger);
+
+    return {
+      name: 'dragon',
+      resize() { s.resize(); x = clamp(x, 12, W - s.w - 12); },
+      placeStill() {
+        x = small() ? W * 0.56 : W * 0.64;
+        s.frame(stillKelp ? 6 : 0);
+        s.at(x, baseY(), -1);
+      },
+      step(t, dt) {
+        const sp = small() ? 20 : 28;
+        const y = baseY() + Math.sin(t * 0.8 + 0.5) * 6;
+        if (kelpT < 0) {
+          x += dir * sp * dt;
+          if (x > W - s.w - (small() ? 20 : 54)) dir = -1;
+          if (x < (small() ? 20 : 54)) dir = 1;
+          s.frame(swim(t, 1.65));
+          s.at(x, y, dir);
+        } else {
+          const u = t - kelpT;
+          s.frame(u < 0.85 ? 4 : u < 1.65 ? 5 : u < 2.45 ? 6 : u < 3.0 ? 5 : 4);
+          s.at(x, y, dir);
+          if (u > 3.55) kelpT = -1;
+        }
+      }
+    };
+  }
+
+  resizeBg();
+  const actors = [createHamster(), createTurtle(), createShark(), createPuffer(), createDragon()];
+
+  let tNow = 0, lastNow = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.08, (now - lastNow) / 1000);
+    lastNow = now;
+    if (!calm() && !document.hidden) {
+      tNow += dt;
+      drawBg(tNow);
+      for (const a of actors) a.step(tNow, dt);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  if (calm()) {
+    drawBg(0);
+    actors.forEach(a => a.placeStill());
+  } else {
+    drawBg(0);
+    actors.forEach(a => a.step(0, 0));
+  }
+  requestAnimationFrame(frame);
+
+  addEventListener('resize', () => {
+    resizeBg();
+    actors.forEach(a => a.resize());
+    if (calm()) {
+      drawBg(0);
+      actors.forEach(a => a.placeStill());
+    }
+  });
+});
+</script>
+</body>
+</html>
