@@ -809,6 +809,8 @@
         var bm = sd((st.buyStreak++) % 10);
         hit('pluck', bm, 0, 0.19, 0.40, panJ * 0.5, { cutoff: 1750 });
         hit('epiano', bm, 0.008, 0.22, 0.22, -panJ * 0.4);
+      } else if (name === 'bm_step') {
+        hit('pluck', sd((st.stepN = ((st.stepN || 0) + 1) % 5)), 0, 0.07, 0.13 + 0.1 * clamp(v || 0, 0, 1), panJ * 0.5, { cutoff: 1300 + 900 * clamp(v || 0, 0, 1) });
       } else if (name === 'bm_cant') {
         hit('wood', root - 12, 0, 0.06, 0.38, 0, { cutoff: 560, attack: 0.007 });
       } else if (name === 'bm_unlock') {
@@ -830,6 +832,27 @@
           musicBus.gain.linearRampToValueAtTime(1.22, t + 0.85);
           musicBus.gain.linearRampToValueAtTime(1.0, t + 2.1);
         }
+      } else if (name === 'show_in') { /* the hall: a low, sour chord for the rival */
+        hit('bass', root - 27, 0, 2.2, 0.6, 0); hit('pad', root - 9, 0.02, 2.0, 0.34, -0.3); hit('pad', root - 6, 0.06, 2.0, 0.32, 0.3); hit('epiano', root - 3, 0.5, 0.9, 0.36, 0); hit('epiano', root - 6, 0.78, 1.3, 0.38, 0);
+      } else if (name === 'show_beat') { hit('kick', 40, 0, 0.3, 0.5, 0); hit('bass', root - 24 + [0, 0, 3, -2][(st.beatN = (st.beatN || 0) + 1) % 4], 0, 0.3, 0.4, 0); if (value) hit('wood', 72, 0.25, 0.05, 0.2, 0.2);
+      } else if (name === 'show_ask') { hit('marimba', ct(0), 0, 0.25, 0.34, -0.1); hit('marimba', ct(2), 0.09, 0.4, 0.38, 0.1);
+      } else if (name === 'show_right') { hit('kalimba', sd(4) + 12, 0, 0.5, 0.42, -0.1); hit('kalimba', sd(6) + 12, 0.07, 0.5, 0.42, 0); hit('kalimba', sd(8) + 12, 0.14, 0.8, 0.46, 0.1); for (var c1 = 0; c1 < 7; c1++) hit('brush', 60, 0.16 + c1 * 0.045 + rng() * 0.02, 0.05, 0.22, (rng() - 0.5));
+      } else if (name === 'show_wrong') { hit('epiano', root - 5, 0, 0.35, 0.42, 0); hit('epiano', root - 6, 0.16, 0.7, 0.44, 0); hit('bass', root - 30, 0.16, 0.7, 0.44, 0);
+      } else if (name === 'show_trick') { for (var c2 = 0; c2 < 5; c2++) hit('pluck', root + 12 - c2 * 3, c2 * 0.06, 0.16, 0.4, (c2 - 2) * 0.2, { cutoff: 1900 });
+      } else if (name === 'show_knock') { hit('wood', 58 + ((st.kn = (st.kn || 0) + 1) % 4) * 3, 0, 0.07, 0.5, panJ); hit('kalimba', sd(st.kn % 5) + 12, 0.02, 0.2, 0.26, panJ);
+      } else if (name === 'show_win') { hit('bass', root - 24, 0, 2.4, 0.5, 0); var wn = [0, 2, 4, 7, 9, 11, 14]; for (var c3 = 0; c3 < wn.length; c3++) hit(c3 < 3 ? 'epiano' : 'kalimba', sd(wn[c3]), c3 * 0.1, 1.5 - c3 * 0.1, 0.4, (c3 - 3) * 0.14); hit('pad', root, 0.1, 2.4, 0.3, -0.3); hit('pad', root + 7, 0.1, 2.4, 0.28, 0.3); for (var c4 = 0; c4 < 22; c4++) hit('brush', 60, 0.3 + rng() * 1.5, 0.05, 0.2, rng() * 1.4 - 0.7);
+      } else if (name === 'show_lose') { hit('epiano', root + 3, 0, 0.5, 0.36, 0); hit('epiano', root, 0.24, 0.5, 0.34, 0); hit('epiano', root - 4, 0.48, 0.6, 0.34, 0); hit('bass', root - 29, 0.72, 1.8, 0.46, 0); hit('pad', root - 9, 0.72, 1.8, 0.26, 0);
+      } else if (name === 'dive_in') { for (var c5 = 0; c5 < 10; c5++) hit('kalimba', root + 19 - c5 * 3, c5 * 0.05, 0.3, 0.3 - c5 * 0.015, (c5 % 2 ? 1 : -1) * 0.25); hit('bass', root - 24, 0.3, 2.4, 0.5, 0); hit('pad', root - 12, 0.3, 3.2, 0.3, 0);
+      } else if (name === 'dive_deep') { var dq = [[-12, -5, 3], [-14, -7, 2], [-17, -5, 0], [-12, -2, 5]][(st.dvN = (st.dvN || 0) + 1) % 4]; for (var c6 = 0; c6 < 3; c6++) hit('pad', root + dq[c6], c6 * 0.12, 5.5, 0.26, (c6 - 1) * 0.35); hit('bass', root - 24 + dq[0] + 12, 0, 4.5, 0.36, 0); hit('kalimba', root + dq[2] + 12, 1.4 + rng(), 1.6, 0.2, 0.4);
+      } else if (name === 'dive_scan') { hit('kalimba', root + 24, 0, 0.5, 0.26, 0.1); hit('kalimba', root + 24, 0.22, 0.5, 0.12, -0.3);
+      } else if (name === 'dive_find') { hit('pad', root, 0, 2.0, 0.3, 0); [0, 4, 7, 11, 14].forEach(function (k, i2) { hit('kalimba', root + k, i2 * 0.09, 1.2, 0.42, (i2 - 2) * 0.18); });
+      } else if (name === 'dive_pearl') { hit('kalimba', sd(5 + (st.prl = ((st.prl || 0) + 1) % 5)) + 12, 0, 0.35, 0.36, panJ);
+      } else if (name === 'dive_air') { hit('pluck', ct(1) + 12, 0, 0.12, 0.3, -0.1); hit('pluck', ct(3) + 12, 0.06, 0.2, 0.32, 0.1);
+      } else if (name === 'dive_ouch') { hit('kick', 44, 0, 0.3, 0.55, 0); hit('epiano', root - 1, 0, 0.3, 0.36, 0); hit('epiano', root, 0.01, 0.3, 0.3, 0);
+      } else if (name === 'dive_out') { for (var c7 = 0; c7 < 8; c7++) hit('kalimba', root - 2 + c7 * 3, c7 * 0.05, 0.3, 0.28, (c7 % 2 ? 1 : -1) * 0.2);
+      } else if (name === 'lab_done') { hit('epiano', ct(0), 0, 0.6, 0.36, -0.2); hit('epiano', ct(1), 0.1, 0.6, 0.36, 0); hit('epiano', ct(2), 0.2, 0.7, 0.38, 0.2); hit('kalimba', ct(0) + 24, 0.34, 1.1, 0.34, 0);
+      } else if (name === 'mail') { hit('wood', 70, 0, 0.05, 0.3, 0); hit('kalimba', ct(2) + 12, 0.05, 0.5, 0.34, -0.1); hit('kalimba', ct(1) + 12, 0.15, 0.7, 0.32, 0.1);
+      } else if (name === 'medal') { hit('kalimba', root + 12, 0, 0.4, 0.4, -0.1); hit('kalimba', root + 19, 0.08, 0.4, 0.4, 0); hit('kalimba', root + 24, 0.16, 1.2, 0.44, 0.1);
       } else if (name === 'bm_gen') {
         st.version = 1; applyMusicTone(t);
         hit('bass', root - 24, 0, 2.2, 0.46, 0);
@@ -874,13 +897,15 @@
     pond_lost: 180, pond_all: 600, pond_swim: 400, pond_arrive: 80, pond_result: 600,
     dp_pull: 180, dp_launch: 180, dp_flight: 200, dp_throw: 200, dp_land: 120, dp_record: 200,
     dp_found: 800, dp_finish: 500, dp_race: 500, dp_race_step: 115,
-    bm_buy: 75, bm_cant: 140, bm_unlock: 350, bm_right: 1300, bm_release: 800, bm_finish: 800, bm_gen: 800
+    bm_buy: 75, bm_cant: 140, bm_unlock: 350, bm_right: 1300, bm_release: 800, bm_finish: 800, bm_gen: 800,
+    show_in: 900, show_ask: 200, show_right: 200, show_wrong: 200, show_trick: 400, show_win: 900, show_lose: 900, show_knock: 65, show_beat: 120, dive_in: 900, dive_out: 600, dive_find: 600, dive_pearl: 65, dive_air: 120, dive_ouch: 300, dive_scan: 500, dive_deep: 2000, lab_done: 800, mail: 800, medal: 500
   };
   var PRIORITY = {
     dp_found: 100, bm_release: 100, bm_finish: 100, bm_gen: 100, pond_all: 95,
     pond_result: 90, dp_record: 85, bm_unlock: 82, dp_finish: 80, pond_swim: 75,
     dp_launch: 70, dp_land: 68, pond_bend: 65, pond_sorted: 60, bm_buy: 58,
     pond_lost: 55, dp_race: 52, pond_grab: 48, pond_release: 46, dp_flight: 44, dp_throw: 72,
+    show_in: 99, show_win: 99, show_lose: 99, dive_find: 97, dive_in: 96, show_right: 94, show_wrong: 94, show_trick: 93, show_knock: 92, show_ask: 91, dive_out: 90, dive_ouch: 88, dive_pearl: 86, dive_air: 86, medal: 84, lab_done: 83, mail: 70, dive_scan: 20, show_beat: 15, dive_deep: 12,
     bm_cant: 40, pond_arrive: 35, dp_pull: 30, pond_drag: 25, dp_race_step: 22, bm_right: 10
   };
   var lastPlayed = {}, batch = [], batchTimer = null;
@@ -949,6 +974,12 @@
     if (engine.ctx.state === 'suspended') engine.ctx.resume().catch(function () {});
     engine.playSfx(best.name, best.value);
   }
+  /* Modle: from version 8 on the second song plays, unless a song was picked by hand */
+  function lateSong() {
+    if (activeGame !== 'modle' || readStr(VER_KEY + ':modle', '')) return;
+    var want = pendingState.version >= 8 ? 'B' : 'A'; if (want === activeVer) return; activeVer = want;
+    if (engine && enabled && (!doc || !doc.hidden)) engine.startSong(activeGame, activeVer, engine.ctx.currentTime + 1.2, pendingState);
+  }
   function handleEvent(name, value) {
     if (name === 'depth') {
       pendingState.depth = clamp(value, 0, 1);
@@ -957,10 +988,10 @@
       return;
     }
     if (name === 'pond_progress') { pendingState.progress = clamp(value, 0, 1); if (engine) engine.setProgress(pendingState.progress); return; }
-    if (name === 'bm_version') { pendingState.version = Math.max(1, Math.round(value || 1)); if (engine) engine.setVersion(pendingState.version); return; }
+    if (name === 'bm_version') { pendingState.version = Math.max(1, Math.round(value || 1)); if (engine) engine.setVersion(pendingState.version); lateSong(); return; }
     if (name === 'dp_found') { pendingState.found = true; if (engine) engine.setFound(true); }
-    if ((name === 'bm_release' || name === 'bm_finish') && value && value >= 1) { pendingState.version = Math.max(1, Math.round(value)); if (engine) engine.setVersion(pendingState.version); }
-    if (name === 'bm_gen') { pendingState.version = 1; if (engine) engine.setVersion(1); }
+    if ((name === 'bm_release' || name === 'bm_finish') && value && value >= 1) { pendingState.version = Math.max(1, Math.round(value)); if (engine) engine.setVersion(pendingState.version); lateSong(); }
+    if (name === 'bm_gen') { pendingState.version = 1; if (engine) engine.setVersion(1); lateSong(); }
     if (!enabled || !engine || !sfxOn || (doc && doc.hidden)) return;
     if (name === 'dp_flight') {
       var nowF = performance.now();
