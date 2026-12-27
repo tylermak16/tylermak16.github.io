@@ -136,17 +136,11 @@ a:focus-visible,button:focus-visible{
   outline-offset:6px;
   border-radius:18px;
 }
-.critter i,.seed-sprite{
+.critter i{
   display:block;
   image-rendering:pixelated;
   background-repeat:no-repeat;
   pointer-events:none;
-}
-.seed-sprite{
-  position:absolute;
-  left:0;
-  top:0;
-  will-change:transform;
 }
 .bubble{
   position:absolute;
@@ -159,22 +153,47 @@ a:focus-visible,button:focus-visible{
   opacity:0;
   will-change:transform,opacity;
 }
-.rawr{
+.speech{
   position:absolute;
   left:0;
   top:0;
-  font:700 15px/1 Consolas,"Courier New",monospace;
-  letter-spacing:.12em;
-  color:#edf8fc;
-  text-shadow:0 1px 0 #041828,1px 0 0 #041828,0 2px 10px rgba(4,24,40,.75);
+  z-index:18;
+  display:inline-flex;
+  align-items:center;
+  padding:6px 11px;
+  border:2px solid #0b1220;
+  border-radius:12px;
+  background:#ffffff;
+  color:#0b1220;
+  font:700 13px/1.15 "Segoe UI",system-ui,sans-serif;
+  letter-spacing:-.01em;
+  white-space:nowrap;
+  box-shadow:0 5px 14px rgba(2,8,18,.44);
   pointer-events:none;
   opacity:0;
-  white-space:nowrap;
   will-change:transform,opacity;
+  transition:opacity .18s ease;
+}
+.speech svg{
+  position:absolute;
+  bottom:-10px;
+  left:14px;
+  width:15px;
+  height:11px;
+  overflow:visible;
+  pointer-events:none;
+}
+.speech.flip svg{
+  left:auto;
+  right:14px;
+  transform:scaleX(-1);
 }
 @media (max-width:800px){
-  .rawr{font-size:13px}
+  .speech{font-size:11.5px;padding:5px 9px;border-radius:10px}
   .still-btn{font-size:13px;padding:0 12px;min-height:36px}
+}
+@media (prefers-reduced-motion:reduce){
+  .speech{transition:none}
 }
 @media print{
   .still-btn{display:none}
@@ -392,8 +411,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // ---- Sprite button builder
   function scaleFor(name) {
-    if (small()) return { hamster: 1.45, turtle: 1.5, shark: 1.5, puffer: 1.5, dragon: 1.35 }[name] || 1.5;
-    return { hamster: 2.35, turtle: 2.5, shark: 2.5, puffer: 2.5, dragon: 2.25 }[name] || 2.5;
+    if (small()) return { hamster: 1.35, turtle: 1.25, mercat: 1.25, shark: 1.25, orca: 1.25, puffer: 1.25, crab: 1.25, megalodon: 1.05 }[name] || 1.25;
+    return { hamster: 2.15, turtle: 2.1, mercat: 2.1, shark: 2.1, orca: 2.1, puffer: 2.1, crab: 2.1, megalodon: 1.65 }[name] || 2.1;
   }
 
   function makeCritter(name, label, z) {
@@ -436,45 +455,111 @@ window.addEventListener('DOMContentLoaded', () => {
     return obj;
   }
 
-  function makeSeed(parentScale) {
-    const [row, w, h] = ROWS.seed;
-    const el = document.createElement('span');
-    el.className = 'seed-sprite';
-    el.setAttribute('aria-hidden', 'true');
-    el.style.backgroundImage = `url(${SHEET})`;
+  // ---- Comic speech bubble helper (appears on click/tap, follows creature, stays inside viewport)
+  const QUOTES = {
+    hamster: 'HUSS HUSS HUSS',
+    turtle: 'The one piece is real!',
+    mercat: 'Santa Santa',
+    shark: 'rawr',
+    orca: 'whats that Einstein?',
+    puffer: 'its joever',
+    megalodon: "I'm a Megaladon",
+    crab: "Hi, I'm Adam."
+  };
+
+  const bubbles = [];
+  function makeSpeech(critter) {
+    const el = document.createElement('div');
+    el.className = 'speech';
+    el.dataset.for = critter.name;
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    const txt = document.createElement('span');
+    txt.textContent = QUOTES[critter.name] || '';
+    el.appendChild(txt);
+    const ns = 'http://www.w3.org/2000/svg';
+    const tail = document.createElementNS(ns, 'svg');
+    tail.setAttribute('viewBox', '0 0 15 11');
+    tail.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', 'M2 0 L13 0 C10 5 6 8.5 1 10.5 C3 7 3.8 3.5 2 0 Z');
+    p.setAttribute('fill', '#ffffff');
+    p.setAttribute('stroke', '#0b1220');
+    p.setAttribute('stroke-width', '2');
+    p.setAttribute('stroke-linejoin', 'round');
+    const cap = document.createElementNS(ns, 'path');
+    cap.setAttribute('d', 'M1.5 0 L13.5 0');
+    cap.setAttribute('stroke', '#ffffff');
+    cap.setAttribute('stroke-width', '3');
+    tail.appendChild(p);
+    tail.appendChild(cap);
+    el.appendChild(tail);
     stage.appendChild(el);
-    let k = parentScale, was = -1;
-    const o = {
-      el, w: w * k, h: h * k,
-      resize(nk) {
-        k = nk; o.w = w * k; o.h = h * k;
-        el.style.width = o.w + 'px'; el.style.height = o.h + 'px';
-        el.style.backgroundSize = `${SIZE[0] * k}px ${SIZE[1] * k}px`;
-        was = -1; o.frame(0);
+
+    let showUntil = -1, stillTimer = 0;
+    function place() {
+      const bw = el.offsetWidth || 110;
+      const bh = el.offsetHeight || 28;
+      let bx = critter.x + critter.w * 0.5 - bw * 0.32;
+      const flipTail = bx + bw > W - 10;
+      if (flipTail) bx = critter.x + critter.w * 0.5 - bw * 0.68;
+      bx = clamp(bx, 8, Math.max(8, W - bw - 8));
+      const by = clamp(critter.y - bh - 12, 8, Math.max(8, H - bh - 16));
+      el.classList.toggle('flip', flipTail);
+      el.style.transform = `translate(${px(bx)}px,${px(by)}px)`;
+    }
+    const api = {
+      el,
+      say(dur = 2.8) {
+        clearTimeout(stillTimer);
+        place();
+        if (calm()) {
+          el.style.opacity = '1';
+          stillTimer = setTimeout(() => { el.style.opacity = '0'; }, 2400);
+        } else {
+          showUntil = tNow + dur;
+          el.style.opacity = '1';
+        }
       },
-      frame(n) { if (n !== was) el.style.backgroundPosition = `${-(was = n) * w * k}px ${-row * k}px`; },
-      at(x, y) { el.style.transform = `translate(${px(x)}px,${px(y)}px)`; },
-      front(z) { el.style.zIndex = String(z); }
+      hide() {
+        clearTimeout(stillTimer);
+        showUntil = -1;
+        el.style.opacity = '0';
+      },
+      tick(t) {
+        if (showUntil > t) {
+          place();
+          if (el.style.opacity !== '1') el.style.opacity = '1';
+        } else if (showUntil >= 0) {
+          showUntil = -1;
+          el.style.opacity = '0';
+        }
+      }
     };
-    o.resize(k);
-    return o;
+    bubbles.push(api);
+    return api;
   }
 
   // ---- Wire real pointer/click/tap/keyboard triggers
   function wireInteract(critter, onTrigger) {
     let lastHover = -10;
-    critter.el.addEventListener('click', () => onTrigger(true));
+    const bubble = makeSpeech(critter);
+    critter.bubble = bubble;
+    critter.el.addEventListener('click', () => {
+      bubble.say();
+      onTrigger(true);
+    });
     critter.el.addEventListener('pointerenter', e => {
       if (e.pointerType !== 'mouse' || calm()) return;
       const now = performance.now() / 1000;
       if (now - lastHover > 2.2) { lastHover = now; onTrigger(false); }
     });
+    return bubble;
   }
 
   // ---- 1. Space Hamster (top space/sky band)
   function createHamster() {
     const s = makeCritter('hamster', 'Space hamster in a clear helmet', 5);
-    const d = makeSeed(s.k);
     let x = W * 0.62, y = HORIZON * 0.36, vx = -18, vy = 8;
     let roll = 0, rollV = 0, spinLeft = 0;
     let ang = 2.6, nextPush = 4.2, pushEnd = -1, stillBlink = 0;
@@ -498,15 +583,13 @@ window.addEventListener('DOMContentLoaded', () => {
 
     return {
       name: 'hamster',
-      resize() { s.resize(); d.resize(s.k); x = clamp(x, padX(), W - s.w - padX()); y = clamp(y, minY(), maxY()); },
+      resize() { s.resize(); x = clamp(x, padX(), W - s.w - padX()); y = clamp(y, minY(), maxY()); },
       placeStill() {
         const sx = small() ? W * 0.56 : W * 0.62;
         const sy = clamp(HORIZON * 0.42 - s.h * 0.35, minY(), maxY());
         x = sx; y = sy; roll = 0;
         s.frame(stillBlink ? 7 : 0);
         s.at(x, y, 1, 0);
-        d.front(6); d.frame(1);
-        d.at(x + s.w * 0.96, y + s.h * 0.32);
       },
       step(t, dt) {
         ang += (Math.sin(t * 0.31 + p1) * 0.42 + Math.cos(t * 0.73 + p2) * 0.28 + (Math.random() - 0.5) * 0.6) * dt;
@@ -548,13 +631,8 @@ window.addEventListener('DOMContentLoaded', () => {
           roll += rollV * dt;
         }
 
-        const a = t * 0.68 - 2.4, dx = Math.cos(a), dy = Math.sin(a);
-        const rx = s.w * 0.68, ry = s.h * 0.19;
-        d.front(dy > 0 ? 6 : 4);
-        d.frame(Math.floor(t * 2) % 8);
-        d.at(x + s.w * 0.53 - d.w / 2 + dx * rx, y + s.h * 0.48 - d.h / 2 + dy * ry - dx * 6);
-        const q = ((a % 6.283) + 6.283) % 6.283, blink = t % 5.3 < 0.18, pushing = t < pushEnd;
-        s.frame(pushing ? 7 : blink || (q > 0.75 && q < 0.95) ? 6 : (q > 5.5 || q < 0.35) ? 7 : q > 4.2 ? 4 : q > 3.2 ? 5 : swim(t, 3.4));
+        const blink = t % 5.3 < 0.18, pushing = t < pushEnd;
+        s.frame(pushing ? 7 : blink ? 6 : swim(t, 3.4));
         s.at(x, y, 1, roll);
       }
     };
@@ -564,7 +642,7 @@ window.addEventListener('DOMContentLoaded', () => {
   function createTurtle() {
     const s = makeCritter('turtle', 'Sea turtle wearing a straw sun hat with a red band', 8);
     let x = W * 0.18, dir = 1, traitT = -1, nextAuto = 11 + Math.random() * 6, stillTrait = 0;
-    const baseY = () => HORIZON + (H - HORIZON) * 0.11;
+    const baseY = () => HORIZON + (H - HORIZON) * 0.03;
 
     function trigger() {
       if (calm()) {
@@ -607,38 +685,16 @@ window.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // ---- 3. Shark (mid open sea, Vietnamese conical hat + chin strap + periodic & interactive 'rawr')
+  // ---- 3. Shark (mid open sea, Vietnamese conical hat + chin strap + periodic & click 'rawr' speech bubble)
   function createShark() {
     const s = makeCritter('shark', 'Shark wearing a conical hat', 9);
-    const tag = document.createElement('span');
-    tag.className = 'rawr';
-    tag.textContent = 'rawr';
-    tag.setAttribute('aria-hidden', 'true');
-    tag.style.zIndex = '11';
-    stage.appendChild(tag);
+    let x = W * 0.64, dir = -1, nextRawr = 5.5 + Math.random() * 4.5;
+    const baseY = () => HORIZON + (H - HORIZON) * 0.28;
 
-    let x = W * 0.64, dir = -1, rawrStart = -10, nextRawr = 4.2 + Math.random() * 4.0, stillRawrT = 0;
-    const baseY = () => HORIZON + (H - HORIZON) * 0.34;
-
-    function placeTag(sx, sy, d) {
-      const tw = 46;
-      const rx = d > 0 ? Math.min(W - tw - 8, sx + s.w + 6) : Math.max(8, sx - tw - 4);
-      const ry = sy + s.h * 0.56;
-      tag.style.transform = `translate(${px(rx)}px,${px(ry)}px)`;
+    function trigger(fromClick) {
+      if (fromClick) nextRawr = tNow + 8 + Math.random() * 6;
     }
-
-    function trigger() {
-      if (calm()) {
-        clearTimeout(stillRawrT);
-        placeTag(s.x, s.y, s.flip);
-        tag.style.opacity = '0.95';
-        stillRawrT = setTimeout(() => { tag.style.opacity = '0'; }, 1200);
-        return;
-      }
-      rawrStart = tNow;
-      nextRawr = tNow + 7 + Math.random() * 5;
-    }
-    wireInteract(s, trigger);
+    const bubble = wireInteract(s, trigger);
 
     return {
       name: 'shark',
@@ -648,7 +704,7 @@ window.addEventListener('DOMContentLoaded', () => {
         dir = -1;
         s.frame(0);
         s.at(x, baseY(), dir);
-        tag.style.opacity = '0';
+        bubble.hide();
       },
       step(t, dt) {
         const sp = small() ? 32 : 48;
@@ -661,17 +717,10 @@ window.addEventListener('DOMContentLoaded', () => {
         s.at(x, y, dir);
 
         if (t >= nextRawr) {
-          rawrStart = t;
-          nextRawr = t + 8 + Math.random() * 6;
+          bubble.say(1.4);
+          nextRawr = t + 9 + Math.random() * 6;
         }
-        const u = t - rawrStart;
-        if (u >= 0 && u < 1.25) {
-          const op = u < 0.15 ? u / 0.15 : u < 0.95 ? 1 : 1 - (u - 0.95) / 0.3;
-          placeTag(x, y - u * 4, dir);
-          tag.style.opacity = (op * 0.94).toFixed(2);
-        } else if (tag.style.opacity !== '0') {
-          tag.style.opacity = '0';
-        }
+        bubble.tick(t);
       }
     };
   }
@@ -688,7 +737,7 @@ window.addEventListener('DOMContentLoaded', () => {
       return b;
     });
     let x = W * 0.30, dir = 1, puffT = -1, fromX = 0, flyDist = 0, stillPuff = 0;
-    const baseY = () => HORIZON + (H - HORIZON) * 0.57;
+    const baseY = () => HORIZON + (H - HORIZON) * 0.54;
 
     function trigger() {
       if (calm()) {
@@ -757,51 +806,246 @@ window.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // ---- 5. Leafy Sea Dragon (deep sea, freezes upright pretending to be kelp while glancing sideways)
-  function createDragon() {
-    const s = makeCritter('dragon', 'Leafy sea dragon', 10);
-    let x = W * 0.68, dir = -1, kelpT = -1, stillKelp = 0;
-    const baseY = () => HORIZON + (H - HORIZON) * 0.77;
+  // ---- 6. Underwater blue mermaid cat (upper-mid sea, slow tail strokes + lazy roll & bubble bat on click/tap)
+  function createMercat() {
+    const s = makeCritter('mercat', 'Underwater blue mermaid cat', 9);
+    const bub = document.createElement('span');
+    bub.className = 'bubble';
+    bub.setAttribute('aria-hidden', 'true');
+    bub.style.zIndex = '10';
+    stage.appendChild(bub);
+    let x = W * 0.68, dir = -1, playT = -1, nextAuto = 15 + Math.random() * 8, stillPlay = 0;
+    const baseY = () => HORIZON + (H - HORIZON) * 0.15;
 
     function trigger() {
       if (calm()) {
-        stillKelp = 1; s.frame(6);
-        setTimeout(() => { if (calm()) { stillKelp = 0; s.frame(0); } }, 1800);
+        stillPlay = 1; s.frame(5);
+        setTimeout(() => { if (calm()) { stillPlay = 0; s.frame(0); } }, 1500);
         return;
       }
-      if (kelpT < 0) kelpT = tNow;
+      if (playT < 0) playT = tNow;
     }
     wireInteract(s, trigger);
 
     return {
-      name: 'dragon',
+      name: 'mercat',
       resize() { s.resize(); x = clamp(x, 12, W - s.w - 12); },
       placeStill() {
-        x = small() ? W * 0.56 : W * 0.64;
-        s.frame(stillKelp ? 6 : 0);
-        s.at(x, baseY(), -1);
+        x = small() ? W * 0.56 : W * 0.66;
+        s.frame(stillPlay ? 5 : 0);
+        s.at(x, baseY(), -1, 0);
+        bub.style.opacity = '0';
       },
       step(t, dt) {
-        const sp = small() ? 20 : 28;
-        const y = baseY() + Math.sin(t * 0.8 + 0.5) * 6;
-        if (kelpT < 0) {
+        const sp = small() ? 24 : 34;
+        const y = baseY() + Math.sin(t * 0.95 + 0.8) * 5;
+        if (playT < 0 && t >= nextAuto) {
+          playT = t; nextAuto = t + 16 + Math.random() * 9;
+        }
+        if (playT >= 0) {
+          const u = t - playT;
+          x = clamp(x + dir * sp * 0.25 * dt, 14, W - s.w - 14);
+          // Lazy roll tilt while batting playfully at the bubble
+          const roll = u < 1.65 ? Math.sin((u / 1.65) * Math.PI) * (dir > 0 ? -24 : 24) : 0;
+          s.frame(u < 0.52 ? 4 : u < 1.35 ? 5 : u < 2.0 ? 6 : 7);
+          s.at(x, y, dir, roll);
+          const q = (u - 0.3) / 1.5;
+          const r = 6.5 * (s.k / 2.0);
+          bub.style.width = bub.style.height = r + 'px';
+          bub.style.opacity = q > 0 && q < 1 ? (0.8 * (1 - q)).toFixed(2) : '0';
+          const bx = x + (dir > 0 ? s.w * 0.92 + q * 10 : s.w * 0.08 - q * 10);
+          const by = y + s.h * 0.34 - q * 28;
+          bub.style.transform = `translate(${px(bx)}px,${px(by)}px)`;
+          if (u > 2.4) { playT = -1; bub.style.opacity = '0'; }
+        } else {
           x += dir * sp * dt;
-          if (x > W - s.w - (small() ? 20 : 54)) dir = -1;
-          if (x < (small() ? 20 : 54)) dir = 1;
-          s.frame(swim(t, 1.65));
+          const margin = small() ? 18 : 52;
+          if (x > W - s.w - margin) dir = -1;
+          if (x < margin) dir = 1;
+          s.frame(swim(t, 2.1));
+          s.at(x, y, dir, 0);
+        }
+      }
+    };
+  }
+
+  // ---- 7. Orca with weighted vest and glasses (mid-lower sea, weighted dip + glasses glint & strong upward surge)
+  function createOrca() {
+    const s = makeCritter('orca', 'Orca wearing a weighted vest and glasses', 10);
+    const bubbles = Array.from({ length: 6 }, () => {
+      const b = document.createElement('span');
+      b.className = 'bubble';
+      b.setAttribute('aria-hidden', 'true');
+      b.style.zIndex = '9';
+      stage.appendChild(b);
+      return b;
+    });
+    let x = W * 0.22, dir = 1, dipT = -1, stillGlint = 0;
+    const baseY = () => HORIZON + (H - HORIZON) * 0.41;
+
+    function trigger() {
+      if (calm()) {
+        stillGlint = 1; s.frame(4);
+        setTimeout(() => { if (calm()) { stillGlint = 0; s.frame(0); } }, 1400);
+        return;
+      }
+      if (dipT < 0) dipT = tNow;
+    }
+    wireInteract(s, trigger);
+
+    return {
+      name: 'orca',
+      resize() { s.resize(); x = clamp(x, 12, W - s.w - 12); },
+      placeStill() {
+        x = small() ? W * 0.16 : W * 0.22;
+        s.frame(stillGlint ? 4 : 0);
+        s.at(x, baseY(), 1);
+        bubbles.forEach(b => b.style.opacity = '0');
+      },
+      step(t, dt) {
+        const sp = small() ? 26 : 38;
+        const y = baseY() + Math.sin(t * 0.9 + 1.9) * 5;
+        if (dipT < 0) {
+          x += dir * sp * dt;
+          const margin = small() ? 20 : 56;
+          if (x > W - s.w - margin) dir = -1;
+          if (x < margin) dir = 1;
+          s.frame(swim(t, 1.9));
           s.at(x, y, dir);
         } else {
-          const u = t - kelpT;
-          s.frame(u < 0.85 ? 4 : u < 1.65 ? 5 : u < 2.45 ? 6 : u < 3.0 ? 5 : 4);
+          const u = t - dipT;
+          const dy = u < 0.8 ? Math.sin((u / 0.8) * Math.PI / 2) * 11 : u < 1.95 ? 11 * (1 - (u - 0.8) / 1.15) - Math.sin(((u - 0.8) / 1.15) * Math.PI) * 8 : 0;
+          x = clamp(x + dir * sp * (u < 0.8 ? 0.45 : 1.35) * dt, 16, W - s.w - 16);
+          s.frame(u < 0.45 ? 4 : u < 0.95 ? 5 : u < 1.4 ? 6 : swim(t, 1.25));
+          s.at(x, y + dy, dir);
+          bubbles.forEach((b, i) => {
+            const q = (u - 0.72) * 1.4 - i * 0.13;
+            const r = (4 + (i % 3) * 2.2) * (s.k / 2.0);
+            b.style.width = b.style.height = r + 'px';
+            b.style.opacity = q > 0 && q < 1 ? (0.72 * (1 - q)).toFixed(2) : '0';
+            const bx = x + (dir > 0 ? s.w * 0.16 : s.w * 0.84) - dir * i * 6;
+            const by = y + dy + s.h * 0.55 - q * 32;
+            b.style.transform = `translate(${px(bx)}px,${px(by)}px)`;
+          });
+          if (u > 2.15) { dipT = -1; bubbles.forEach(b => b.style.opacity = '0'); }
+        }
+      }
+    };
+  }
+
+  // ---- 7. Megalodon (deep sea, cavernous jaw chomp & bubble surge on click/tap)
+  function createMegalodon() {
+    const s = makeCritter('megalodon', 'Small shark wearing mustache nose glasses', 10);
+    const bubbles = Array.from({ length: 6 }, () => {
+      const b = document.createElement('span');
+      b.className = 'bubble';
+      b.setAttribute('aria-hidden', 'true');
+      b.style.zIndex = '9';
+      stage.appendChild(b);
+      return b;
+    });
+    let x = W * 0.52, dir = -1, chompT = -1, stillChomp = 0;
+    const baseY = () => HORIZON + (H - HORIZON) * 0.66;
+
+    function trigger() {
+      if (calm()) {
+        stillChomp = 1; s.frame(5);
+        setTimeout(() => { if (calm()) { stillChomp = 0; s.frame(0); } }, 1500);
+        return;
+      }
+      if (chompT < 0) chompT = tNow;
+    }
+    wireInteract(s, trigger);
+
+    return {
+      name: 'megalodon',
+      resize() { s.resize(); x = clamp(x, 12, W - s.w - 12); },
+      placeStill() {
+        x = small() ? W * 0.42 : W * 0.52;
+        s.frame(stillChomp ? 5 : 0);
+        s.at(x, baseY(), -1);
+        bubbles.forEach(b => b.style.opacity = '0');
+      },
+      step(t, dt) {
+        const sp = small() ? 22 : 34;
+        const y = baseY() + Math.sin(t * 0.75 + 2.6) * 5;
+        if (chompT < 0) {
+          x += dir * sp * dt;
+          const margin = small() ? 16 : 56;
+          if (x > W - s.w - margin) dir = -1;
+          if (x < margin) dir = 1;
+          s.frame(swim(t, 2.2));
           s.at(x, y, dir);
-          if (u > 3.55) kelpT = -1;
+        } else {
+          const u = t - chompT;
+          x = clamp(x + dir * sp * (u < 1.05 ? 0.35 : 1.45) * dt, 12, W - s.w - 12);
+          s.frame(u < 0.42 ? 4 : u < 1.08 ? 5 : u < 1.5 ? 6 : swim(t, 1.4));
+          s.at(x, y, dir);
+          bubbles.forEach((b, i) => {
+            const q = (u - 1.02) * 1.45 - i * 0.12;
+            const r = (4 + (i % 3) * 2.5) * (s.k / 2.2);
+            b.style.width = b.style.height = r + 'px';
+            b.style.opacity = q > 0 && q < 1 ? (0.74 * (1 - q)).toFixed(2) : '0';
+            const bx = x + (dir > 0 ? s.w * 0.86 : s.w * 0.14) - dir * i * 5;
+            const by = y + s.h * 0.56 - q * 34;
+            b.style.transform = `translate(${px(bx)}px,${px(by)}px)`;
+          });
+          if (u > 2.2) { chompT = -1; bubbles.forEach(b => b.style.opacity = '0'); }
+        }
+      }
+    };
+  }
+
+  // ---- 8. Crab with curly dark hair holding a wooden baseball bat (sea floor among kelp, relaxed practice swing on click/tap)
+  function createCrab() {
+    const s = makeCritter('crab', 'Crab with curly dark hair holding a wooden baseball bat', 11);
+    let x = W * 0.28, dir = 1, tossT = -1, nextAuto = 13 + Math.random() * 7, stillToss = 0;
+    const baseY = () => HORIZON + (H - HORIZON) * 0.81;
+
+    function trigger() {
+      if (calm()) {
+        stillToss = 1; s.frame(5);
+        setTimeout(() => { if (calm()) { stillToss = 0; s.frame(0); } }, 1400);
+        return;
+      }
+      if (tossT < 0) tossT = tNow;
+    }
+    wireInteract(s, trigger);
+
+    return {
+      name: 'crab',
+      resize() { s.resize(); x = clamp(x, 12, W - s.w - 12); },
+      placeStill() {
+        x = small() ? W * 0.16 : W * 0.26;
+        s.frame(stillToss ? 5 : 0);
+        s.at(x, baseY(), 1);
+      },
+      step(t, dt) {
+        const sp = small() ? 22 : 32;
+        const y = baseY() + Math.sin(t * 1.8 + 0.4) * 3;
+        if (tossT < 0 && t >= nextAuto) {
+          tossT = t; nextAuto = t + 14 + Math.random() * 8;
+        }
+        if (tossT >= 0) {
+          const u = t - tossT;
+          x = clamp(x + dir * sp * 0.12 * dt, 16, W - s.w - 16);
+          s.frame(u < 0.42 ? 4 : u < 1.25 ? 5 : u < 1.95 ? 6 : 7);
+          s.at(x, y, 1);
+          if (u > 2.35) tossT = -1;
+        } else {
+          x += dir * sp * dt;
+          const margin = small() ? 18 : 54;
+          if (x > W - s.w - margin) dir = -1;
+          if (x < margin) dir = 1;
+          s.frame(swim(t, 1.35));
+          s.at(x, y, 1);
         }
       }
     };
   }
 
   resizeBg();
-  const actors = [createHamster(), createTurtle(), createShark(), createPuffer(), createDragon()];
+  const actors = [createHamster(), createTurtle(), createMercat(), createShark(), createOrca(), createPuffer(), createMegalodon(), createCrab()];
 
   let tNow = 0, lastNow = performance.now();
   function frame(now) {
@@ -811,6 +1055,7 @@ window.addEventListener('DOMContentLoaded', () => {
       tNow += dt;
       drawBg(tNow);
       for (const a of actors) a.step(tNow, dt);
+      for (const b of bubbles) b.tick(tNow);
     }
     requestAnimationFrame(frame);
   }
