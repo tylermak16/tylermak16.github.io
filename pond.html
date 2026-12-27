@@ -1,234 +1,80 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pond | Tyler Mak</title>
-<meta name="description" content="A small game about overfitting: shape the water so that each fish sits in its own color, then see where new fish land.">
-<meta name="theme-color" content="#0a4654"><script>try{if(JSON.parse(localStorage.getItem('pond:look'))==='day'){document.documentElement.className='day';document.querySelector('meta[name=theme-color]').content='#dcefe6'}}catch{}</script><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="game-frame.css">
-<style>
-:root{--rose:#ff9d85;--best:#ffe6a3;--gd:#ffb3e0;--line-you:#f2fffd}
-body{display:grid;grid-template:auto auto auto auto auto/minmax(0,1fr);justify-items:center;align-content:start;padding:max(4px,env(safe-area-inset-top)) 0 12px;gap:8px}
-.gh,#top,#pond-wrap,#net-wrap,#bottom{position:relative;width:min(100% - 20px,460px)}
-#goal{font-size:15.5px;line-height:1.32;color:#e4f1fa}
-#status{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:28px;font-variant-numeric:tabular-nums}
-#sc-train{font-size:15px;color:var(--muted)}
-#sc-train b{font-size:21px;font-weight:650;color:var(--ink)}
-#sc-train.perfect b{color:var(--gold)}
-.legend{display:flex;gap:13px;font-size:14px;color:var(--muted)}
-.leg,.ek{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.leg svg{width:24px;height:14px}
-.leg .dart{fill:#9fe6bd}.leg .sun{fill:#c6b2ff}
-.look-btn{width:36px;padding:0}
-.look-btn .moon,html.day .look-btn .sun-i{display:none}
-html.day .look-btn .moon{display:block}
-.ek i{width:18px;height:0;border-top:2.4px solid var(--line-you)}
-.ek.dash i{border-top:2.4px dashed var(--best)}
-.ek.dash-w i{border-top:2.4px dashed var(--line-you)}
-.ek.gd i{border-top-color:var(--gd)}
-.ek.best i{border-top-color:var(--best)}
-#edge-legend{display:none}
-.done #edge-legend{display:flex}
-.done #fish-legend,.done #goal{display:none}
-
-#pond-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
-#pond-box{position:relative;border-radius:22px;overflow:hidden;border:1px solid #a3d5e04d;background:#031222;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#pond{display:block;width:100%;height:100%}
-#pond-tools{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px}
-.done #pond-tools{display:none}
-#nudge-line{display:none;text-align:center;font-size:15.5px;font-weight:600;color:#d8fff9;padding:2px 0}
-#nudge-line.show{display:block}
-#pond-bar{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-#pond-bar .pill{padding:0 16px}
-#pond-bar small{font-size:13px;font-weight:400;color:var(--muted)}
-#add-bend.lit{background:var(--aqua);border-color:var(--aqua);color:#031931;animation:bendPulse 1.5s ease-in-out infinite}
-#add-bend.lit small{color:#031931}
-#add-bend.soft{border-color:var(--aqua);animation:bendPulse 1.8s ease-in-out 3}
-@keyframes bendPulse{0%,100%{box-shadow:0 0 0 2px color-mix(in srgb,var(--aqua) 20%,transparent),0 0 14px color-mix(in srgb,var(--aqua) 33%,transparent)}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--aqua) 33%,transparent),0 0 26px color-mix(in srgb,var(--aqua) 60%,transparent)}}
-#one-bend{display:flex;align-items:center;gap:16px;font-size:14.5px;color:var(--muted)}
-#one-bend b{color:var(--ink);font-weight:600}
-
-#net-wrap{border:1px solid #a3d5e028;border-radius:16px;background:#04162966;padding:4px 10px 6px}
-.net-top{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;color:var(--muted)}
-#weights-btn{min-height:32px;padding:0 6px;color:var(--muted)}
-#weights-btn.on{color:var(--aqua)}
-#net-box{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
-#net{display:block;width:100%}
-.done #net-wrap{display:none}
-
-#acts{justify-content:center}
-#test-btn{flex:1 1 auto;max-width:300px;min-height:48px;font-size:16px}
-#end{display:none}
-.done #end{display:block}
-.done #acts{display:none}
-#rnew{color:var(--gold)}
-#hint-edge{font-size:14px;color:var(--muted);margin:8px 0 5px}
-#compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
-.cmp{border:1px solid #a3d5e03d;border-radius:16px;background:#04162988;padding:8px 10px 9px;text-align:left;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;justify-content:flex-end}
-.cmp:hover{border-color:#a3d5e088}
-.cmp[aria-pressed=true]{border-color:var(--aqua);background:#0c455388}
-.cmp .lbl{display:block;font-size:13px;line-height:1.2;color:var(--muted)}
-.cmp .big{display:block;font-size:22px;font-weight:650;line-height:1.25}
-.cmp .sub{display:block;font-size:12.5px;color:#c9dbe8;line-height:1.3}
-.cmp.best .big{color:var(--best)}
-
-/* Day: the same page in soft light. Dusk keeps the site's dark page. */
-html.day{--ink:#102f35;--muted:#3d585d;--aqua:#0a685c;--gold:#7d5300;--rose:#a93a26;--best:#23343a;--gd:#96285f;--line-you:#fff;--line:#1d4a4a30;color-scheme:light;background:#f3efe5}
-html.day body{background:linear-gradient(#d9eee4 0,#e9f2e9 28%,#f4f1e7 64%,#f3efe5)}
-html.day .rays{opacity:.9}
-html.day .rays::before{background:repeating-linear-gradient(101deg,#fff0 0 70px,#ffffff80 96px,#fff0 140px 190px,#ffffff55 214px,#fff0 250px 330px)}
-html.day :focus-visible{outline-color:#8a4b00}
-html.day .gbtn{border-color:#1d4a4a55;background:#ffffffa6}
-html.day .gbtn:hover,html.day .pill:hover:not(:disabled){background:#fff}
-html.day .seg{border-color:#1d4a4a3d;background:#ffffff80}
-html.day .seg button[aria-pressed=true]{background:#cfe8da;box-shadow:inset 0 0 0 1px #0a685c80}
-html.day .pill{border-color:#0a685c80;background:#ffffffb3}
-html.day .pill.go{background:#0a685c;border-color:#0a685c;color:#fff}
-html.day .pill.go:hover:not(:disabled){background:#084f46;border-color:#084f46}
-html.day #goal{color:#1b3b41}
-html.day .gm-switches button[aria-pressed=false]{opacity:.72!important}
-html.day .leg .dart{fill:#1f6a4a}
-html.day .leg .sun{fill:#5a3ea4}
-html.day #pond-box{border-color:#1d4a4a2e;background:#dcebdc;box-shadow:0 16px 38px #2a3c2e22}
-html.day #nudge-line{color:#08554b}
-html.day #add-bend.lit,html.day #add-bend.lit small{color:#fff}
-html.day #add-bend.lit{background:#0a685c}
-html.day #net-wrap,html.day .cmp{border-color:#1d4a4a30;background:#ffffff8c}
-html.day .cmp:hover{border-color:#1d4a4a80}
-html.day .cmp[aria-pressed=true]{border-color:var(--aqua);background:#d6ecdf}
-html.day .cmp .sub{color:#35525a}
-html.day .ek i{filter:drop-shadow(0 0 1px #173a30)}
-html.day dialog#helpDlg{background:#fbf9f2;border-color:#8fae9f;box-shadow:0 24px 60px #1c302055}
-html.day dialog#helpDlg::backdrop{background:#d9e6dccc}
-html.day #slideWrap{background:#eef3e8;border-color:#1d4a4a2e}
-html.day #slideText{color:#1b3b41}
-html.day #dots button::after{background:#1d4a4a45}
-html.day #dots button[aria-current=true]::after{background:var(--aqua)}
-
-@media (min-width:900px){
-  body{grid-template:1fr auto auto auto auto 1fr/372px auto;column-gap:clamp(28px,4.5vw,72px);row-gap:14px;justify-content:center;justify-items:start;align-content:center;padding:14px 24px}
-  .gh,#top,#net-wrap,#bottom{width:372px}
-  .gh{grid-area:2/1}#top{grid-area:3/1}#bottom{grid-area:4/1}#net-wrap{grid-area:5/1}
-  #goal{font-size:17px}
-  #acts{justify-content:flex-start}#test-btn{flex:0 0 auto}
-  #pond-wrap{grid-area:1/2/7/3;width:auto;align-self:center}
-  #pond-tools{min-height:96px}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pond | Tyler Mak</title>
+<meta name="description" content="Draw a net around the right fish. Three new ponds every day, and an endless mode with trickier fish.">
+<meta name="theme-color" content="#0a4450"><link rel="icon" type="image/svg+xml" href="favicon.svg"><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(#0a4450,#06263a 45%,#030b18);color:#eaf4f4;font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{width:min(1080px,94%);margin:0 auto;padding:22px 0;display:grid;grid-template-columns:290px minmax(0,1fr);gap:36px;align-items:center;min-height:100vh}
+h1{font-size:40px;line-height:1.2;margin:0;letter-spacing:-.03em}h1 i{color:#6fe0e6;font-style:normal}#day{color:#8fb0b6;margin:0 0 12px}
+button{font:600 15px system-ui;color:inherit;background:#0b2c3f;border:1px solid #28566a;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}button:hover{border-color:#6fe0e6}button:focus-visible,#cv:focus-visible{outline:2px solid #ffd873;outline-offset:2px}button[aria-pressed=true]{background:#174c5f;border-color:#fac775}button.go{background:#fac775;color:#10222c;border-color:#fac775}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}#tabs button{padding:4px 6px;line-height:1.25}#tabs button:last-child{grid-column:1/-1}#tabs small{display:block;font-weight:500;font-size:12px;color:#a9c6ca}#tabs button.done small{color:#ffd873}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+#key,#koi{display:flex;flex-wrap:wrap}#key{gap:4px 14px;margin:0 0 8px}#key span{display:flex;align-items:center;gap:4px;font-weight:700;font-size:17px}#key canvas{width:44px;height:34px}#key .t{font-weight:500;font-size:14px;line-height:1.3;color:#d5e6e8;flex-basis:100%}.up{color:#9ff0c4}.dn{color:#ff8080}
+#koi{gap:4px;margin:0 0 12px}#koi span{display:flex;flex-direction:column;align-items:center;min-width:42px;padding:3px 5px;border-radius:8px;border:1px solid #1d4456;color:#8fb0b6;font-size:15px;line-height:1.25}#koi span.on{border-color:#ffd873;background:#3a3418;color:#ffd873}#koi b{font-size:12px;font-weight:600}
+#sc{font-size:64px;line-height:1;font-weight:700;color:#fac775}#sum{font-size:17px;min-height:26px;margin:0 0 8px}
+.bar{position:relative;height:10px;border-radius:5px;background:#0b2c3f;margin:0 0 6px}.bar i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:#fac775}.bar b{position:absolute;top:-4px;width:3px;height:18px;background:#fff}.bar u{position:absolute;top:-4px;width:3px;height:18px;background:#6fe0e6}
+#bk{color:#a9c6ca;font-size:14px;min-height:22px}#bk.gold{color:#ffe08a}
+#wrap{position:relative}#cv{display:block;width:min(100%,calc(100vh - 44px));aspect-ratio:1;margin:auto;border-radius:18px;touch-action:none;cursor:grab}
+#back{display:inline-flex;align-items:center;gap:4px;min-height:36px;color:#a9c6ca;text-decoration:none;font-size:15px}#back:hover{color:#6fe0e6}#back svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}@media(max-width:760px){#back{min-height:26px;font-size:14px;align-self:start}}[hidden]{display:none!important}
+dialog{width:min(500px,94vw);border:1px solid #2f6a7c;border-radius:18px;background:#082536;color:#eaf4f4;padding:16px 18px;box-shadow:0 24px 70px rgba(0,0,0,.55)}dialog::backdrop{background:rgba(2,10,18,.62)}#dt{display:flex;align-items:center;justify-content:space-between}#dt h2{margin:0;font-size:24px;letter-spacing:-.02em}#dt button{border:0;background:none;font-size:26px;width:44px;padding:0}#scv{display:block;width:100%;aspect-ratio:100/54;border-radius:12px;margin:6px 0 10px}#stx{margin:0 0 12px;min-height:3em;color:#d5e6e8}#df{display:flex;align-items:center;justify-content:space-between}#dots{display:flex;gap:7px}#dots i{width:8px;height:8px;border-radius:50%;background:#28566a}#dots i.on{background:#fac775}
+.name{background:none;border:0;padding:0;min-height:0;text-align:left;font-weight:500;font-size:14px;line-height:1.3;color:#d5e6e8}.name b{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){
+  main{width:95%;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:6px 0 10px;min-height:0}
+  section,#top{display:contents}
+  h1{font-size:21px;line-height:1.15}
+  #day{position:absolute;right:2.5%;top:8px;margin:0;font-size:12px}
+  #tabs{grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0 5px}
+  #tabs button:last-child{grid-column:auto}
+  #tabs button{font-size:13px;min-height:36px;padding:2px 4px;line-height:1.15}
+  #tabs small{font-size:11px}
+  #key{gap:1px 8px;margin:0 0 3px}
+  #key canvas{width:28px;height:22px}
+  #key span{font-size:14px;gap:2px}
+  #key .t{font-size:12px;line-height:1.2}
+  #key .t canvas{width:24px;height:19px}
+  .name{font-size:12px;line-height:1.2}
+  #koi{gap:3px;margin:0 0 4px}
+  #koi span{min-width:0;flex:1;padding:1px 2px;font-size:12px;line-height:1.15}
+  #koi b{font-size:10px}
+  #line{display:flex;align-items:baseline;gap:10px}
+  #sc{font-size:30px}
+  #sum{font-size:14px;min-height:20px;margin:0}
+  .bar{height:7px;margin:2px 0 3px}
+  .bar b,.bar u{top:-3px;height:13px}
+  #bk{font-size:12px;min-height:17px;margin:0 0 4px}
+  #wrap{order:1}
+  #cv{width:min(100%,calc(100svh - 265px));border-radius:14px}
+  .row{order:2;gap:6px;margin:6px 0 0}
+  .row button{min-height:36px;padding:0 10px;font-size:13px;flex:1 1 auto}
 }
-@media (max-width:899px) and (max-height:690px){
-  body{gap:5px}#pond-wrap{gap:4px}#goal{font-size:14.5px}#pond-bar .pill{min-height:40px}#test-btn{min-height:44px}#one-bend .link{min-height:36px}
-  #hint-edge{margin:3px 0}.cmp{padding:5px 8px 6px}#compare{margin-bottom:6px}
+@media(max-width:760px) and (max-height:760px){
+  #cv{width:min(100%,calc(100svh - 250px))}
+  #sc{font-size:26px}
+  #tabs button{min-height:33px}
+  .row button{min-height:34px;font-size:12px;padding:0 8px}
 }
-</style>
-</head>
-<body data-game="pond">
-<div class="rays"></div>
-<header class="gh">
-  <nav class="gnav"><a class="back" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Games</a><button class="gbtn look-btn" id="lookBtn" type="button"><svg class="sun-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z"/></svg></button><button class="gbtn" id="helpBtn" type="button">Help</button></nav>
-  <h1>Pond<span>.</span></h1>
-  <div class="seg" role="group" aria-label="Which pond"><button type="button" id="segToday" aria-pressed="false">Today</button><button type="button" id="segPrac" aria-pressed="false">Practice</button></div>
-</header>
-
-<section id="top">
-  <p id="goal"></p>
-  <p class="sr" id="said" aria-live="polite"></p>
-</section>
-
-<div id="pond-wrap">
-  <div id="status">
-    <span id="sc-train"></span>
-    <div class="legend" id="fish-legend">
-      <span class="leg"><svg viewBox="0 0 24 14" aria-hidden="true"><path class="dart" d="M22 7C20 3.6 13 4.2 8 6.2C5 5.6 3 2.4 1 2.6C3 4.6 3.6 6 4.4 7C3.600 8 3 9.4 1 11.4C3 11.6 5 8.400 8 7.8C13 9.8 20 10.4 22 7Z"/></svg>Dart</span>
-      <span class="leg"><svg viewBox="0 0 24 14" aria-hidden="true"><path class="sun" d="M22 7C22 2.800 18 1.6 14 1.6C11 1.6 8.600 3.400 7 5.4C5.400 4.4 3 2.400 2 4C.8 5.800 .8 8.200 2 10C3 11.600 5.400 9.600 7 8.600C8.600 10.600 11 12.400 14 12.400C18 12.400 22 11.200 22 7Z"/></svg>Sunfish</span>
-    </div>
-    <div class="legend" id="edge-legend"></div>
-  </div>
-  <div id="pond-box">
-    <canvas id="pond" tabindex="0" role="application" aria-label="Pond with two colors of water. Drag a corner. Drag an edge to slide it. Keyboard: Tab or Left and Right chooses a corner or piece, arrows move it, A adds a bend, S swaps colors, Enter lets new fish in."></canvas>
-  </div>
-  <div id="pond-tools">
-    <p id="nudge-line" role="status" aria-live="polite"></p>
-    <div id="pond-bar">
-      <button class="pill" id="add-bend" type="button"></button>
-      <button class="pill" id="swap-all" type="button">Swap colors</button>
-    </div>
-    <div id="one-bend" hidden><b id="one-name"></b><button class="link" id="flip-one" type="button">Flip</button><button class="link" id="rm-bend" type="button">Remove a bend</button></div>
-  </div>
-</div>
-
-<section id="bottom">
-  <div class="acts" id="acts">
-    <button class="pill" id="undo" type="button" hidden>Undo</button>
-    <button class="pill go" id="test-btn" type="button">Let new fish in</button>
-  </div>
-  <div id="end">
-    <div class="rhead"><div class="rbig" id="rnew"></div><div class="rsub" id="rsub"></div></div>
-    <p id="hint-edge">See each edge</p>
-    <div id="compare" role="group" aria-label="Compare edges">
-      <button class="cmp" data-view="user" aria-pressed="true" type="button"><span class="lbl">You</span><span class="big" id="c-user-new"></span><span class="sub" id="c-user-sub"></span></button>
-      <button class="cmp best" data-view="best" aria-pressed="false" type="button"><span class="lbl">Best edge</span><span class="big" id="c-best-new"></span><span class="sub" id="c-best-sub"></span></button>
-      <button class="cmp" data-view="gd" aria-pressed="false" type="button"><span class="lbl">Gradient descent</span><span class="big" id="c-gd-new"></span><span class="sub" id="c-gd-sub"></span></button>
-    </div>
-    <div class="acts">
-      <button class="pill go" id="next-btn" type="button">Next pond</button>
-      <button class="pill" id="copy" type="button">Copy result</button>
-      <button class="link" id="retry-btn" type="button">Try again</button>
-    </div>
-  </div>
-</section>
-
-<section id="net-wrap" aria-label="Your network">
-  <div class="net-top"><span>Each node makes one bend</span><button id="weights-btn" aria-pressed="false" type="button">Weights</button></div>
-  <div id="net-box"><canvas id="net"></canvas></div>
-</section>
-
-<dialog id="helpDlg" tabindex="-1" aria-labelledby="slideTitle">
-  <div class="dlg-top">
-    <h2 id="slideTitle"></h2>
-    <button class="xbtn" id="helpClose" type="button" aria-label="Close help">&times;</button>
-  </div>
-  <div id="slideWrap"><canvas id="slideCv" width="440" height="228"></canvas></div>
-  <p id="slideText"></p>
-  <div class="dlg-foot">
-    <button class="pill" id="slideBack" type="button">Back</button>
-    <div id="dots" role="group" aria-label="Help slides"></div>
-    <button class="pill go" id="slideNext" type="button">Next</button>
-  </div>
-  <p class="dlg-alt"><button class="link" id="first-btn" type="button">Play the two learning ponds again</button></p>
-</dialog>
-
-<script src="game-frame.js"></script>
-<script>
-'use strict';
-// ===== The look: water, fish, lily pads. No game rules here. =====
-// Kinds of fish: 0 Dart, 1 Sunfish, 2 Veiltail (kept for a third color).
+</style></head><body><main><section><a id="back" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Games</a><h1>Pond<i>.</i></h1><div id="day"></div><div id="tabs"></div><div id="key"></div><div id="koi"></div>
+<div id="line"><div id="sc">0</div><div id="sum" aria-live="polite" aria-atomic="true"></div></div><div class="bar"><i id="fill"></i><u id="goal"></u><b id="mark"></b></div><div id="bk" aria-live="polite"></div>
+<div class="row"><button id="next">Next pond</button><button id="again">Start over</button><button id="show" aria-pressed="false">Show the best net</button><button id="how">How to play</button><button id="mute" aria-pressed="false">Sound on</button></div></section>
+<div id="wrap"><canvas id="cv" tabindex="0" role="application" aria-label="Pond net. Drag the dots, or use keys 1 to 8 to pick a dot, A for all dots, and arrow keys to move."></canvas></div></main>
+<dialog id="dlg" aria-labelledby="dh"><div id="dt"><h2 id="dh"></h2><button id="dx" aria-label="Close">&times;</button></div><canvas id="scv" aria-hidden="true"></canvas><p id="stx" aria-live="polite"></p><div id="df"><button id="db">Back</button><div id="dots"></div><button id="dn" class="go">Next</button></div></dialog>
+<script>// The look: water, fish, lily pads, caustics (preserved from Pond).
 const PondLook = (() => {
   const P2I = Math.PI * 2;
   const LOOKS = {
-    day: {
-      water: [[201,229,197], [220,208,238], [248,208,192]], deep: [[170,210,172], [193,176,222], [236,180,163]],
-      caustic: [255,253,240], causticA: 0.34, shadow: 'rgba(30,52,44,0.16)',
-      fish: [
-        { back:'#17503a', belly:'#4f9b72', fin:'rgba(42,112,80,0.72)', rim:'rgba(12,52,36,0.55)', spot:'rgba(214,246,224,0.75)', eye:'#06170f', ray:'rgba(220,245,228,0.35)' },
-        { back:'#44287f', belly:'#8a6ac6', fin:'rgba(104,76,170,0.70)', rim:'rgba(48,26,96,0.55)', spot:'rgba(236,226,255,0.75)', eye:'#120a28', ray:'rgba(236,228,255,0.35)' },
-        { back:'#a83f2a', belly:'#e8836a', fin:'rgba(214,98,74,0.62)', rim:'rgba(112,38,24,0.5)', spot:'rgba(255,228,218,0.75)', eye:'#2c0e06', ray:'rgba(255,230,220,0.4)' }
-      ],
-      pale: [
-        { back:'#d3ead0', belly:'#f4faee', fin:'rgba(232,246,226,0.82)', rim:'rgba(70,116,84,0.70)', eye:'#5d7f68' },
-        { back:'#ded3f4', belly:'#f8f4fd', fin:'rgba(238,232,251,0.82)', rim:'rgba(104,86,148,0.70)', eye:'#75669b' },
-        { back:'#fbd9cd', belly:'#fff4ef', fin:'rgba(255,232,224,0.82)', rim:'rgba(160,90,72,0.70)', eye:'#97695c' }
-      ],
-      pad: ['#b7d69f', '#8cb879', '#6c9a5e'], vein: 'rgba(240,250,226,0.45)', bloom: '#fbe3da', heart: '#f0bd52'
-    },
     dusk: {
-      water: [[39,75,65], [60,49,90], [89,53,57]], deep: [[27,56,48], [43,35,68], [64,37,43]],
+      water: [[36,82,68], [66,50,104], [118,56,48], [42,60,76]], deep: [[25,60,50], [47,35,78], [88,38,36], [28,42,58]],
       caustic: [165,190,202], causticA: 0.15, shadow: 'rgba(4,8,14,0.30)',
       fish: [
         { back:'#6fdcaa', belly:'#e2fff0', fin:'rgba(150,240,194,0.66)', rim:'rgba(214,255,234,0.6)', spot:'rgba(255,255,255,0.9)', eye:'#0b2b20', ray:'rgba(255,255,255,0.35)', glow:'#82ebb6' },
         { back:'#ac90f6', belly:'#efe8ff', fin:'rgba(190,168,255,0.66)', rim:'rgba(232,222,255,0.6)', spot:'rgba(255,255,255,0.9)', eye:'#1c1240', ray:'rgba(255,255,255,0.35)', glow:'#bca4ff' },
-        { back:'#ff9678', belly:'#ffe9e0', fin:'rgba(255,168,140,0.66)', rim:'rgba(255,224,214,0.6)', spot:'rgba(255,255,255,0.9)', eye:'#40140a', ray:'rgba(255,255,255,0.35)', glow:'#ffa282' }
+        { back:'#ff9678', belly:'#ffe9e0', fin:'rgba(255,168,140,0.66)', rim:'rgba(255,224,214,0.6)', spot:'rgba(255,255,255,0.9)', eye:'#40140a', ray:'rgba(255,255,255,0.35)', glow:'#ffa282' },
+        { back:'#f6b52e', belly:'#fff6d8', fin:'rgba(255,214,120,0.72)', rim:'rgba(255,246,214,0.75)', spot:'rgba(255,255,255,0.95)', eye:'#3a2404', ray:'rgba(255,255,255,0.4)', glow:'#ffd873' },
+        { back:'#1c222e', belly:'#ffffff', fin:'rgba(240,246,250,0.8)', rim:'rgba(255,255,255,0.9)', spot:'rgba(255,255,255,1)', eye:'#05080e', ray:'rgba(255,255,255,0.35)', glow:'#e8f4fa' }
       ],
       pale: [
         { back:'#93b3a1', belly:'#c3d8cc', fin:'rgba(163,190,176,0.74)', rim:'rgba(36,58,50,0.75)', eye:'#33463d' },
         { back:'#a597c6', belly:'#cdc5e2', fin:'rgba(174,162,204,0.74)', rim:'rgba(48,40,72,0.75)', eye:'#433b5c' },
-        { back:'#b89a96', belly:'#d6c4c0', fin:'rgba(192,168,164,0.72)', rim:'rgba(76,46,46,0.75)', eye:'#5a3c38' }
+        { back:'#b89a96', belly:'#d6c4c0', fin:'rgba(192,168,164,0.72)', rim:'rgba(76,46,46,0.75)', eye:'#5a3c38' },
+        { back:'#5d6a75', belly:'#87939c', fin:'rgba(104,118,130,0.62)', rim:'rgba(10,18,28,0.7)', eye:'#27323c' }
       ],
       pad: ['#4d7a68', '#365e51', '#27483f'], vein: 'rgba(196,232,216,0.20)', bloom: '#e9c8ca', heart: '#e8cf95'
     }
@@ -297,7 +143,7 @@ const PondLook = (() => {
   }
   // The light is laid over the small water picture, so the screen gets one picture per frame, not three.
   const light = canvas(144, 144), lg = light.getContext('2d', { alpha: false }), patterns = {};
-  function caustics(ctx, water, x, y, size, t, look) {
+  function caustics(ctx, water, x, y, size, t, look, over) {
     const S = light.width, p = patterns[look] || (patterns[look] = lg.createPattern(tile(look), 'repeat'));
     lg.setTransform(1, 0, 0, 1, 0, 0);
     lg.drawImage(water, 0, 0, S, S);
@@ -306,6 +152,7 @@ const PondLook = (() => {
       p.setTransform(new DOMMatrix([z, 0, 0, z, (t * vx * S) % (S * k), (t * vy * S) % (S * k)]));
       lg.fillStyle = p; lg.fillRect(0, 0, S, S);
     }
+    if (over) over(lg, S);                                // night, lantern light and dawn go into the same small picture
     ctx.drawImage(light, x, y, size, size);
   }
 
@@ -313,7 +160,9 @@ const PondLook = (() => {
   const SPEC = [
     { body: .70, wide: .120, a: .56, b: .95, ped: .026, amp: .075, k: 3.0, len: 1.00 },   // Dart: slim little koi
     { body: .72, wide: .265, a: .50, b: .66, ped: .050, amp: .050, k: 2.2, len: .84 },    // Sunfish: round and plump
-    { body: .52, wide: .150, a: .50, b: .80, ped: .030, amp: .055, k: 2.4, len: 1.20 }    // Veiltail: long veil
+    { body: .52, wide: .150, a: .50, b: .80, ped: .030, amp: .055, k: 2.4, len: 1.20 },   // Veiltail: long veil
+    { body: .71, wide: .185, a: .53, b: .80, ped: .038, amp: .060, k: 2.6, len: .92 },
+    { body: .70, wide: .215, a: .52, b: .72, ped: .045, amp: .055, k: 2.4, len: .95 }     // Unlit: one gray shape for every kind
   ];
   const N = 18;
   function spine(sp, L, ph) {
@@ -348,11 +197,11 @@ const PondLook = (() => {
     P.push([s.nose + a.w * .06, a.y - a.w * .55], [s.nose + a.w * .06, a.y + a.w * .55]);
     loop(g, P);
   }
-  function finPaths(g, sp, L, ph, s, draw) {
+  function finPaths(g, sp, L, ph, s, draw) { if (sp === 4) sp = 1;
     const end = s.pts[N], tx = end.x, ty = end.y, sw = Math.sin(ph - s.S.k - 1.1), sw2 = Math.sin(ph - s.S.k - 2.2), flap = Math.sin(ph - 1.2);
     const root = u => { let i = 0; while (i < N - 1 && s.pts[i].u < u) i++; return s.pts[i]; };
     // side fins
-    const F = [[.30, .17, .085, .9], [.30, .21, .12, .9], [.34, .24, .10, 1]][sp];
+    const F = [[.30, .17, .085, .9], [.30, .21, .12, .9], [.34, .24, .10, 1], [.30, .18, .10, .9]][sp];
     for (const side of [-1, 1]) {
       const p = root(F[0]), bx = p.x, by = p.y + side * p.w * .82, fl = F[1] * L, fw = F[2] * L, f = flap * side * L * .022;
       g.beginPath();
@@ -370,7 +219,7 @@ const PondLook = (() => {
       g.bezierCurveTo(tx - l * .62, y2 + sp_ * .18, tx - l * 1.02, y2 + sp_ * .45, tx - l, y2 + sp_);
       g.bezierCurveTo(tx - l * .5, y2 + sp_ * 1.05, tx - l * .35, y1 + sp_ * .35, tx + .03 * L, ty + w);
       g.closePath(); draw();
-    } else if (sp === 1) {                // short round fan
+    } else if (sp === 1 || sp === 3) {                // short round fan
       const l = .24 * L, sp_ = .19 * L, y2 = ty + sw * .07 * L, w = end.w;
       g.beginPath();
       g.moveTo(tx + .04 * L, ty - w);
@@ -440,7 +289,7 @@ const PondLook = (() => {
   function fish(ctx, x, y, ang, sp, sorted, L, phase, look, dpr, k = 1, lit = sorted ? 1 : 0) {
     const l = Math.round(L * SPEC[sp].len * 2) / 2;
     const f = ((Math.round(phase / P2I * FRAMES) % FRAMES) + FRAMES) % FRAMES, ph = f / FRAMES * P2I;
-    const im = sprite(`f${look}${sp}${+sorted}:${l}:${dpr}:${f}`, l, dpr, g => paintFish(g, sp, sorted, l, ph, look), [.58, .78, .70][sp]);
+    const im = sprite(`f${look}${sp}${+sorted}:${l}:${dpr}:${f}`, l, dpr, g => paintFish(g, sp, sorted, l, ph, look), [.58, .78, .70, .70, .74][sp]);
     const S = SPEC[sp];                                  // the shadow on the floor: a soft oval, cheap to draw
     ctx.fillStyle = LOOKS[look].shadow;
     ctx.beginPath(); ctx.ellipse(x + l * .09 * k + Math.cos(ang) * l * k * (.5 - S.body / 2), y + l * .17 * k + Math.sin(ang) * l * k * (.5 - S.body / 2), l * S.body * k / 2, l * S.wide * k * .9, ang, 0, P2I); ctx.fill();
@@ -495,2326 +344,274 @@ const PondLook = (() => {
   }
   return { LOOKS, PADS, water, caustics, fish, pads };
 })();
-</script>
-<script>
-'use strict';
+</script><script>function PondEngine(){
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const S=10,T=[];for(let k=0;k<S;k++){const t=k/S,q=t*t,c=q*t;T.push([2*c-3*q+1,(c-2*q+t)*.42,3*q-2*c,(c-q)*.42])}
+const curve=p=>{const o=[],n=p.length;for(let i=0;i<n;i++){const a=p[(i+n-1)%n],b=p[i],d=p[(i+1)%n],e=p[(i+2)%n];for(const[h0,h1,h2,h3]of T)o.push([h0*b[0]+h1*(d[0]-a[0])+h2*d[0]+h3*(e[0]-b[0]),h0*b[1]+h1*(d[1]-a[1])+h2*d[1]+h3*(e[1]-b[1])])}return o};
+const cr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+const cross=p=>{const n=p.length;for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){if(!i&&j===n-1)continue;const a=p[i],b=p[(i+1)%n],c=p[j],d=p[(j+1)%n];if(cr(a,b,c)*cr(a,b,d)<0&&cr(c,d,a)*cr(c,d,b)<0)return true}return false};
+const inside=(p,x,y)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])r=!r;return r};
+const mul=k=>k%2?1+(k+1)/2:1;
+// v: 0 wrong, 1 right, 3 big, 9 koi, 8 flipper
+function make(c){const R=rng(c.seed),n=c.n,sp=c.sp,C=[],B=[];for(let i=0;i<14;i++)C.push([R()*100,R()*100,i%2?1:-1]);for(let i=0;i<8;i++)B.push([R()*100,R()*100,i%2?1:-1]);
+const field=(L,x,y,w)=>L.reduce((s,q)=>s+q[2]*Math.exp(-((x-q[0])**2+(y-q[1])**2)/w/w),0),F=[];
+for(let t=0;F.length<n&&t<60000;t++){const x=5+R()*90,y=5+R()*90;if(F.every(f=>Math.hypot(f.x-x,f.y-y)>=sp))F.push({x:+x.toFixed(2),y:+y.toFixed(2),g:field(C,x,y,c.ls)})}
+const o=F.slice().sort((a,b)=>b.g-a.g),m=o.length;o.forEach((f,r)=>{f.v=r<m*.46?1:0;if(R()<.1)f.v=1-f.v;f.h=0});
+const put=(k,v,lo,hi,gap)=>{let g=gap;for(let q=0,t=0;q<k;){if(++t%400===0)g*=.85;const f=o[Math.floor(m*(lo+R()*(hi-lo)))];if(f.v>1||F.some(e=>e.v===v&&Math.hypot(e.x-f.x,e.y-f.y)<g))continue;f.v=v;q++}};
+put(Math.max(1,Math.floor(m/18)),3,.4,.9,sp*1.5);
+if(c.koi){if((c.kp===1||c.kp===2)&&c.koi>=4){const gk=c.kp===1?1:3,bk=c.koi-gk;let gx=0,gy=0,gc=0;for(const f of F)if(f.v===1||f.v===3){gx+=f.x;gy+=f.y;gc++}if(gc){gx/=gc;gy/=gc}const br=[];for(let i=0;i<m;i++){if(F[i].v>1)continue;let sc=0;for(let j=0;j<m;j++){if(i===j)continue;const dd=Math.hypot(F[i].x-F[j].x,F[i].y-F[j].y),w=Math.exp(-(dd*dd)/(sp*sp*12));if(F[j].v===0)sc+=w;else if(F[j].v===1||F[j].v===3)sc-=2.5*w}sc+=.04*Math.hypot(F[i].x-gx,F[i].y-gy);br.push([sc,i])}br.sort((a,b)=>b[0]-a[0]);let pg=0;for(let k=br.length-1;k>=0&&pg<gk;k--){const fi=br[k][1];if(F.every(e=>e.v!==9||Math.hypot(e.x-F[fi].x,e.y-F[fi].y)>=sp*1.8)){F[fi].v=9;pg++}}let pb=0,bg=sp*5.5;for(let p=0;p<4&&pb<bk;p++){for(const q of br){if(pb>=bk)break;const fi=q[1];if(F[fi].v<=1&&F.every(e=>e.v!==9||Math.hypot(e.x-F[fi].x,e.y-F[fi].y)>=bg)){F[fi].v=9;pb++}}bg*=.7}}else put(c.koi,9,0,1,Math.min(30,72/Math.sqrt(c.koi)))}
+if(c.flip)put(c.flip,8,.45,1,Math.min(34,60/Math.sqrt(c.flip)));
+for(const f of F){const g=field(B,f.x,f.y,c.ls*1.3)>0?1:0;f.h=f.v===9||f.v===8?0:g%(f.v?c.good.length:c.bad.length);delete f.g}
+return finish({K:c.K,sp,good:c.good,bad:c.bad,shy:!!c.shy,fish:F,koi:c.koi,flip:c.flip||0,seed:c.seed})}
+function finish(d){const F=d.fish;d.rf=d.sp*1.95;d.rs=d.sp*1.4;d.near=F.map((f,i)=>f.v===8||f.v===9&&d.shy?F.map((e,j)=>j).filter(j=>j!==i&&F[j].v<8&&Math.hypot(F[j].x-f.x,F[j].y-f.y)<(f.v===8?d.rf:d.rs)):null);d.sf=F.map((_,i)=>i).filter(i=>F[i].v===8);d.sk=F.map((_,i)=>i).filter(i=>F[i].v===9);return d}
+function score(d,q,full){const F=d.fish,n=F.length,fl=d.sf.length?new Uint8Array(n):null;if(fl)for(const i of d.sf)if(q[i])for(const j of d.near[i])fl[j]^=1;
+let pos=0,neg=0,k=0,all=0;for(let i=0;i<n;i++){const v=F[i].v;if(!q[i]||v>=8)continue;const w=fl&&fl[i]?(v?-v:1):(v||-1);w>0?pos+=w:neg-=w}
+const sc=full?new Uint8Array(n):null;for(const i of d.sk)if(q[i]){all++;let ok=1;if(d.shy)for(const j of d.near[i])if(q[j]){const b=fl&&fl[j]?F[j].v>0:F[j].v===0;if(b){ok=0;break}}if(ok)k++;else if(sc)sc[i]=1}
+const s=pos-neg,m=mul(k),t=s>0?s*m:s;return full?{pos,neg,k,all,m,total:t,fl,sc}:t}
+function solve(d,o,cb){const R=rng(d.seed^0x5bd1e995),G=()=>Math.sqrt(-2*Math.log(R()+1e-12))*Math.cos(6.283185*R()),K=d.K,F=d.fish,n=F.length,M=K*S,X=new Float64Array(M),Y=new Float64Array(M),q=new Uint8Array(n),fx=F.map(f=>f.x),fy=F.map(f=>f.y);
+const ev=p=>{let m=0,lx=1e9,hx=-1e9;for(let i=0;i<K;i++){const a=p[(i+K-1)%K],b=p[i],e=p[(i+1)%K],g=p[(i+2)%K];for(let k=0;k<S;k++){const h=T[k],x=h[0]*b[0]+h[1]*(e[0]-a[0])+h[2]*e[0]+h[3]*(g[0]-b[0]);X[m]=x;Y[m++]=h[0]*b[1]+h[1]*(e[1]-a[1])+h[2]*e[1]+h[3]*(g[1]-b[1]);if(x<lx)lx=x;if(x>hx)hx=x}}
+for(let i=0;i<n;i++){const x=fx[i],y=fy[i];let r=0;if(x>=lx&&x<=hx)for(let a=0,b=M-1;a<M;b=a++){const u=Y[a],v=Y[b];if(u>y!==v>y&&x<(X[b]-X[a])*(y-u)/(v-u)+X[a])r^=1}q[i]=r}return score(d,q)};
+let best=-99,bp=null;const runs=[];for(let r=0;r<o.runs;r++){const cx=25+R()*50,cy=25+R()*50;let p=Array.from({length:K},(_,i)=>[cx+10*Math.cos(i*6.28318/K),cy+10*Math.sin(i*6.28318/K)]),cur=ev(p),loc=cur;const T0=best>40?3:1.6,N=o.it;
+for(let it=0;it<N;it++){const t=T0*(1-it/N)+.02,z=p.map(v=>[v[0],v[1]]);if(R()<.08){const a=G()*8,b=G()*8;for(const v of z){v[0]+=a;v[1]+=b}}else{const v=z[Math.floor(R()*K)],w=R()<.3?13:3;v[0]+=G()*w;v[1]+=G()*w}
+if(z.some(v=>v[0]<3||v[0]>97||v[1]<3||v[1]>97)||cross(z))continue;const e=ev(z);if(e>=cur||R()<Math.exp((e-cur)/t)){cur=e;p=z;if(e>loc)loc=e;if(e>best&&!cross(curve(z))){best=e;bp=z}}}
+runs.push(loc);if(cb)cb({best,net:bp,done:false})}
+return{best,net:bp.map(v=>v.map(c=>+c.toFixed(4))),done:true,runs}}
+return{curve,cross,inside,mul,make,finish,score,solve,rng}}
 
-// ===== Utilities & Constants =====
-const $ = id => document.getElementById(id);
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const lerp = (a, b, t) => a + (b - a) * t;
-const outC = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
-const TAU = Math.PI * 2;
-const sound = GameFrame.sound;
-// Canvas colors for the two looks. All six digit hex, so that an alpha can be added.
-const THEMES = {
-  dusk: { acc:'#5bf4dc', warn:'#ffe08a', dart:'#9fe6bd', sun:'#c6b2ff', miss:'#ff9d85', best:'#ffe6a3', gd:'#ffb3e0',
-    line:'#f7fffb', halo:'#e6fff236', ink:'#f5fbff', soft:'#c2d8e6', faint:'#8aa5bb', edge:'#04192c', card:'#04192c', cardLine:'#a3d5e040',
-    dartFill:'#143c30', dartLit:'#2b7358', sunFill:'#2e2452', sunLit:'#594694', inFill:'#062233', knob:'#ffffff', endDot:'#cfeee2', slide:'#031426', on:'#04222a' },
-  day: { acc:'#0a685c', warn:'#9a6400', dart:'#24704e', sun:'#5f42ab', miss:'#b23d27', best:'#23343a', gd:'#96285f',
-    line:'#ffffff', halo:'#1f463847', ink:'#102f35', soft:'#35525a', faint:'#48666d', edge:'#2d5047', card:'#fdfcf7', cardLine:'#1d4a4a3d',
-    dartFill:'#d5ecd8', dartLit:'#b4dfbe', sunFill:'#e5ddf6', sunLit:'#cfc0ef', inFill:'#ffffff', knob:'#ffffff', endDot:'#e1f0e6', slide:'#eef3e8', on:'#ffffff' }
-};
-let look = 'dusk', TH = THEMES.dusk;
-const FONT = '"Segoe UI",system-ui,-apple-system,sans-serif';
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const D = new Date();
-const dayStr = [D.getFullYear(), D.getMonth()+1, D.getDate()].map(v => String(v).padStart(2,'0')).join('-');
-const dayNum = Math.floor(Date.UTC(D.getFullYear(), D.getMonth(), D.getDate()) / 864e5);
-const Q = new URLSearchParams(location.search);
-const LOOK_KEY = 'pond:look';
-const SEEN_HELP = 'pond:seen-help';
-const SEEN_DAILY_NUDGE = 'pond:daily-nudge';
-const FIRST_KEY = 'pond:first';
-const TODAY_KEY = 'pond:' + dayStr;
+// ----- sound: quiet water notes that climb as the net fills -----
+function PondSound(ctx,out){
+const rate=ctx.sampleRate,ir=ctx.createBuffer(2,rate*1.6|0,rate);for(let c=0;c<2;c++){const a=ir.getChannelData(c);let l=0;for(let i=0;i<a.length;i++){const u=i/a.length;l+=(Math.random()*2-1-l)*(.5-.38*u);a[i]=l*Math.pow(1-u,3.2)}}
+const master=ctx.createGain(),dry=ctx.createGain(),wet=ctx.createGain(),cv=ctx.createConvolver(),lp=ctx.createBiquadFilter(),comp=ctx.createDynamicsCompressor();cv.buffer=ir;master.gain.value=1.1;wet.gain.value=.55;lp.type='lowpass';lp.frequency.value=5200;comp.threshold.value=-16;comp.ratio.value=5;
+dry.connect(master);dry.connect(cv);cv.connect(wet);wet.connect(master);master.connect(lp);lp.connect(comp);comp.connect(out);
+const PENTA=[0,2,4,7,9],hz=n=>261.63*2**((PENTA[((n%5)+5)%5]+12*Math.floor(n/5))/12);
+// one drop: a sine that dips into its pitch, with a faint octave above
+function drop(f,t,v,len=.32,bend=1.25,type='sine'){for(const[m,a]of[[1,1],[2.003,.22]]){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f*m*bend,t);o.frequency.exponentialRampToValueAtTime(f*m,t+.045);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*a,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len*(m>1?.6:1));o.connect(g);g.connect(dry);o.start(t);o.stop(t+len+.03)}}
+function bell(f,t,v,len=1.3){for(const[m,a,l]of[[1,1,1],[2,.35,.7],[3.01,.12,.4]]){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*a,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+len*l);o.connect(g);g.connect(dry);o.start(t);o.stop(t+len*l+.03)}}
+// the right-fish sound, in several materials
+function part(f,t,v,len,type='sine',at=.003){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g);g.connect(dry);o.start(t);o.stop(t+len+.03);return o}
+const strings={};function string(f){const k=Math.round(f*10);if(strings[k])return strings[k];const n=rate*1.1|0,b=ctx.createBuffer(1,n,rate),a=b.getChannelData(0),p=Math.round(rate/f);let l=0;for(let i=0;i<p;i++){l+=((Math.random()*2-1)-l)*.45;a[i]=l}let m=0;for(let i=0;i<p;i++)m+=a[i]/p;for(let i=0;i<p;i++)a[i]-=m;for(let i=p;i<n;i++)a[i]=.4975*(a[i-p]+a[i-p+1>=i?i-p:i-p+1]);return strings[k]=b}
+const FISH={
+Kalimba:(f,t,v)=>{part(f,t,.15*v,.75);part(f*2,t,.025*v,.3);part(f*5.4,t,.03*v,.07)},
+Marimba:(f,t,v)=>{part(f/2,t,.2*v,.38);part(f*2,t,.05*v,.12);part(f*4.6,t,.014*v,.04)},
+Bubble:(f,t,v)=>{const o=part(f*.8,t,.17*v,.13,'sine',.012);o.frequency.setValueAtTime(f*.62,t);o.frequency.exponentialRampToValueAtTime(f*1.35,t+.1)},
+'Music box':(f,t,v)=>{part(f*2,t,.085*v,.9);part(f*4,t,.022*v,.45);part(f*8.2,t,.01*v,.1)},
+Harp:(f,t,v)=>{const o=ctx.createBufferSource(),g=ctx.createGain();o.buffer=string(f);g.gain.setValueAtTime(.42*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+1);o.connect(g);g.connect(dry);o.start(t);o.stop(t+1.05)},
+'Soft pop':(f,t,v)=>{const o=part(f*.5,t,.26*v,.075,'sine',.004);o.frequency.setValueAtTime(f*.85,t);o.frequency.exponentialRampToValueAtTime(f*.45,t+.05)},
+'Water drop':(f,t,v)=>drop(f,t,.13*v)};let pick='Kalimba';
+const up=n=>hz(Math.min(17,Math.floor(n*.6)+2));
+return{
+KINDS:Object.keys(FISH),use:k=>{if(FISH[k])pick=k},
+fish:(n,t,v=1)=>FISH[pick](up(n),t,v),
+big:(n,t,v=1)=>{FISH[pick](up(n),t,v*1.05);FISH[pick](up(n)*1.5,t+.085,v)},
+wrong:(t,v=1)=>drop(196,t,.2*v,.22,1.5,'triangle'),
+gone:(t,v=1)=>drop(392,t,.03*v,.09,.9),
+koi:(m,t)=>{const c=[[0,2,3],[0,2,3,5],[0,2,3,5,7],[0,2,3,5,7,8]][Math.min(3,m-2)];c.forEach((n,i)=>bell(hz(n+5),t+i*.065,.1))},
+cancel:t=>{bell(hz(5),t,.06,.5);bell(hz(3),t+.1,.06,.7)},
+swap:(on,t)=>{for(let i=0;i<6;i++)drop(hz(on?5+i:10-i),t+i*.04,.05,.3,1.02)},
+shy:t=>drop(520,t,.07,.28,1.35),
+best:t=>{FISH[pick](hz(8),t,.6);FISH[pick](hz(10),t+.09,.6)},
+goal:t=>[5,7,8,10,12].forEach((n,i)=>bell(hz(n),t+i*.09,.11,1.5)),
+beat:t=>[5,7,8,10,12,13,15].forEach((n,i)=>bell(hz(n),t+i*.08,.11,1.9))}}
 
-const mem = {
-  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch{ return null; } },
-  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
-};
-
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function() {
-    a |= 0; a = a + 0x6D2B79F5 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
+// Precomputed daily ponds for 400 days starting 2026-12-27 (UTC day 20814).
+// Each day has 3 records: Easy (1+8=9B), Medium (1+12=13B), Hard (1+16=17B) = 39B/day.
+// Record byte 0: (kp<<6)|offset; remaining 2*K bytes: quantized net coords (val/2).
+const DAILY_BASE=20814,DAILY_DAYS=400,DAILY_B64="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";
+let _dailyBytes=null;
+function dailyPack(dn,mode){
+  const day=dn-DAILY_BASE;
+  if(day<0||day>=DAILY_DAYS)return null;
+  if(!_dailyBytes){const s=atob(DAILY_B64),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);_dailyBytes=b}
+  const K=[4,6,8][mode],off=day*39+[0,9,22][mode],h=_dailyBytes[off],kp=h>>6,so=h&63,net=[];
+  for(let i=0;i<K;i++)net.push([_dailyBytes[off+1+i*2]/2,_dailyBytes[off+2+i*2]/2]);
+  return{seed:dn*10+mode+so*97,kp,net};
 }
+</script><script>
+const E=PondEngine(),{curve,cross,inside,mul}=E,$=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),mq=matchMedia('(prefers-reduced-motion: reduce)'),WN=230;
+let calm=mq.matches;
+const NAME=['green','purple','coral'],PAL=['#9ff0c4','#cdb9ff','#ffb59b'],FL=4,KOI=3;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('pond2:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('pond2:'+k,JSON.stringify(v))}catch{}}};
+// ----- which ponds -----
+const now=new Date(),q0=new URLSearchParams(location.search).get('day'),dayKey=q0&&/^\d{8}$/.test(q0)?q0:`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`,dn=Math.round(Date.UTC(+dayKey.slice(0,4),+dayKey.slice(4,6)-1,+dayKey.slice(6,8))/864e5);
+const pair=i=>{const a=[[[1],[0]],[[2],[0]],[[0],[1]],[[2],[1]],[[1],[2]]][((i%5)+5)%5];return{good:a[0],bad:a[1]}},trio=i=>[{good:[1,2],bad:[0]},{good:[0,1],bad:[2]},{good:[2],bad:[0,1]},{good:[1],bad:[0,2]}][((i%4)+4)%4];
+const daily=[()=>({...pair(dn),n:28,K:4,koi:2,sp:12,ls:24}),()=>({...pair(dn+2),n:56,K:6,koi:4,sp:8.6,ls:17}),()=>({...trio(dn),n:110,K:8,koi:6,sp:6.3,ls:13})];
+// endless: grows for five ponds, then keeps its size; one new kind of fish at a time, later both
+function wild(r,seed){const z=Math.min(r,5),n=[28,36,46,56,56,64][z],s={n,K:[4,5,6,6,6,7][z],koi:r<2?2:4,sp:[12,10.6,9.4,8.6,8.6,8][z],ls:[24,21,19,17,17,16][z],goal:Math.min(.48,.32+r*.025)};if(r===2||r===4||r>4&&r%3!==1)s.flip=r>5?3:2;if(r===3||r>4&&r%3!==2)s.shy=1;return{...s,...(r>3&&r%2?trio(seed):pair(seed))}}
+// ----- the computer looks for a good net in the background -----
+let jobs=0;function solve(d,o,cb){const id=++jobs;try{const u=URL.createObjectURL(new Blob([PondEngine.toString()+';const E=PondEngine();onmessage=e=>{const d=E.finish(e.data.d),r=E.solve(d,e.data.o,m=>postMessage(m));postMessage(r)}']));const w=new Worker(u);URL.revokeObjectURL(u);d._w=w;w.onmessage=e=>{cb(e.data);if(e.data.done){w.terminate();d._w=null}};w.onerror=()=>{w.terminate();d._w=null;cb(E.solve(d,o))};w.postMessage({d:{K:d.K,sp:d.sp,good:d.good,bad:d.bad,shy:d.shy,fish:d.fish.map(({x,y,v,h})=>({x,y,v,h})),seed:d.seed},o})}catch{setTimeout(()=>cb(E.solve(d,o)),50)}return id}
+const effort=d=>({runs:d.goal?12:d.n>90?26:22,it:d.n>90?26000:22000});
+function pond(c,seed){const d=E.make({...c,seed});d.n=c.n;d.goal=c.goal;d.best=0;d.net=null;d.done=false;return d}
+function think(d){if(d.busy||d.done)return;d.busy=true;solve(d,effort(d),m=>{d.best=m.best;d.net=m.net;d.done=m.done;if(D===d)say(true)})}
+let D,mode=0,P=[],F=[],drag=null,see=false,dpr=1,W=0,wc,wi,wx,dirty=true,pops=[],stuck=0,st=null,passed=false,sel=null,kbFocus=false;
+let round=0,ahead=null,longest=store.get('longest',0),seed0=Date.now()%1e9;const days=[null,null,null],nets={};
+let burst=-1e9,ripple=null,rafId=0,calmTimer=0;
 
-// ===== Real 2 -> K (ReLU) -> 1 Neural Network =====
-function forward(net, x, y) {
-  let out = net.b0;
-  const ns = net.nodes;
-  for (let k = 0; k < ns.length; k++) {
-    const n = ns[k];
-    const z = n.wx * x + n.wy * y + n.b;
-    if (z > 0) out += n.v * z;
-  }
-  return out;
-}
-
-function cloneNet(net) {
-  const c = { b0: net.b0, nodes: net.nodes.map(n => ({ wx: n.wx, wy: n.wy, b: n.b, v: n.v, t: n.t || 0 })) };
-  if (net.pts) { c.pts = net.pts.map(p => ({ x: p.x, y: p.y })); c.side = net.side; c.near = !!net.near; }
-  return c;
-}
-
-function scoreFish(net, list) {
-  let ok = 0;
-  for (let i = 0; i < list.length; i++) {
-    if ((forward(net, list[i].x, list[i].y) >= 0 ? 1 : 0) === list[i].c) ok++;
-  }
-  return ok;
-}
-
-// ===== Contour Geometry =====
-function chainContour(segs) {
-  const n = segs.length >> 2;
-  if (!n) return [];
-  const key = (x, y) => `${Math.round(x * 1e4)},${Math.round(y * 1e4)}`;
-  const adj = new Map();
-  const addAdj = (k, idx) => { let a = adj.get(k); if (!a) { a = []; adj.set(k, a); } a.push(idx); };
-  for (let i = 0; i < n; i++) {
-    addAdj(key(segs[4 * i], segs[4 * i + 1]), i);
-    addAdj(key(segs[4 * i + 2], segs[4 * i + 3]), i);
-  }
-  const used = new Uint8Array(n);
-  const chains = [];
-  for (let i = 0; i < n; i++) {
-    if (used[i]) continue;
-    used[i] = 1;
-    const pts = [{ x: segs[4 * i], y: segs[4 * i + 1] }, { x: segs[4 * i + 2], y: segs[4 * i + 3] }];
-    for (;;) {
-      const last = pts[pts.length - 1];
-      const list = adj.get(key(last.x, last.y)) || [];
-      let found = -1;
-      for (let m = 0; m < list.length; m++) { if (!used[list[m]]) { found = list[m]; break; } }
-      if (found < 0) break;
-      used[found] = 1;
-      const ax = segs[4 * found], ay = segs[4 * found + 1], bx = segs[4 * found + 2], by = segs[4 * found + 3];
-      pts.push(Math.hypot(ax - last.x, ay - last.y) < Math.hypot(bx - last.x, by - last.y) ? { x: bx, y: by } : { x: ax, y: ay });
+const tally=p=>{const o=curve(p),q=Uint8Array.from(F,f=>inside(o,f.x,f.y)?1:0),t=E.score(D,q,true);t.q=q;return t};
+function netCenter(p){let x=0,y=0;for(const v of p){x+=v[0];y+=v[1]}return[x/p.length,y/p.length]}
+function allThreeDone(){for(let i=0;i<3;i++){const s=store.get(dayKey+i,null);if(!s||!s.best||s.top<s.best)return false}return true}
+function celebrate(T,isAll){burst=T;const[cx,cy]=netCenter(P);ripple={x:cx,y:cy,t:T,all:isAll};poke()}
+function say(quiet){const old=st,t=st=tally(see&&D.net?D.net:P),T=performance.now();
+if(!quiet&&!see&&old){const ev=changes(D,old,t,pops,T);pops=ev.pops;hear(ev,old,t)}
+const wasMatched=mode<3&&D.done&&D.top>=D.best&&D.best>0;
+if(!see){D.top=Math.max(D.top??0,t.total);if(mode<3&&D.done)store.set(dayKey+mode,{top:D.top,best:D.best})}
+const nowMatched=mode<3&&D.done&&D.top>=D.best&&D.best>0;
+if(!quiet&&!see&&nowMatched&&!wasMatched){const allNow=allThreeDone()&&!store.get(dayKey+'all3',false);if(allNow){store.set(dayKey+'all3',true);celebrate(T,true);play(a=>{a.beat(a.now+.04);a.goal(a.now+.26)})}else{celebrate(T,false);play(a=>a.beat(a.now+.04))}}
+$('sc').textContent=t.total;const z=t.pos+(t.neg?` − ${t.neg}`:'');$('sum').textContent=t.m>1?(t.neg?`(${z})`:z)+` × ${t.m}`:z;
+const B=Math.max(D.best,1),pc=v=>Math.max(0,Math.min(100,v/B*100)),need=D.goal?Math.ceil(D.best*D.goal):0;$('fill').style.width=pc(t.total)+'%';$('mark').style.left=`calc(${pc(D.top)}% - 2px)`;$('goal').hidden=!D.goal||!D.done;$('goal').style.left=`calc(${D.goal*100||0}% - 1px)`;
+if(D.goal&&D.done&&!passed&&D.top>=need){passed=true;longest=Math.max(longest,round+1);store.set('longest',longest);if(!quiet){celebrate(T,false);play(a=>a.goal(a.now+.12))}}
+const all3=mode<3&&allThreeDone();
+const bk=$('bk');
+bk.classList.toggle('gold',!see&&(nowMatched||all3||passed));
+bk.textContent=see?'The best net the computer found.':!D.done?'The computer is still looking for its best net...':D.goal?(passed?`Goal reached! Your best ${D.top}, computer ${D.best}.`:`Reach ${need} to go on. Your best ${D.top}.`):all3?(D.top>D.best?`${D.top}! Beat ${D.best}. All three ponds matched today.`:`Matched ${D.best}. All three ponds matched today.`):D.top>D.best?`${D.top}! You beat the computer's ${D.best}.`:D.top===D.best?'You matched the computer.':`Your best ${D.top}. Computer ${D.best}.`;
+$('next').className=passed?'go':'';$('next').textContent=passed?'Next pond':'Skip, ends your run';$('show').disabled=!D.done;$('show').hidden=!!D.goal&&!passed;
+[...$('koi').children].forEach((e,i)=>e.classList.toggle('on',i+1===t.k));tabs();dirty=true;poke()}
+// what changed between two nets: popups to draw and sounds to play
+function changes(D,old,t,pops,T){const F=D.fish,ev={g:0,b:0,w:0,out:0,swap:0,shy:0,notes:[]};F.forEach((f,i)=>{const was=old.q[i],is=t.q[i],turned=f.v<8&&is&&was&&old.fl&&old.fl[i]!==t.fl[i],calmed=f.v===9&&is&&was&&old.sc[i]!==t.sc[i];if(is===was&&!turned&&!calmed)return;const again=T-(f.heard||-1e9)<1500;f.heard=T;pops=pops.filter(q=>q.f!==f);let s,c;
+if(f.v===9){if(is&&t.sc[i]){s='shy';c='#c9d6d8';ev.shy++}else{s=t.m>1?'×'+t.m:'no bonus';c=t.m>1?'#ffd873':'#c9d6d8'}}else if(f.v===8){ev.swap=is?1:-1;if(!is)return;s='switch!';c='#fff'}else{if(!is){ev.out++;return}const w=(f.v>0)!==!!(t.fl&&t.fl[i]);s=(w?'+':'−')+(f.v===3?3:1);c=w?'#d8ffe9':'#ff8080';if(!turned)if(w){f.v===3?ev.b++:ev.g++;ev.notes.push({c:f.v&&!(t.fl&&t.fl[i])?D.good[f.h]:D.good[0],big:f.v===3})}else ev.w++;ev.again=again}pops.push({f,t:T,s,c})});ev.pops=pops;return ev}
+// ----- sound -----
+let au=null,muted=store.get('muted',false),lastNote=0;const VOICE=['Music box','Kalimba','Marimba']; // green, purple, coral: each color has its own instrument
+function wake(){if(muted||au)return;try{const c=new(window.AudioContext||webkitAudioContext)();au=PondSound(c,c.destination);au.ctx=c}catch{}}
+function play(f){if(muted||!au)return;try{if(au.ctx.state==='suspended')au.ctx.resume();au.now=au.ctx.currentTime+.005;f(au)}catch{}}
+function hear(ev,old,t){play(a=>{let at=Math.max(a.now,lastNote);const v=ev.again?.45:1,n=t.pos;if(at-a.now>.35)return;const N=ev.notes.slice(0,5);N.forEach((q,i)=>{a.use(VOICE[q.c]);q.big?a.big(n-N.length+i+1,at,v):a.fish(n-N.length+i+1,at,v);at+=q.big?.1:.055});if(ev.w){a.wrong(at,v);at+=.06}if(ev.out&&!ev.g&&!ev.b&&!ev.w){a.gone(at,v);at+=.05}lastNote=at;
+if(ev.swap)a.swap(ev.swap>0,a.now);if(ev.shy)a.shy(a.now);if(t.m!==old.m)t.m>1?a.koi(t.m,a.now+.03):a.cancel(a.now+.03)})}
+function pic(sp,k){const c=document.createElement('canvas'),q=Math.min(2,devicePixelRatio||1);c.width=44*q;c.height=34*q;const x=c.getContext('2d');x.setTransform(q,0,0,q,0,0);PondLook.fish(x,22,17,-.25,sp,true,24,0,'dusk',q,k,0);return c}
+function item(cls,txt,...cs){const e=document.createElement('span');e.append(...cs,Object.assign(document.createElement('b'),{textContent:txt,className:cls}));return e}
+function tabs(){const L=['Easy','Medium','Hard','Endless'];[...$('tabs').children].forEach((b,i)=>{const s=i<3?store.get(dayKey+i,null):null,ok=i<3&&s&&s.best>0&&s.top>=s.best,sub=i<3?(ok?`✓ ${Math.round(s.top/s.best*100)}%`:s&&s.top>0?Math.round(s.top/s.best*100)+'%':'today'):mode===3?`pond ${round+1}`:longest?`longest ${longest}`:'new fish';b.classList.toggle('done',!!ok);b.innerHTML=`${L[i]}<small>${sub}</small>`;b.setAttribute('aria-pressed',i===mode)})}
+function open(d,key){D=d;F=d.fish;see=false;pops=[];st=null;passed=false;D.key=key;D.top=Math.max(D.top||0,mode<3?(store.get(key,{top:0}).top):0);$('show').setAttribute('aria-pressed',false);
+if(sel!==null&&sel>=d.K)sel=0;
+$('key').replaceChildren(...d.good.map(c=>item('up','+1',pic(c,1))),item('up','+3',pic(d.good[0],1.45)),...d.bad.map(c=>item('dn','−1',pic(c,1))));
+const nm=(sp,k,id,n,tx)=>{const e=document.createElement('span'),b=document.createElement('button');e.className='t';b.className='name';b.innerHTML=`<b>${n}</b> ${tx}`;b.onclick=()=>teach([id]);e.append(pic(sp,k),b);$('key').append(e)};if(d.flip)nm(FL,1.25,'illusion','Illusion Fish','switches every fish in its ring');if(d.shy)nm(KOI,1.35,'shy','Shy Koi','hides if a wrong fish is in its ring');
+$('koi').replaceChildren(...Array.from({length:d.koi},(_,k)=>{const e=document.createElement('span'),q=document.createElement('b');q.textContent=`${k+1} koi`;e.append(q,mul(k+1)>1?'×'+mul(k+1):'–');return e}));
+const ring=(x,y)=>Array.from({length:d.K},(_,k)=>{const t=(k+.5)/d.K*6.2832;return[x+11*Math.cos(t),y+11*Math.sin(t)]});let b=-99;P=nets[key];if(!P){for(let x=25;x<80;x+=5)for(let y=25;y<80;y+=5){const r=ring(x,y),t=tally(r);if(!t.all&&t.pos-t.neg>b&&t.pos<5&&!D.sf.some(i=>t.q[i])){b=t.pos-t.neg;P=r}}P=P||ring(50,50)}
+$('next').hidden=mode<3;think(d);say(true);meet(d)}
+function makeDaily(m){const pk=typeof dailyPack==='function'?dailyPack(dn,m):null;if(pk){const d=pond({...daily[m](),kp:pk.kp},pk.seed);const o=curve(pk.net),q=Uint8Array.from(d.fish,f=>inside(o,f.x,f.y)?1:0);d.best=E.score(d,q);d.net=pk.net;d.done=true;return d}const kp=m===1&&dn%3===1?1:m===2&&dn%3===2?2:0;return pond({...daily[m](),kp},dn*10+m)}
+function choose(m){mode=m;if(m<3){days[m]=days[m]||makeDaily(m);open(days[m],dayKey+m)}else wilds()}
+let cur=null;function wilds(fresh){if(!cur||fresh){if(cur&&cur.id)delete nets[cur.id];if(cur&&cur._w){cur._w.terminate();cur._w=null}cur=ahead&&ahead.r===round?ahead.d:pond(wild(round,seed0+round*7919),seed0+round*7919);cur.id='e'+seed0+round;ahead={r:round+1,d:pond(wild(round+1,seed0+(round+1)*7919),seed0+(round+1)*7919)};const a=ahead.d;setTimeout(()=>{if(ahead&&ahead.d===a)think(a)},2500)}open(cur,cur.id)}
+$('next').onclick=()=>{if(passed)round++;else{round=0;seed0=Date.now()%1e9;if(ahead&&ahead.d&&ahead.d._w){ahead.d._w.terminate();ahead.d._w=null}ahead=null}wilds(true)};
+// ----- drawing -----
+function size(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=Math.round(r.width);if(!W)return;cv.width=cv.height=Math.round(W*dpr);wc=document.createElement('canvas');wc.width=wc.height=WN;wx=wc.getContext('2d');wi=wx.createImageData(WN,WN);dirty=true;poke()}
+function paint(g,D,F,st,net,W,dpr,wc,wx,wi,WN,t,o_){if(!W||!D||!st)return;const o=curve(net),s=W/100;if(o_.dirty){const c=new Uint8Array(WN*WN);for(let j=0;j<WN;j++){const y=(j+.5)/WN*100,xs=[];for(let i=0,k=o.length-1;i<o.length;k=i++)if((o[i][1]>y)!==(o[k][1]>y))xs.push((o[k][0]-o[i][0])*(y-o[i][1])/(o[k][1]-o[i][1])+o[i][0]);xs.sort((a,b)=>a-b);for(let i=0,k=0,h=0;i<WN;i++){const x=(i+.5)/WN*100;while(k<xs.length&&xs[k]<=x){k++;h^=1}c[j*WN+i]=h?D.good[0]:D.bad[0]}}PondLook.water(wi,c,WN,W,'dusk');wx.putImageData(wi,0,0)}
+g.setTransform(dpr,0,0,dpr,0,0);PondLook.caustics(g,wc,0,0,W,calm?0:t*.001,'dusk',(l,S)=>{l.fillStyle='rgba(3,10,26,.24)';l.fillRect(0,0,S,S)});
+const T=st,lit=T.m>1,path=()=>{g.beginPath();o.forEach((p,i)=>i?g.lineTo(p[0]*s,p[1]*s):g.moveTo(p[0]*s,p[1]*s));g.closePath()};
+const ringAt=(f,r,c,a)=>{g.beginPath();g.arc(f.x*s,f.y*s,r*s,0,7);g.fillStyle=c;g.globalAlpha=a*.16;g.fill();g.globalAlpha=a;g.setLineDash([3,6]);g.strokeStyle=c;g.lineWidth=1.5;g.stroke();g.setLineDash([]);g.globalAlpha=1};
+F.forEach((f,i)=>{if(f.v===8)ringAt(f,D.rf,'#ffffff',T.q[i]?.85:.38);else if(f.v===9&&D.shy)ringAt(f,D.rs,T.q[i]&&T.sc[i]?'#ff7a7a':'#ffd873',T.q[i]?.85:.38)});
+if(o_.ripple&&!calm){const u=(t-o_.ripple.t)/1400;if(u>=0&&u<1){const e=1-(1-u)*(1-u);g.beginPath();g.arc(o_.ripple.x*s,o_.ripple.y*s,(10+e*44)*s,0,7);g.strokeStyle=`rgba(255,224,138,${(1-u)*.55})`;g.lineWidth=o_.ripple.all?3:2;g.stroke();if(o_.ripple.all&&u>.15){const u2=(u-.15)/.85,e2=1-(1-u2)*(1-u2);g.beginPath();g.arc(o_.ripple.x*s,o_.ripple.y*s,(8+e2*34)*s,0,7);g.strokeStyle=`rgba(111,224,230,${(1-u2)*.42})`;g.lineWidth=2;g.stroke()}}}
+const glow=o_.glow;g.lineJoin='round';path();g.strokeStyle='rgba(4,16,26,.55)';g.lineWidth=5.5;g.stroke();if(glow){path();g.strokeStyle=`rgba(255,224,138,${glow*.55})`;g.lineWidth=2.6+(calm?8:18*glow);g.stroke()}path();g.strokeStyle=o_.stuck?'#ff7a7a':lit?'#ffe08a':'#f4fbfa';g.lineWidth=2.6;g.stroke();
+const spots=[],L=W*.06*Math.min(1.12,D.sp/8.6),big=D.sp<8?1.12:1;F.forEach((f,i)=>{const x=f.x*s,y=f.y*s,q=T.q[i],w=v8(f,i,T),turned=T.fl&&T.fl[i],k=f.v===9?1.75*big:f.v===3?1.5*big:f.v===8?1.45*big:1,a=((f.x*37+f.y*91)%628)/100,ph=f.x*f.y%6,wob=calm?0:Math.sin(t*.0009+ph)*.09;
+const c=f.v===9?KOI:f.v===8?FL:!turned?(f.v?D.good[f.h]:D.bad[f.h]):f.v?D.bad[0]:D.good[0];spots.push({x,y});g.globalAlpha=f.v===9?(q&&(!lit||T.sc[i])?.55:1):f.v===8?1:w&&!q?.8:1;PondLook.fish(g,x,y,a+wob,c,true,L,(calm?0:t*.0028)+ph,'dusk',dpr,k,f.v===9?1:q||!w?1:.45);g.globalAlpha=1;
+if(f.v===3)for(let q=0;q<3;q++){const a=ph+q*2.1+(calm?0:t*.0005),r=L*.8,z=2.6+1.3*Math.sin((calm?0:t*.004)+q*2),u=x+Math.cos(a)*r,v=y+Math.sin(a)*r;g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.moveTo(u,v-z);g.quadraticCurveTo(u,v,u+z,v);g.quadraticCurveTo(u,v,u,v+z);g.quadraticCurveTo(u,v,u-z,v);g.quadraticCurveTo(u,v,u,v-z);g.fill()}});
+if(!o_.demo)PondLook.pads(g,W,spots,L*.55,'dusk',dpr);
+g.textAlign='center';for(const q of o_.pops){const u=Math.max(0,(t-q.t)/1100);g.globalAlpha=calm?1:1-u*u;g.font=`700 ${q.f.v===9?30:q.f.v===3||q.f.v===8?23:18}px system-ui`;const X=q.f.x*s,Y=q.f.y*s-L*.5-(calm?0:u*26);g.lineWidth=4;g.strokeStyle='rgba(3,14,24,.85)';g.strokeText(q.s,X,Y);g.fillStyle=q.c;g.fillText(q.s,X,Y)}g.globalAlpha=1;
+if(o_.dots){const active=o_.active||[];net.forEach((p,idx)=>{const hi=active.includes(idx);if(hi){g.beginPath();g.arc(p[0]*s,p[1]*s,12,0,7);g.fillStyle='rgba(255,216,115,.22)';g.fill();g.strokeStyle='#ffd873';g.lineWidth=2;g.stroke()}g.beginPath();g.arc(p[0]*s,p[1]*s,hi?6.5:5.5,0,7);g.fillStyle='#0c3038';g.fill();g.strokeStyle=hi?'#ffd873':'#f4fbfa';g.lineWidth=2.2;g.stroke()})}}
+const v8=(f,i,t)=>f.v<8&&((f.v>0)!==!!(t.fl&&t.fl[i]));
+function activeDots(){if(see)return[];if(drag)return drag.ids;if(kbFocus&&sel!==null)return sel===-1?P.map((_,i)=>i):[sel];return[]}
+function drawNow(t){pops=pops.filter(q=>t-q.t<1100);if(ripple&&t-ripple.t>=1400)ripple=null;paint(g,D,F,st,see&&D.net?D.net:P,W,dpr,wc,wx,wi,WN,t,{dirty,glow:t-burst<1200?(calm?.6:1-(t-burst)/1200):0,ripple,stuck:t<stuck,pops,dots:!see,active:activeDots()});dirty=false}
+function poke(){if(!calm){if(!rafId)rafId=requestAnimationFrame(frame);return}drawNow(performance.now());clearTimeout(calmTimer);const need=pops.length||performance.now()<stuck||performance.now()-burst<1200;if(need)calmTimer=setTimeout(()=>poke(),1150)}
+function frame(t){rafId=0;if(calm){drawNow(t);return}if(!dlg.open||t-(frame.last||0)>200){frame.last=t;drawNow(t)}rafId=requestAnimationFrame(frame)}
+mq.addEventListener('change',e=>{calm=e.matches;if(calm&&rafId){cancelAnimationFrame(rafId);rafId=0}dirty=true;poke()});
+// ----- lessons: little ponds that play themselves -----
+const dlg=$('dlg'),scv=$('scv'),sg=scv.getContext('2d'),LN=110;
+const scene=(fish,o)=>E.finish({K:4,sp:9.4,good:[1],bad:[0],shy:false,koi:3,flip:0,seed:1,fish:fish.map(([x,y,v])=>({x,y,v,h:0})),...o});
+const box=(l,t,r,b)=>[[r,b],[l,b],[l,t],[r,t]];
+const LESSON={
+net:{title:'Cast your net',text:'Drag the dots around the right fish, or use keys 1 to 8 and arrow keys. Each fish is worth 1, big ones are 3, and wrong fish cost 1.',d:scene([[36,20,1],[45,30,1],[50,16,1],[63,20,3],[60,33,1],[78,22,1],[74,37,0],[20,12,0],[18,34,0],[88,12,0],[30,43,1],[90,42,1]]),k:[box(30,12,54,36),[[55,36],[30,37],[30,11],[70,10]],[[84,44],[30,37],[30,11],[70,10]],[[66,36],[30,37],[30,11],[84,12]]],who:[3,0,0]},
+koi:{title:'Golden Koi',text:'One koi doubles your score. Two cancel out. Three make it ×3, five make it ×4. Only odd numbers count, so sometimes you leave one behind.',d:scene([[23,27,9],[50,27,9],[77,27,9],[15,14,1],[33,14,1],[36,38,1],[62,14,1],[63,39,1],[88,40,1],[88,14,1],[5,49,0]]),k:[box(13,18,31,36),box(13,8,40,43),box(13,8,68,43),box(13,8,91,43)],who:[3,3,3]},
+illusion:{title:'Illusion Fish',text:'Catch it and every fish inside its ring switches sides: wrong ones become right, and right ones become wrong. Sometimes that is a gift, sometimes it is a trap.',d:scene([[63,27,8],[52,18,0],[74,18,0],[55,37,0],[72,37,0],[63,13,0],[22,16,1],[31,28,1],[20,38,1],[38,14,1],[90,12,1],[92,42,0]],{flip:1}),k:[box(15,10,42,42),box(15,9,46,44),box(15,8,80,44),box(15,9,46,44)],who:[3,3,3]},
+shy:{title:'Shy Koi',text:'A Shy Koi hides when a wrong fish is inside its ring and your net. While it hides, it does not count. Pull the net back and it returns.',d:scene([[60,24,9],[69,33,0],[48,16,1],[35,28,1],[44,38,1],[28,14,1],[74,12,1],[88,30,0],[14,36,0],[90,12,1]],{shy:true}),k:[box(22,9,52,43),[[76,42],[22,43],[22,8],[78,8]],[[62,35],[22,43],[22,8],[78,8]]],who:[3,0]}};
+let deck=[],at=0,ls=null,lt0=0;const lw=document.createElement('canvas');lw.width=lw.height=LN;const lx=lw.getContext('2d'),li=lx.createImageData(LN,LN),ease=u=>u*u*(3-2*u);
+function teach(ids){if(!ids.length)return;deck=ids;if(!dlg.open)dlg.showModal();slide_(0)}
+function slide_(i){at=i;const L=LESSON[deck[i]];$('dh').textContent=L.title;$('stx').textContent=L.text;$('db').style.visibility=i?'':'hidden';$('dn').textContent=i<deck.length-1?'Next':'Play';$('dots').replaceChildren(...(deck.length>1?deck:[]).map((_,k)=>Object.assign(document.createElement('i'),{className:k===i?'on':''})));lt0=performance.now();ls={pops:[],st:null};if(!slide_.on){slide_.on=true;requestAnimationFrame(lesson)}}
+function lesson(t){if(!dlg.open){slide_.on=false;return}const L=LESSON[deck[at]],n=L.k.length,MOVE=1500,HOLD=1300,loop=(n-1)*(MOVE+HOLD)+HOLD+600,r=scv.getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1),w=Math.round(r.width);if(!w){slide_.on=false;return}if(scv.width!==Math.round(w*q)){scv.width=Math.round(w*q);scv.height=Math.round(w*.54*q)}
+let e=calm?loop-700:t-lt0;if(e>loop){lt0=t;e=0;ls={pops:[],st:null}}e-=HOLD*.6;const k=Math.max(0,Math.min(n-2,Math.floor(e/(MOVE+HOLD)))),u=ease(Math.max(0,Math.min(1,(e-k*(MOVE+HOLD))/MOVE))),net=L.k[k].map((p,i)=>p.map((c,m)=>c+(L.k[k+1][i][m]-c)*u)),c=curve(net),Q=Uint8Array.from(L.d.fish,f=>inside(c,f.x,f.y)?1:0),s=E.score(L.d,Q,true);s.q=Q;
+if(ls.st){for(const f of L.d.fish)f.heard=t;ls.pops=changes(L.d,ls.st,s,ls.pops,t).pops}ls.pops=ls.pops.filter(p=>t-p.t<1100);ls.st=s;
+paint(sg,L.d,L.d.fish,s,net,w,q,lw,lx,li,LN,t,{dirty:true,glow:0,stuck:false,pops:ls.pops,dots:true,demo:true});
+const h=net[L.who[k]],X=h[0]*w/100,Y=h[1]*w/100,on=u>0&&u<1;sg.globalAlpha=on?.95:.6;sg.beginPath();sg.arc(X,Y,on?13:16,0,7);sg.fillStyle='rgba(255,255,255,.28)';sg.fill();sg.strokeStyle='#fff';sg.lineWidth=2;sg.stroke();sg.globalAlpha=1;
+const z=s.pos+(s.neg?` − ${s.neg}`:''),tx=s.m>1?`${s.neg?`(${z})`:z} × ${s.m} = ${s.total}`:s.neg?`${z} = ${s.total}`:z;sg.font='700 17px system-ui';sg.textAlign='left';const tw=sg.measureText(tx).width;sg.fillStyle='rgba(4,20,32,.8)';sg.beginPath();sg.roundRect(8,w*.54-36,tw+20,28,8);sg.fill();sg.fillStyle=s.m>1?'#ffd873':'#fff';sg.fillText(tx,18,w*.54-16);
+if(calm)slide_.on=false;else requestAnimationFrame(lesson)}
+$('dn').onclick=()=>at<deck.length-1?slide_(at+1):dlg.close();$('db').onclick=()=>slide_(at-1);$('dx').onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+dlg.onkeydown=e=>{if(e.key==='ArrowRight'&&at<deck.length-1)slide_(at+1);if(e.key==='ArrowLeft'&&at)slide_(at-1)};
+// a lesson opens by itself the first time its fish appears
+function meet(d){const met=store.get('met',{}),n=['net','koi'].filter(k=>!met[k]).concat(d.flip&&!met.illusion?['illusion']:[],d.shy&&!met.shy?['shy']:[]);if(n.length){n.forEach(k=>met[k]=1);store.set('met',met);teach(n)}}
+// ----- dragging (smooth non-crossing slide + nearest valid spot) -----
+const okay=p=>!cross(p)&&!cross(curve(p)),lim=v=>Math.max(3,Math.min(97,v)),seg=(a,b,x,y)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)};
+function bsearch(f){let lo=0,hi=1;for(let k=0;k<10;k++){const m=(lo+hi)/2;okay(f(m))?lo=m:hi=m}return[lo,f(lo)]}
+function move(ids,dx,dy){
+  const o=P.map(v=>v.slice()),mk=(a,b,t)=>o.map((v,k)=>ids.includes(k)?[lim(v[0]+a*t),lim(v[1]+b*t)]:v);
+  if(okay(mk(dx,dy,1))){P=mk(dx,dy,1);return}
+  let[lo,bestP]=bsearch(t=>mk(dx,dy,t));
+  if(ids.length===1){
+    const idx=ids[0],tx=lim(o[idx][0]+dx),ty=lim(o[idx][1]+dy);
+    let bd=Math.hypot(tx-bestP[idx][0],ty-bestP[idx][1]);
+    // Try gliding along X or Y from the farthest direct point
+    const cur=bestP.map(v=>v.slice()),rx=tx-cur[idx][0],ry=ty-cur[idx][1];
+    for(const[ax,ay]of[[rx,0],[0,ry]]){
+      if(Math.hypot(ax,ay)<.2)continue;
+      const[,cp]=bsearch(t=>cur.map((v,k)=>k===idx?[lim(v[0]+ax*t),lim(v[1]+ay*t)]:v));
+      const d=Math.hypot(tx-cp[idx][0],ty-cp[idx][1]);
+      if(d<bd-.05){bd=d;bestP=cp}
     }
-    for (;;) {
-      const first = pts[0];
-      const list = adj.get(key(first.x, first.y)) || [];
-      let found = -1;
-      for (let m = 0; m < list.length; m++) { if (!used[list[m]]) { found = list[m]; break; } }
-      if (found < 0) break;
-      used[found] = 1;
-      const ax = segs[4 * found], ay = segs[4 * found + 1], bx = segs[4 * found + 2], by = segs[4 * found + 3];
-      pts.unshift(Math.hypot(ax - first.x, ay - first.y) < Math.hypot(bx - first.x, by - first.y) ? { x: bx, y: by } : { x: ax, y: ay });
-    }
-    const p0 = pts[0], p1 = pts[pts.length - 1];
-    if (p0.x > p1.x + 1e-4 || (Math.abs(p0.x - p1.x) <= 1e-4 && p0.y > p1.y)) pts.reverse();
-    let len = 0;
-    for (let j = 1; j < pts.length; j++) len += Math.hypot(pts[j].x - pts[j - 1].x, pts[j].y - pts[j - 1].y);
-    chains.push({ pts, len });
-  }
-  chains.sort((a, b) => b.len - a.len);
-  return chains;
-}
-
-function closestOnContour(segs, px, py) {
-  let bestD2 = 1e9, bx = px, by = py, tx = 1, ty = 0;
-  for (let i = 0; i < segs.length; i += 4) {
-    const ax = segs[i], ay = segs[i + 1], cx = segs[i + 2], cy = segs[i + 3];
-    const dx = cx - ax, dy = cy - ay, l2 = dx * dx + dy * dy;
-    const u = l2 > 1e-12 ? clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1) : 0;
-    const qx = ax + u * dx, qy = ay + u * dy;
-    const d2 = (px - qx) * (px - qx) + (py - qy) * (py - qy);
-    if (d2 < bestD2) {
-      bestD2 = d2; bx = qx; by = qy;
-      const l = Math.sqrt(l2) || 1;
-      tx = dx / l; ty = dy / l;
-    }
-  }
-  return { x: bx, y: by, d: Math.sqrt(bestD2), tx, ty };
-}
-
-// ===== The border: a chain of corner points =====
-// net.pts = [end, corner, ..., end]; both ends lie beyond the rim; net.side says which hand the Dart water is on.
-// n nodes = n straight pieces = n-1 corners. netFromCorners turns the points into exact weights.
-// net.near is set when weights dragged in the network drawing made a shape that no chain matches.
-// A border given as corner points becomes the exact weights of the pond's network: sum v*relu(wx*x+wy*y+b)+b0.
-// Node 1 is on everywhere and draws the first straight piece; every further node switches on at one corner and turns the edge there.
-function netFromCorners(P, side) {
-  const m = P.length - 1, M = 2.2, d = [], n = [];
-  for (let k = 0; k < m; k++) { const x = P[k+1].x-P[k].x, y = P[k+1].y-P[k].y, l = Math.hypot(x,y)||1e-9; d.push([x/l,y/l]); n.push([-y/l*side, x/l*side]); }
-  const build = s => {
-    const g = n.map((v,k)=>[v[0]*s[k], v[1]*s[k]]), nodes = []; let bad = 0;
-    const l0 = Math.hypot(...g[0]), w0=[g[0][0]/l0*M, g[0][1]/l0*M], B = M*3.2, v0=l0/M;       // on over the whole pond and a margin
-    nodes.push({wx:w0[0],wy:w0[1],b:B,v:v0}); const b0 = -v0*(w0[0]*P[0].x+w0[1]*P[0].y+B);
-    for (let i = 1; i < m; i++) {
-      let dx = g[i][0]-g[i-1][0], dy = g[i][1]-g[i-1][1], l = Math.hypot(dx,dy), v;
-      if (l < 1e-6) { dx = d[i][0]; dy = d[i][1]; l = 1; v = 0; } else { v = l/M; if (dx*d[i][0]+dy*d[i][1] < 0) { dx=-dx; dy=-dy; v=-v; } }
-      const w=[dx/l*M,dy/l*M], b=-(w[0]*P[i].x+w[1]*P[i].y); nodes.push({wx:w[0],wy:w[1],b,v});
-      if (v) for (let j = 0; j <= m; j++) if (j !== i) { const z = w[0]*P[j].x+w[1]*P[j].y+b; bad += Math.max(0, .02 - (j < i ? -z : z)); }
-    }
-    return { net:{b0,nodes}, bad };
-  };
-  let s = n.map(()=>1), best = build(s);
-  for (let step = 1.2; best.bad > 1e-9 && step > .05; ) { let better = false;                   // lean each corner's line away from the other pieces
-    for (let k = 0; k < m; k++) for (const e of [step,-step]) { const t = s.slice(); t[k] = Math.min(20,Math.max(.05,t[k]*Math.exp(e))); const r = build(t); if (r.bad < best.bad-1e-9) { best=r; s=t; better=true; } }
-    if (!better) step *= .6; }
-  return best;
-}
-
-const END_R = 1.5, CORNER_MAX = 0.97;
-const P2 = (x, y) => ({ x, y });
-const add = (a, b, k = 1) => P2(a.x + b.x * k, a.y + b.y * k);
-const sub = (a, b) => P2(a.x - b.x, a.y - b.y);
-const dot = (a, b) => a.x * b.x + a.y * b.y;
-const cross = (a, b) => a.x * b.y - a.y * b.x;
-const len = a => Math.hypot(a.x, a.y);
-const unit = a => { const l = len(a) || 1e-9; return P2(a.x / l, a.y / l); };
-const normalOf = (a, b) => { const d = unit(sub(b, a)); return P2(-d.y, d.x); };
-const copyPts = pts => pts.map(p => P2(p.x, p.y));
-
-// The point beyond the rim on the ray from `from` (inside) through `toward`.
-function farPoint(from, toward) {
-  const d = unit(sub(toward, from)), b = dot(from, d);
-  return add(from, d, -b + Math.sqrt(Math.max(0, b * b - dot(from, from) + END_R * END_R)));
-}
-// The part of the segment a-b inside the square of half-width lim, or null.
-function clipSeg(a, b, lim = 1) {
-  let t0 = 0, t1 = 1; const dx = b.x - a.x, dy = b.y - a.y;
-  for (const [p, q] of [[-dx, a.x + lim], [dx, lim - a.x], [-dy, a.y + lim], [dy, lim - a.y]]) {
-    if (Math.abs(p) < 1e-12) { if (q < 0) return null; continue; }
-    const t = q / p;
-    if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
-  }
-  return t0 < t1 ? [add(a, P2(dx, dy), t0), add(a, P2(dx, dy), t1)] : null;
-}
-// Where the first (k = 0) or last piece meets the rim. This point stays put when the corner beside it moves.
-function rimAt(pts, k, lim = 1) {
-  const m = pts.length - 1, a = k ? pts[m] : pts[0], b = k ? pts[m - 1] : pts[1];
-  const c = clipSeg(a, b, lim);
-  return c ? c[0] : a;
-}
-// A straight line through a and b, both ends beyond the rim.
-function longLine(a, b) {
-  const d = unit(sub(b, a)), foot = add(a, d, -dot(a, d));
-  const h = Math.sqrt(Math.max(0.01, END_R * END_R - dot(foot, foot)));
-  return [add(foot, d, -h), add(foot, d, h)];
-}
-function segDist(p, a, b) {
-  const d = sub(b, a), l2 = dot(d, d), t = l2 ? clamp(dot(sub(p, a), d) / l2, 0, 1) : 0;
-  return Math.hypot(p.x - a.x - d.x * t, p.y - a.y - d.y * t);
-}
-function segsCross(a, b, c, d) {
-  const o = (p, q, r) => cross(sub(q, p), sub(r, p));
-  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
-}
-
-// The exact weights for these points, or null if the shape is not possible: the drawn chain and forward() must agree.
-function shapeNet(pts, side, prev) {
-  const m = pts.length - 1;
-  for (let i = 1; i < m; i++) {
-    const p = pts[i], q = prev && prev.length === pts.length ? prev[i] : null;
-    for (const c of ['x', 'y']) if (Math.abs(p[c]) > Math.max(CORNER_MAX, q ? Math.abs(q[c]) : 0) + 1e-9) return null;
-    const u = unit(sub(pts[i - 1], p)), v = unit(sub(pts[i + 1], p));
-    if (dot(u, v) > 0.99) return null;                                   // folded back on itself
-  }
-  for (let i = 0; i < m; i++) {
-    if (len(sub(pts[i + 1], pts[i])) < 0.04) return null;
-    for (let j = i + 2; j < m; j++) {
-      const a = pts[i], b = pts[i + 1], c = pts[j], d = pts[j + 1];
-      if (segsCross(a, b, c, d) || Math.min(segDist(a, c, d), segDist(b, c, d), segDist(c, a, b), segDist(d, a, b)) < 0.025) return null;
-    }
-  }
-  if (m === 1 && !clipSeg(pts[0], pts[1], 0.93)) return null;
-  const r = netFromCorners(pts, side);
-  if (r.bad > 1e-9) return null;
-  const net = r.net;
-  for (let k = 0; k < m; k++) {                                          // Dart water on one hand, Sunfish water on the other
-    const c = clipSeg(pts[k], pts[k + 1], 0.99); if (!c) continue;
-    const n = normalOf(pts[k], pts[k + 1]), e = 0.006 * side;
-    for (let t = 0.04; t < 1; t += 0.092) {
-      const p = add(c[0], sub(c[1], c[0]), t);
-      if (forward(net, p.x + n.x * e, p.y + n.y * e) < 0 || forward(net, p.x - n.x * e, p.y - n.y * e) >= 0) return null;
-    }
-  }
-  const G = 48, h = 2 / G, row = new Uint8Array(G + 1);                  // and no other edge anywhere in the pond
-  const stray = (x, y) => { for (let k = 0; k < m; k++) if (segDist({ x, y }, pts[k], pts[k + 1]) < 0.03) return false; return true; };
-  for (let j = 0; j <= G; j++) {
-    let left = 0; const y = -1 + j * h;
-    for (let i = 0; i <= G; i++) {
-      const x = -1 + i * h, s = forward(net, x, y) >= 0 ? 1 : 0;
-      if (i && s !== left && stray(x - h / 2, y)) return null;
-      if (j && s !== row[i] && stray(x, y - h / 2)) return null;
-      row[i] = left = s;
-    }
-  }
-  net.nodes.forEach(n => { n.t = 0; });
-  net.pts = copyPts(pts); net.side = side;
-  return net;
-}
-
-// ===== Reading corners back from weights =====
-// Exact edge of the network: inside each on/off region of the nodes the output is linear, so the edge is a straight segment.
-function zeroSegments(net) {
-  const ns = net.nodes, K = ns.length, W = 1.6, out = [];
-  for (let mask = 0; mask < 1 << K; mask++) {
-    let poly = [P2(-W, -W), P2(W, -W), P2(W, W), P2(-W, W)], gx = 0, gy = 0, c = net.b0;
-    for (let k = 0; k < K && poly.length; k++) {
-      const n = ns[k], s = mask >> k & 1 ? 1 : -1, next = [];
-      if (s > 0) { gx += n.v * n.wx; gy += n.v * n.wy; c += n.v * n.b; }
-      for (let i = 0; i < poly.length; i++) {
-        const a = poly[i], b = poly[(i + 1) % poly.length];
-        const za = s * (n.wx * a.x + n.wy * a.y + n.b), zb = s * (n.wx * b.x + n.wy * b.y + n.b);
-        if (za >= 0) next.push(a);
-        if (za >= 0 !== zb >= 0) next.push(add(a, sub(b, a), za / (za - zb)));
-      }
-      poly = next;
-    }
-    if (poly.length < 3 || Math.hypot(gx, gy) < 1e-9) continue;
-    const hit = [];
-    for (let i = 0; i < poly.length; i++) {
-      const a = poly[i], b = poly[(i + 1) % poly.length], za = gx * a.x + gy * a.y + c, zb = gx * b.x + gy * b.y + c;
-      if (za >= 0 !== zb >= 0) hit.push(add(a, sub(b, a), za / (za - zb)));
-    }
-    if (hit.length === 2 && len(sub(hit[0], hit[1])) > 1e-6) out.push(hit[0].x, hit[0].y, hit[1].x, hit[1].y);
-  }
-  return out;
-}
-const visibleLength = (a, b) => { const c = clipSeg(a, b); return c ? len(sub(c[1], c[0])) : 0; };
-function longestPiece(pts) {
-  let best = 0, bl = -1;
-  for (let k = 0; k < pts.length - 1; k++) { const l = visibleLength(pts[k], pts[k + 1]); if (l > bl) { bl = l; best = k; } }
-  return best;
-}
-const pieceMiddle = (pts, k) => { const c = clipSeg(pts[k], pts[k + 1]) || [pts[k], pts[k + 1]]; return P2((c[0].x + c[1].x) / 2, (c[0].y + c[1].y) / 2); };
-
-// The chain for a net without one: exact if the edge is a single line with no more pieces than nodes, else the nearest.
-function readChain(net) {
-  const K = net.nodes.length, chains = chainContour(zeroSegments(net));
-  const seen = c => c.pts.slice(1).reduce((s, p, i) => s + visibleLength(c.pts[i], p), 0);
-  const inPond = chains.filter(c => seen(c) > 0.02).sort((a, b) => seen(b) - seen(a));
-  let exact = inPond.length === 1, pts = inPond.length ? copyPts(inPond[0].pts) : longLine(P2(0, -1.2), P2(0, 1.2));
-  const off = i => segDist(pts[i], pts[i - 1], pts[i + 1]);
-  for (let i = 1; i < pts.length - 1;) { if (off(i) < 2e-3 || len(sub(pts[i], pts[i - 1])) < 2e-3) pts.splice(i, 1); else i++; }
-  const weakest = () => { let b = 1; for (let i = 2; i < pts.length - 1; i++) if (off(i) < off(b)) b = i; return b; };
-  // Pieces that never show are only there to reach the rim.
-  while (pts.length > 2 && !clipSeg(pts[0], pts[1])) pts.shift();
-  while (pts.length > 2 && !clipSeg(pts[pts.length - 2], pts[pts.length - 1])) pts.pop();
-  while (pts.length - 1 > K) { pts.splice(weakest(), 1); exact = false; }
-  const ends = () => {
-    if (pts.length === 2) pts = longLine(pts[0], pts[1]);
-    else { pts[0] = farPoint(pts[1], pts[0]); pts[pts.length - 1] = farPoint(pts[pts.length - 2], pts[pts.length - 1]); }
-  };
-  let side = 1;
-  for (;;) {
-    ends();
-    const mid = pieceMiddle(pts, 0), n = normalOf(pts[0], pts[1]);
-    side = forward(net, mid.x + n.x * 0.01, mid.y + n.y * 0.01) >= forward(net, mid.x - n.x * 0.01, mid.y - n.y * 0.01) ? 1 : -1;
-    const full = copyPts(pts);
-    while (full.length - 1 < K) { const k = longestPiece(full); full.splice(k + 1, 0, pieceMiddle(full, k)); }
-    if (shapeNet(full, side, full)) return { pts: full, side, near: !exact };
-    exact = false;
-    if (pts.length === 2) return { pts: full, side, near: true };
-    pts.splice(weakest(), 1);
-  }
-}
-function withChain(net) {
-  const c = readChain(net);
-  net.pts = c.pts; net.side = c.side; net.near = c.near;
-  return net;
-}
-
-// ===== Moving the chain =====
-// A handle is { kind: 'corner' | 'piece' | 'end', i }. Every move is worked out from the chain as it was grabbed,
-// with p the place the grabbed point should go. Returns the new points, or null.
-function movedPoints(base, h, p, lastGood) {
-  const m = base.length - 1, q = copyPts(base);
-  if (h.kind === 'corner') {
-    q[h.i] = P2(p.x, p.y);
-    if (h.i === 1) q[0] = farPoint(q[1], rimAt(base, 0));
-    if (h.i === m - 1) q[m] = farPoint(q[m - 1], rimAt(base, 1));
-    return q;
-  }
-  if (h.kind === 'end') {
-    const k = h.i ? m : 0, pivot = m === 1 ? rimAt(base, h.i ? 0 : 1, 0.93) : base[h.i ? m - 1 : 1];
-    const d = sub(p, pivot);
-    if (len(d) < 0.12 || dot(d, sub(lastGood[k], pivot)) <= 0) return null;
-    if (m === 1) return h.i ? longLine(pivot, p) : longLine(p, pivot);
-    q[k] = farPoint(pivot, p);
-    return q;
-  }
-  const i = h.i, a = base[i], b = base[i + 1], d = unit(sub(b, a)), n = normalOf(a, b);
-  const shift = dot(sub(p, a), n), A = add(a, n, shift), B = add(b, n, shift);
-  if (m === 1) return longLine(A, B);
-  // A corner slides along the piece next to it; if that one runs straight on, the corner steps sideways.
-  const slide = (from, to, moved) => {
-    const e = sub(to, from), den = cross(e, d);
-    return Math.abs(den) < 0.2 * len(e) ? moved : add(from, e, cross(sub(moved, from), d) / den);
-  };
-  if (i > 0) { q[i] = slide(base[i - 1], a, A); if (dot(sub(q[i], base[i - 1]), sub(a, base[i - 1])) <= 0) return null; }
-  if (i < m - 1) { q[i + 1] = slide(base[i + 2], b, B); if (dot(sub(q[i + 1], base[i + 2]), sub(b, base[i + 2])) <= 0) return null; }
-  if (i === 0) q[0] = farPoint(q[1], add(q[1], d, -1));
-  if (i === m - 1) q[m] = farPoint(q[m - 1], add(q[m - 1], d, 1));
-  if (dot(sub(q[i + 1], q[i]), d) < 0.04) return null;
-  return q;
-}
-// The chain with corner i taken out; the rim points stay.
-function withoutCorner(pts, i) {
-  const q = copyPts(pts), e0 = rimAt(pts, 0), e1 = rimAt(pts, 1);
-  q.splice(i, 1);
-  const m = q.length - 1;
-  if (m === 1) return longLine(e0, e1);
-  q[0] = farPoint(q[1], e0); q[m] = farPoint(q[m - 1], e1);
-  return q;
-}
-// Moves toward p as far as the shape allows. drag: { base, side, h, p (last accepted target), net }.
-function dragChain(drag, p) {
-  const tryAt = t => {
-    const pts = movedPoints(drag.base, drag.h, t, drag.net.pts);
-    return pts && shapeNet(pts, drag.side, drag.base);
-  };
-  let net = tryAt(p);
-  if (net) { drag.net = net; drag.p = p; return false; }
-  let lo = 0, hi = 1; const from = drag.p;
-  for (let k = 0; k < 9; k++) {
-    const t = (lo + hi) / 2, at = add(from, sub(p, from), t), n = tryAt(at);
-    if (n) { lo = t; drag.net = n; drag.p = at; } else hi = t;
-  }
-  return true;
-}
-
-// ===== Real Gradient Descent & Robust Multi-Start Solver =====
-function randomNet(K, rng, sameSign, forcedSign, smallV = false) {
-  const nodes = [];
-  const baseSign = forcedSign || (rng() < 0.5 ? 1 : -1);
-  for (let k = 0; k < K; k++) {
-    const a = (k / K) * TAU + (rng() - 0.5) * 0.5;
-    const m = 1.5 + rng() * 0.6;
-    const sgn = sameSign ? baseSign : (k % 2 === 0 ? baseSign : -baseSign);
-    const vMag = smallV ? (0.35 + rng() * 0.25) : (1.0 + rng() * 0.5);
-    nodes.push({ wx: Math.cos(a)*m, wy: Math.sin(a)*m, b: 0.18 + (rng()-0.5)*0.36, v: sgn * vMag, t: 0 });
-  }
-  return { b0: sameSign ? -baseSign*(0.55 + rng()*0.35) : (rng()-0.5)*0.2, nodes };
-}
-
-function trainGD(fish, K, opts) {
-  const rng = mulberry32(opts.seed || 42);
-  const steps = opts.steps || 260, lr = opts.lr || 0.09, l2 = opts.l2 || 0, robust = !!opts.robust;
-  const beta0 = opts.beta0 || 1.5, beta1 = opts.beta1 || 3.4, warm = opts.warm ?? 20;
-  const net = opts.init ? cloneNet(opts.init) : randomNet(K, rng, opts.sameSign, opts.forcedSign, opts.smallV);
-  const P = 1 + 4 * K, m = new Float64Array(P), v = new Float64Array(P), g = new Float64Array(P);
-  let bestNet = null, bestObj = 1e9, bestScore = -1;
-
-  for (let step = 1; step <= steps; step++) {
-    g.fill(0); let loss = 0; const invN = 1 / fish.length;
-    const prog = clamp((step - warm) / Math.max(1, steps - warm), 0, 1);
-    const beta = beta0 + (beta1 - beta0) * prog;
-    for (let i = 0; i < fish.length; i++) {
-      const f = fish[i];
-      let out = net.b0;
-      for (let k = 0; k < K; k++) {
-        const nd = net.nodes[k], z = nd.wx * f.x + nd.wy * f.y + nd.b;
-        if (z > 0) out += nd.v * z;
-      }
-      let dOut;
-      if (robust && step > warm) {
-        const s = f.c ? 1 : -1;
-        const pErr = 1 / (1 + Math.exp(clamp(s * out * beta, -20, 20)));
-        loss += pErr * invN;
-        dOut = -s * beta * pErr * (1 - pErr) * invN;
-      } else {
-        const sig = 1 / (1 + Math.exp(-clamp(out, -20, 20)));
-        loss += -(f.c * Math.log(sig + 1e-9) + (1 - f.c) * Math.log(1 - sig + 1e-9)) * invN;
-        dOut = (sig - f.c) * invN;
-      }
-      g[0] += dOut;
-      for (let k = 0; k < K; k++) {
-        const nd = net.nodes[k], z = nd.wx * f.x + nd.wy * f.y + nd.b;
-        if (z > 0) {
-          const base = 1 + 4 * k;
-          g[base + 3] += dOut * z;
-          const dz = dOut * nd.v;
-          g[base] += dz * f.x; g[base + 1] += dz * f.y; g[base + 2] += dz;
+    // If still blocked far from cursor, look for nearest valid spot around cursor
+    if(bd>2.5){
+      let found=false;
+      for(const rad of[2.5,5.5,9.5,14]){
+        for(let a=0;a<12;a++){
+          const th=a*Math.PI/6,nx=lim(tx+Math.cos(th)*rad),ny=lim(ty+Math.sin(th)*rad);
+          const d=Math.hypot(tx-nx,ty-ny);
+          if(d>=bd-.2)continue;
+          const cand=o.map((v,k)=>k===idx?[nx,ny]:v);
+          if(okay(cand)){bd=d;bestP=cand;found=true}
         }
+        if(found)break;
       }
     }
-    if (l2 > 0) {
-      for (let k = 0; k < K; k++) {
-        const nd = net.nodes[k], base = 1 + 4 * k;
-        g[base] += l2 * nd.wx; g[base + 1] += l2 * nd.wy; g[base + 2] += l2 * 0.25 * nd.b; g[base + 3] += l2 * nd.v;
-        loss += 0.5 * l2 * (nd.wx*nd.wx + nd.wy*nd.wy + 0.25*nd.b*nd.b + nd.v*nd.v);
-      }
+    const moved=Math.hypot(bestP[idx][0]-o[idx][0],bestP[idx][1]-o[idx][1]);
+    P=bestP;
+    if(moved<.15&&Math.hypot(dx,dy)>1.2)stuck=performance.now()+200;
+  }else{
+    // Edge or whole-net slide: also try axis slides
+    const cur=bestP.map(v=>v.slice()),rx=dx*(1-lo),ry=dy*(1-lo);
+    let bd=Math.hypot(rx,ry);
+    for(const[ax,ay]of[[rx,0],[0,ry]]){
+      if(Math.hypot(ax,ay)<.2)continue;
+      const[l2,cp]=bsearch(t=>cur.map((v,k)=>ids.includes(k)?[lim(v[0]+ax*t),lim(v[1]+ay*t)]:v));
+      const rem=Math.hypot(rx-ax*l2,ry-ay*l2);
+      if(rem<bd-.05){bd=rem;bestP=cp}
     }
-    const b1t = 1 - Math.pow(0.9, step), b2t = 1 - Math.pow(0.999, step);
-    const upd = (idx, val) => {
-      m[idx] = 0.9 * m[idx] + 0.1 * g[idx];
-      v[idx] = 0.999 * v[idx] + 0.001 * g[idx] * g[idx];
-      return val - lr * (m[idx] / b1t) / (Math.sqrt(v[idx] / b2t) + 1e-8);
-    };
-    net.b0 = clamp(upd(0, net.b0), -4.5, 4.5);
-    for (let k = 0; k < K; k++) {
-      const nd = net.nodes[k], base = 1 + 4 * k;
-      nd.wx = clamp(upd(base, nd.wx), -4.5, 4.5);
-      nd.wy = clamp(upd(base + 1, nd.wy), -4.5, 4.5);
-      nd.b = clamp(upd(base + 2, nd.b), -4.5, 4.5);
-      nd.v = clamp(upd(base + 3, nd.v), -4.5, 4.5);
-    }
-    if (step > Math.max(warm + 30, 80) && (step % 25 === 0 || step === steps)) {
-      const sc = scoreFish(net, fish);
-      let evalObj = loss;
-      if (robust) {
-        evalObj = 0;
-        for (let i = 0; i < fish.length; i++) {
-          const f = fish[i], s = f.c ? 1 : -1;
-          evalObj += 1 / (1 + Math.exp(clamp(s * forward(net, f.x, f.y) * beta1, -20, 20)));
-        }
-        evalObj /= fish.length;
-        for (let k = 0; k < K; k++) {
-          const nd = net.nodes[k];
-          evalObj += 0.5 * l2 * (nd.wx*nd.wx + nd.wy*nd.wy + 0.25*nd.b*nd.b + nd.v*nd.v);
-        }
-      }
-      if (robust ? evalObj < bestObj : (sc > bestScore || (sc === bestScore && loss < bestObj))) {
-        bestObj = evalObj; bestScore = sc; bestNet = cloneNet(net);
-      }
-    }
-  }
-  return { net: bestNet || net, loss: bestObj };
-}
-
-function solveBenchmarks(pond) {
-  let bestNet = null, bestObj = 1e9;
-  const Kbest = pond.recNodes;
-  for (let r = 0; r < 12; r++) {
-    const res = trainGD(pond.train, Kbest, {
-      seed: pond.seed * 313 + r * 17 + 1,
-      steps: 260, lr: 0.09, l2: 0.004, robust: true, beta0: 1.5, beta1: 3.4, warm: 20,
-      sameSign: true, forcedSign: r % 2 === 0 ? 1 : -1
-    });
-    if (res.loss < bestObj) { bestObj = res.loss; bestNet = res.net; }
-  }
-  // Single-start real gradient descent with mild L2 weight decay & Xavier-like output init
-  const gdRes = trainGD(pond.train, pond.maxNodes, {
-    seed: pond.seed * 521 + 7, steps: 300, lr: 0.09, l2: 0.016, robust: false, sameSign: false, smallV: true
-  });
-  return { best: bestNet, gd: gdRes.net };
-}
-
-// ===== Redesigned Pond Generator (Euclidean Signed Distance + Deep Odd Fish + 48 New Fish) =====
-function buildSignedDist(trueFn) {
-  const G = 80, N = G + 1, step = 2 / G;
-  const sgn = new Int8Array(N * N);
-  for (let j = 0; j <= G; j++) {
-    const y = -1 + j * step;
-    for (let i = 0; i <= G; i++) {
-      sgn[j * N + i] = trueFn(-1 + i * step, y) >= 0 ? 1 : -1;
-    }
-  }
-  const bPts = [];
-  for (let j = 0; j < G; j++) {
-    for (let i = 0; i < G; i++) {
-      const s00 = sgn[j*N+i], s10 = sgn[j*N+i+1], s01 = sgn[(j+1)*N+i], s11 = sgn[(j+1)*N+i+1];
-      if (s00 !== s10 || s00 !== s01 || s00 !== s11) {
-        bPts.push([-1 + (i + 0.5)*step, -1 + (j + 0.5)*step]);
-      }
-    }
-  }
-  return function signedDist(x, y) {
-    const cls = trueFn(x, y) >= 0 ? 1 : -1;
-    let best2 = 1e9;
-    for (let k = 0; k < bPts.length; k++) {
-      const dx = x - bPts[k][0], dy = y - bPts[k][1];
-      const d2 = dx*dx + dy*dy;
-      if (d2 < best2) best2 = d2;
-    }
-    return cls * Math.sqrt(best2);
-  };
-}
-
-function sampleByDist(sdist, rng, nTotal, nOdd, minDist, existing = [], opts = {}) {
-  const rand = (a, b) => a + (b - a) * rng();
-  const pts = [];
-  const target0 = Math.floor(nTotal / 2), target1 = nTotal - target0;
-  const wantOdd0 = Math.floor(nOdd / 2), wantOdd1 = nOdd - wantOdd0;
-  const need0 = target0 - wantOdd0, need1 = target1 - wantOdd1;
-  const margin = opts.margin ?? 0.105;
-  const oddMin = opts.oddMin ?? 0.36;
-  const oddMax = opts.oddMax ?? 0.80;
-  const box = opts.box ?? 0.85;
-  const oddBox = opts.oddBox ?? 0.60;
-
-  let odd0 = 0, odd1 = 0, tries = 0;
-  while ((odd0 < wantOdd0 || odd1 < wantOdd1) && tries < 10000) {
-    tries++;
-    const om = tries > 5000 ? oddMin * 0.78 : oddMin;
-    const x = rand(-oddBox, oddBox), y = rand(-oddBox, oddBox);
-    const sd = sdist(x, y);
-    if (Math.abs(sd) < om || Math.abs(sd) > oddMax) continue;
-    const oddCls = sd > 0 ? 0 : 1;
-    if (oddCls === 0 && odd0 >= wantOdd0) continue;
-    if (oddCls === 1 && odd1 >= wantOdd1) continue;
-    if (pts.some(p => Math.hypot(p.x - x, p.y - y) < 0.45)) continue;
-    if (existing.some(p => Math.hypot(p.x - x, p.y - y) < minDist)) continue;
-    pts.push({ x, y, c: oddCls, odd: true });
-    if (oddCls === 0) odd0++; else odd1++;
-  }
-
-  let c0 = 0, c1 = 0; tries = 0;
-  while ((c0 < need0 || c1 < need1) && tries < 22000) {
-    tries++;
-    const md = tries > 11000 ? minDist * 0.78 : minDist;
-    const x = rand(-box, box), y = rand(-box, box);
-    const sd = sdist(x, y);
-    if (Math.abs(sd) < margin) continue;
-    if (opts.pinBoundary && (c0 < 6 || c1 < 6) && tries < 6000 && Math.abs(sd) > 0.25) continue;
-    const cls = sd > 0 ? 1 : 0;
-    if (cls === 0 && c0 >= need0) continue;
-    if (cls === 1 && c1 >= need1) continue;
-    if (existing.some(p => Math.hypot(p.x - x, p.y - y) < md)) continue;
-    if (pts.some(p => Math.hypot(p.x - x, p.y - y) < md)) continue;
-    pts.push({ x, y, c: cls, odd: false });
-    if (cls === 0) c0++; else c1++;
-  }
-  return pts;
-}
-
-function decorateFish(pts, rng, isNew) {
-  return pts.map((p, idx) => ({
-    x: p.x, y: p.y, c: p.c, odd: !!p.odd, isNew: !!isNew,
-    ang: (rng() - 0.5) * TAU,
-    phase: rng() * TAU,
-    spd: 2.8 + rng() * 1.4,
-    sz: (isNew ? 0.86 : 0.96) + rng() * 0.12,
-    sx: p.x * 1.65 + (p.x >= 0 ? 0.35 : -0.35),
-    sy: p.y * 1.65 + (p.y >= 0 ? 0.35 : -0.35),
-    delay: (idx / Math.max(1, pts.length)) * 0.38,
-    prevOk: null,
-  }));
-}
-
-function makeTutorialPond(idx) {
-  if (idx === 0) {
-    const rng = mulberry32(7001);
-    const trueFn = (x, y) => (0.85 * x - 0.52 * y + 0.06) * 2.2;
-    const sdist = buildSignedDist(trueFn);
-    const rawTr = sampleByDist(sdist, rng, 16, 0, 0.20, [], { margin: 0.13, box: 0.83 });
-    const rawTe = sampleByDist(sdist, rng, 20, 0, 0.16, rawTr, { margin: 0.10, box: 0.86 });
-    const startNet = { b0: -0.55, nodes: [{ wx: 1.55, wy: 0.72, b: 0.28, v: 1.5, t: 0 }] };
-    return {
-      seed: 7001, mode: 'first', level: 0, maxNodes: 1, recNodes: 1,
-      goal: 'Darts belong in green water, Sunfish in lavender. Drag the edge to slide it.',
-      train: decorateFish(rawTr, rng, false),
-      test: decorateFish(rawTe, rng, true),
-      startNet
-    };
-  }
-  const rng = mulberry32(7002);
-  const ideal = {
-    b0: -0.38,
-    nodes: [
-      { wx: 2.2, wy: -0.55, b: 0.26, v: 1.45, t: 0 },
-      { wx: -0.5, wy: 2.2, b: 0.26, v: 1.45, t: 0 }
-    ]
-  };
-  const trueFn = (x, y) => forward(ideal, x, y);
-  const sdist = buildSignedDist(trueFn);
-  const rawTr = sampleByDist(sdist, rng, 20, 0, 0.18, [], { margin: 0.12, box: 0.84, pinBoundary: true });
-  const rawTe = sampleByDist(sdist, rng, 28, 0, 0.145, rawTr, { margin: 0.09, box: 0.86 });
-  const startNet = { b0: -0.55, nodes: [{ wx: 1.65, wy: 1.0, b: 0.2, v: 1.5, t: 0 }] };
-  return {
-    seed: 7002, mode: 'first', level: 1, maxNodes: 2, recNodes: 2,
-    goal: 'Now the fish go around a corner.',
-    train: decorateFish(rawTr, rng, false),
-    test: decorateFish(rawTe, rng, true),
-    startNet
-  };
-}
-
-function makeDailyPond(seed, mode) {
-  const rng = mulberry32((seed * 2654435761 + 1013904223) >>> 0);
-  const rand = (a, b) => a + (b - a) * rng();
-  const types = ['corner', 'channel', 'bend', 'arch', 'island'];
-  const type = types[Math.abs(seed) % types.length];
-  const flip = rng() < 0.5 ? 1 : -1;
-  let ideal, recNodes;
-
-  if (type === 'corner') {
-    recNodes = 2;
-    const ang = rand(0, TAU), sp = rand(1.48, 1.66);
-    const cx = -Math.cos(ang) * rand(0.14, 0.24), cy = -Math.sin(ang) * rand(0.14, 0.24);
-    const a1 = ang - sp / 2, a2 = ang + sp / 2;
-    ideal = { b0: -0.42 * flip, nodes: [
-      { wx: Math.cos(a1)*2.4, wy: Math.sin(a1)*2.4, b: -(Math.cos(a1)*cx + Math.sin(a1)*cy)*2.4, v: flip * 1.4 },
-      { wx: Math.cos(a2)*2.4, wy: Math.sin(a2)*2.4, b: -(Math.cos(a2)*cx + Math.sin(a2)*cy)*2.4, v: flip * 1.4 }
-    ]};
-  } else if (type === 'channel') {
-    recNodes = 2;
-    const ang = rand(0, Math.PI), nx = Math.cos(ang), ny = Math.sin(ang);
-    const off = rand(-0.08, 0.08), halfW = rand(0.42, 0.48);
-    ideal = { b0: -halfW * 2.4 * flip, nodes: [
-      { wx: nx*2.4, wy: ny*2.4, b: -off*2.4, v: flip * 1.05 },
-      { wx: -nx*2.4, wy: -ny*2.4, b: off*2.4, v: flip * 1.05 }
-    ]};
-  } else if (type === 'bend') {
-    recNodes = 2;
-    const ang = rand(0, TAU), sp = rand(1.22, 1.44);
-    const cx = -Math.cos(ang) * rand(0.24, 0.34), cy = -Math.sin(ang) * rand(0.24, 0.34);
-    const a1 = ang - sp / 2, a2 = ang + sp / 2;
-    ideal = { b0: -0.38 * flip, nodes: [
-      { wx: Math.cos(a1)*2.4, wy: Math.sin(a1)*2.4, b: -(Math.cos(a1)*cx + Math.sin(a1)*cy)*2.4, v: flip * 1.4 },
-      { wx: Math.cos(a2)*2.4, wy: Math.sin(a2)*2.4, b: -(Math.cos(a2)*cx + Math.sin(a2)*cy)*2.4, v: flip * 1.4 }
-    ]};
-  } else if (type === 'arch') {
-    recNodes = 3;
-    const ang = rand(0, TAU);
-    const cx = Math.cos(ang) * rand(0.06, 0.16), cy = Math.sin(ang) * rand(0.06, 0.16);
-    const angles = [ang - 1.08, ang, ang + 1.08];
-    ideal = { b0: -0.88 * flip, nodes: angles.map((a, idx) => {
-      const nx = Math.cos(a), ny = Math.sin(a);
-      return { wx: nx*2.3, wy: ny*2.3, b: -(nx*cx + ny*cy - (idx===1?0.06:0))*2.3, v: flip * 1.2 };
-    })};
-  } else {
-    recNodes = 3;
-    const cx = rand(-0.05, 0.05), cy = rand(-0.05, 0.05), rad = rand(0.58, 0.63), rot = rand(0, TAU);
-    ideal = { b0: -rad * 2.3 * 1.12 * flip, nodes: [0, 1, 2].map(i => {
-      const a = rot + i * TAU / 3 + rand(-0.05, 0.05);
-      const nx = Math.cos(a), ny = Math.sin(a);
-      return { wx: nx*2.3, wy: ny*2.3, b: -(nx*cx + ny*cy)*2.3, v: flip * 1.25 };
-    })};
-  }
-
-  const trueFn = (x, y) => forward(ideal, x, y);
-  const sdist = buildSignedDist(trueFn);
-  const rawTr = sampleByDist(sdist, rng, 24, 2, 0.16, [], {
-    margin: 0.105, oddMin: 0.36, oddMax: 0.80, box: 0.85, oddBox: 0.60, pinBoundary: true
-  });
-  const rawTe = sampleByDist(sdist, rng, 48, 0, 0.125, rawTr, {
-    margin: 0.075, box: 0.88
-  });
-  const startAng = rand(0, TAU);
-  const startNet = {
-    b0: -0.55,
-    nodes: [{ wx: Math.cos(startAng)*1.8, wy: Math.sin(startAng)*1.8, b: 0.36, v: 1.5, t: 0 }]
-  };
-  return {
-    seed, mode, type, maxNodes: 4, recNodes,
-    goal: 'Drag corners and edges to sort these fish. Then let NEW new ones in for your score.',
-    train: decorateFish(rawTr, rng, false),
-    test: decorateFish(rawTe, rng, true),
-    startNet
-  };
-}
-
-// ===== State =====
-const pondCv = $('pond'), pg = pondCv.getContext('2d');
-const netCv = $('net'), ng = netCv.getContext('2d');
-
-let pond = null, net = null, hist = [], sel = 0; // sel: 0..K-1 or 'b0'
-let phase = 'play'; // 'play' | 'arriving' | 'done'
-let viewMode = 'user'; // 'user' | 'best' | 'gd'
-let bench = null, userSnap = null;
-let showWeights = false, tries = 1;
-let arriveT = 0, freezeEl = null, ripples = [];
-let fieldDirty = true;
-
-// Guidance, limit-tracking & keyboard border handle state
-let hasDraggedEver = false;
-let p2Moved = 0, p2Nudged = false;
-let dailyDrags = 0, dailyNudgeActive = false;
-let limitNudge = false;
-let bendCue = null; // { x, y, t0 }
-let kbFocused = false, kbStopped = 0, nearPointer = null;
-let nodeActivity = [];
-
-// Offscreen water bitmap + Marching Squares contour caches
-const GRID = 144, CG = 72;
-const cells = {};
-const waterCv = document.createElement('canvas');
-waterCv.width = waterCv.height = GRID;
-const wg = waterCv.getContext('2d');
-const waterImg = wg.createImageData(GRID, GRID);
-const cVals = new Float32Array((CG + 1) * (CG + 1));
-let contourSegs = [];
-let overlaySegs = [];
-
-// Canvas geometry
-let PW = 500, PH = 500, Ppx = 1;
-let NW = 362, NH = 112, Npx = 1;
-let netGeo = null;
-let pondDrag = null, netDrag = null, hoverPond = null, hoverNet = null;
-
-// ===== Field & Marching Squares Computation =====
-const MS_CASES = [
-  [], [[3,2]], [[2,1]], [[3,1]], [[0,1]], [[0,3],[1,2]], [[0,2]], [[0,3]],
-  [[0,3]], [[0,2]], [[0,1],[3,2]], [[0,1]], [[3,1]], [[2,1]], [[3,2]], []
-];
-
-function activeNet() {
-  if (phase === 'done' && bench) {
-    if (viewMode === 'best') return bench.best;
-    if (viewMode === 'gd') return bench.gd;
-    return userSnap || net;
-  }
-  return net;
-}
-
-function overlayNet() {
-  if (phase !== 'done' || !bench) return null;
-  if (viewMode === 'user') return bench.best;
-  if (viewMode === 'best') return userSnap || net;
-  return bench.best;
-}
-
-function computeContour(netObj) {
-  const stride = CG + 1;
-  for (let j = 0; j <= CG; j++) {
-    const y = -1 + 2 * j / CG;
-    for (let i = 0; i <= CG; i++) {
-      cVals[j * stride + i] = forward(netObj, -1 + 2 * i / CG, y);
-    }
-  }
-  const segs = [];
-  const invG = 2 / CG;
-  const edgePt = (e, i, j, v00, v10, v11, v01) => {
-    const x0 = -1 + i * invG, y0 = -1 + j * invG;
-    if (e === 0) return [x0 + invG * (v00 / (v00 - v10)), y0];
-    if (e === 1) return [x0 + invG, y0 + invG * (v10 / (v10 - v11))];
-    if (e === 2) return [x0 + invG * (v01 / (v01 - v11)), y0 + invG];
-    return [x0, y0 + invG * (v00 / (v00 - v01))];
-  };
-  for (let j = 0; j < CG; j++) {
-    const row = j * stride, row1 = row + stride;
-    for (let i = 0; i < CG; i++) {
-      const v00 = cVals[row + i], v10 = cVals[row + i + 1], v11 = cVals[row1 + i + 1], v01 = cVals[row1 + i];
-      const idx = (v00 >= 0 ? 8 : 0) | (v10 >= 0 ? 4 : 0) | (v11 >= 0 ? 2 : 0) | (v01 >= 0 ? 1 : 0);
-      if (idx === 0 || idx === 15) continue;
-      let pairs = MS_CASES[idx];
-      if (idx === 5 || idx === 10) {
-        const vc = forward(netObj, -1 + (i + 0.5) * invG, -1 + (j + 0.5) * invG);
-        if ((idx === 5 && vc < 0) || (idx === 10 && vc >= 0)) {
-          pairs = idx === 5 ? [[0,1],[3,2]] : [[0,3],[1,2]];
-        }
-      }
-      for (let p = 0; p < pairs.length; p++) {
-        const a = edgePt(pairs[p][0], i, j, v00, v10, v11, v01);
-        const b = edgePt(pairs[p][1], i, j, v00, v10, v11, v01);
-        segs.push(a[0], a[1], b[0], b[1]);
-      }
-    }
-  }
-  return segs;
-}
-
-// The picture of the water: the network says which color each point is, PondLook shades it.
-function paintWaterBitmap(netObj, cvTarget, imgTarget, px) {
-  const N = cvTarget.width, cell = cells[N] || (cells[N] = new Uint8Array(N * N));
-  const ns = netObj.nodes, K = ns.length, b0 = netObj.b0;
-  for (let iy = 0, i = 0; iy < N; iy++) {
-    const y = -1 + 2 * (iy + 0.5) / N;
-    for (let ix = 0; ix < N; ix++, i++) {
-      const x = -1 + 2 * (ix + 0.5) / N;
-      let out = b0;
-      for (let k = 0; k < K; k++) { const n = ns[k], z = n.wx * x + n.wy * y + n.b; if (z > 0) out += n.v * z; }
-      cell[i] = out >= 0 ? 0 : 1;                       // 0 is Dart water, 1 is Sunfish water
-    }
-  }
-  PondLook.water(imgTarget, cell, N, px, look);
-  cvTarget.getContext('2d').putImageData(imgTarget, 0, 0);
-}
-
-function rebuildField() {
-  const cur = activeNet();
-  paintWaterBitmap(cur, waterCv, waterImg, PW);
-  contourSegs = computeContour(cur);
-  const ov = overlayNet();
-  overlaySegs = ov ? computeContour(ov) : [];
-  if (ov && ov.pts && !ov.near) overlaySegs = ov.pts.slice(1).flatMap((p, i) => [ov.pts[i].x, ov.pts[i].y, p.x, p.y]);
-  fieldDirty = false;
-}
-
-// ===== Coordinate Helpers & Glow Sprites =====
-const toPX = x => (x + 1) * 0.5 * PW;
-const toPY = y => (y + 1) * 0.5 * PH;
-const fromPX = px => (px / PW) * 2 - 1;
-const fromPY = py => (py / PH) * 2 - 1;
-
-const sprites = {};
-function drawGlow(ctx, x, y, r, col, a = 1) {
-  let s = sprites[col];
-  if (!s) {
-    s = sprites[col] = document.createElement('canvas');
-    s.width = s.height = 64;
-    const k = s.getContext('2d'), G = k.createRadialGradient(32, 32, 0, 32, 32, 32);
-    G.addColorStop(0, col + 'cc'); G.addColorStop(0.36, col + '4c'); G.addColorStop(1, col + '00');
-    k.fillStyle = G; k.fillRect(0, 0, 64, 64);
-  }
-  ctx.save();
-  ctx.globalAlpha *= a;
-  ctx.globalCompositeOperation = look === 'day' ? 'source-over' : 'lighter';
-  ctx.drawImage(s, x - r, y - r, 2 * r, 2 * r);
-  ctx.restore();
-}
-
-// ===== Fish (shapes and colors are in PondLook) =====
-// species: 1 Dart, 0 Sunfish. len: a Dart's length on screen.
-function drawFish(ctx, x, y, ang, species, sorted, isNew, len, phase, opts = {}) {
-  const dim = opts.dim || 1, k = opts.k || 1, r = len * k * 0.45, missed = isNew && !sorted;
-  if (missed) {                                          // a missed new fish: coral spotlight
-    drawGlow(ctx, x, y, r * (1.75 + (opts.pulse || 0) * 0.3), TH.miss, opts.lostByTwist ? 0.9 : 0.65);
-    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
-    ctx.fillStyle = look === 'day' ? '#fff2ecb0' : '#2a101699'; ctx.fill(); ctx.restore();
-  }
-  ctx.save();
-  ctx.globalAlpha *= dim;
-  PondLook.fish(ctx, x, y, ang, species === 1 ? 0 : 1, sorted, len, phase, look, Ppx, k, opts.lit);
-  ctx.restore();
-  if (!isNew) return;
-  ctx.save();
-  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
-  if (missed) {
-    ctx.lineWidth = 4; ctx.strokeStyle = TH.card + 'cc'; ctx.stroke();
-    ctx.lineWidth = 2.3; ctx.strokeStyle = TH.miss; ctx.stroke();
-    if (opts.lostByTwist) {
-      ctx.beginPath(); ctx.arc(x, y, r + 4 + (opts.pulse || 0) * 2, 0, TAU);
-      ctx.lineWidth = 1.5; ctx.strokeStyle = TH.miss; ctx.setLineDash([4, 3]); ctx.stroke();
-    }
-  } else {
-    ctx.lineWidth = 1.2; ctx.strokeStyle = look === 'day' ? '#1f463855' : '#ffffff42'; ctx.stroke();
-  }
-  ctx.restore();
-}
-
-// ===== Draw a Contour Polyline Helper =====
-function strokeContour(ctx, segs, xMap, yMap, mainCol, mainW, haloCol, haloW, dash = null) {
-  if (!segs.length) return;
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  for (let i = 0; i < segs.length; i += 4) {
-    ctx.moveTo(xMap(segs[i]), yMap(segs[i + 1]));
-    ctx.lineTo(xMap(segs[i + 2]), yMap(segs[i + 3]));
-  }
-  if (haloCol) {
-    ctx.strokeStyle = haloCol;
-    ctx.lineWidth = haloW;
-    ctx.stroke();
-  }
-  if (dash) ctx.setLineDash(dash);
-  ctx.strokeStyle = mainCol;
-  ctx.lineWidth = mainW;
-  ctx.stroke();
-  ctx.restore();
-}
-
-// ===== Border and dot drawing (swap these for a new look) =====
-function strokeChain(ctx, pts, xMap, yMap, mainCol, mainW, haloCol, haloW, dash = null) {
-  ctx.save();
-  ctx.lineCap = ctx.lineJoin = 'round';
-  ctx.beginPath();
-  pts.forEach((p, i) => i ? ctx.lineTo(xMap(p.x), yMap(p.y)) : ctx.moveTo(xMap(p.x), yMap(p.y)));
-  if (haloCol) { ctx.strokeStyle = haloCol; ctx.lineWidth = haloW; ctx.stroke(); }
-  if (dash) ctx.setLineDash(dash);
-  ctx.strokeStyle = mainCol; ctx.lineWidth = mainW; ctx.stroke();
-  ctx.restore();
-}
-function drawDot(ctx, x, y, r, col) {
-  ctx.save();
-  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
-  ctx.fillStyle = col; ctx.fill();
-  ctx.lineWidth = 2.2; ctx.strokeStyle = TH.edge; ctx.stroke();
-  ctx.restore();
-}
-
-// ===== Handle Drawing (keyboard, finger, first visit, help slides) =====
-function drawPullHandle(ctx, x, y, nx, ny, r, opts = {}) {
-  const active = !!opts.active;
-  const focused = !!opts.focused;
-  const atLimit = !!opts.atLimit;
-  const col = atLimit ? TH.warn : TH.acc;
-  ctx.save();
-
-  drawGlow(ctx, x, y, r * (active ? 3.2 : 2.3), col, active ? 0.65 : 0.42);
-
-  // Outer focus ring for keyboard navigation
-  if (focused) {
-    ctx.beginPath();
-    ctx.arc(x, y, r + 5, 0, TAU);
-    ctx.lineWidth = 2.6;
-    ctx.strokeStyle = look === 'day' ? '#8a4b00' : '#ffc475';
-    ctx.stroke();
-  }
-
-  // Main luminous ring
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fillStyle = TH.card + (active ? 'f0' : 'd8');
-  ctx.fill();
-  ctx.lineWidth = active ? 2.6 : 2.0;
-  ctx.strokeStyle = active ? TH.ink : col;
-  ctx.stroke();
-
-  // Inner dot
-  ctx.beginPath();
-  ctx.arc(x, y, Math.max(2.6, r * 0.28), 0, TAU);
-  ctx.fillStyle = active ? TH.ink : col;
-  ctx.fill();
-
-  // Subtle pull chevrons along border normal when idle/hovered/focused
-  if (!active && (nx !== 0 || ny !== 0)) {
-    const a = Math.atan2(ny, nx);
-    ctx.strokeStyle = focused ? (look === 'day' ? '#8a4b00' : '#ffc475') : look === 'day' ? '#12403a' : '#f0fffb';
-    ctx.lineWidth = 1.6;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    for (const sgn of [-1, 1]) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(a + (sgn < 0 ? Math.PI : 0));
-      const d = r + 5.5;
-      ctx.beginPath();
-      ctx.moveTo(d - 3.2, -3.6);
-      ctx.lineTo(d + 1.2, 0);
-      ctx.lineTo(d - 3.2, 3.6);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  // First-visit pill label on Learning Pond 1
-  if (opts.tag) {
-    const ux = nx || 0, uy = ny || -1;
-    const tx = clamp(x + ux * (r + 28), 44, PW - 44);
-    const ty = clamp(y + uy * (r + 28), 22, PH - 22);
-    ctx.font = `600 12px ${FONT}`;
-    const w = ctx.measureText(opts.tag).width + 14;
-    ctx.fillStyle = TH.card + 'f0';
-    ctx.strokeStyle = TH.cardLine;
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(tx - w / 2, ty - 11, w, 22, 99); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = TH.ink;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(opts.tag, tx, ty + 0.5);
-  }
-  ctx.restore();
-}
-
-function drawTether(ctx, bx, by, fx, fy, atLimit) {
-  const dist = Math.hypot(fx - bx, fy - by);
-  if (dist < 6) return;
-  const col = atLimit ? TH.warn : TH.acc;
-  ctx.save();
-  ctx.strokeStyle = col + (atLimit ? 'cc' : '88');
-  ctx.lineWidth = atLimit ? 2.2 : 1.7;
-  ctx.setLineDash([4, 4]);
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(fx, fy); ctx.stroke();
-  ctx.setLineDash([]);
-  // Small anchor dot on the actual border where it is stretching
-  ctx.beginPath(); ctx.arc(bx, by, 4.2, 0, TAU);
-  ctx.fillStyle = '#ffffff'; ctx.fill();
-  ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.stroke();
-  ctx.restore();
-}
-
-// ===== Pond Rendering =====
-let litAt = 0;
-function glowStep(f, ok, step) {                 // f.lit runs from 0 to 1 in about half a second
-  return f.lit = f.lit === undefined || calm ? +ok : clamp(f.lit + (ok ? step : -step), 0, 1);
-}
-function renderPond(now) {
-  const step = clamp(now - litAt, 0, 100) / 500; litAt = now;
-  if (fieldDirty) rebuildField();
-  const cur = activeNet();
-  pg.setTransform(Ppx, 0, 0, Ppx, 0, 0);
-  pg.clearRect(0, 0, PW, PH);
-
-  // 1) Water bitmap
-  pg.imageSmoothingEnabled = true;
-  PondLook.caustics(pg, waterCv, 0, 0, PW, calm ? 3 : now * 0.001, look);
-
-  // 2) Active f(x,y)=0 edge
-  if (phase === 'done') {
-    const mainCol = viewMode === 'best' ? TH.best : viewMode === 'gd' ? TH.gd : TH.line;
-    const halo = look === 'day' ? (viewMode === 'user' ? '#1f463880' : '#ffffffaa') : '#03122288';
-    if (cur.pts && !cur.near) strokeChain(pg, cur.pts, toPX, toPY, mainCol, 2.4, halo, 6.5);
-    else strokeContour(pg, contourSegs, toPX, toPY, mainCol, 2.4, halo, 6.5);
-    if (overlaySegs.length) {
-      const ovCol = viewMode === 'best' ? TH.line : TH.best;
-      const ovHalo = look === 'day' ? (viewMode === 'best' ? '#1f463880' : '#ffffffaa') : '#031222aa';
-      strokeContour(pg, overlaySegs, toPX, toPY, ovCol, 2.3, ovHalo, 5.2, [7, 6]);
-    }
-  } else {
-    if (cur.near) strokeContour(pg, contourSegs, toPX, toPY, TH.line, 2.2, TH.halo, 7.0);
-    else strokeChain(pg, cur.pts, toPX, toPY, TH.line, 2.2, TH.halo, 7.0);
-  }
-
-  // 3) Brief visual mark on the border where a newly added bend appeared
-  if (bendCue && phase === 'play') {
-    const age = (now - bendCue.t0) / 1100;
-    if (age >= 1 || calm) {
-      bendCue = null;
-    } else {
-      const a = 1 - age;
-      const cx = toPX(bendCue.x), cy = toPY(bendCue.y);
-      pg.save();
-      drawGlow(pg, cx, cy, 24 * (0.8 + age * 0.6), TH.acc, a * 0.65);
-      pg.beginPath(); pg.arc(cx, cy, 6 + age * 10, 0, TAU);
-      pg.lineWidth = 2.0; pg.strokeStyle = TH.acc; pg.globalAlpha = a * 0.9;
-      pg.stroke();
-      pg.restore();
-    }
-  }
-
-  // 4) Expanding water ripples
-  for (let i = ripples.length - 1; i >= 0; i--) {
-    const rp = ripples[i];
-    const age = (now - rp.t0) / rp.dur;
-    if (age < 0) continue;
-    if (age >= 1 || calm) { ripples.splice(i, 1); continue; }
-    const rad = Math.max(0.5, rp.r0 + (rp.r1 - rp.r0) * age);
-    pg.save();
-    pg.beginPath();
-    pg.arc(toPX(rp.x), toPY(rp.y), rad, 0, TAU);
-    pg.strokeStyle = rp.col;
-    pg.globalAlpha = (1 - age) * 0.7;
-    pg.lineWidth = 1.8 * (1 - age * 0.45);
-    pg.stroke();
-    pg.restore();
-  }
-
-  // 5) Draw fish (first fish dimmed slightly at end so new & lost fish stand out!)
-  // A Dart's length. Once the new fish are in there are three times as many, so all draw a little smaller.
-  const fishLen = 44 * clamp(PW / 495, 0.76, 1.14);
-  const crowd = phase === 'play' ? 1 : phase === 'done' || calm ? 0.82 : 1 - 0.18 * outC((now - arriveT) / 700);
-  const spots = [];
-  const tSec = now * 0.001;
-  const pulse = calm ? 0.5 : 0.5 + 0.5 * Math.sin(tSec * 4.2);
-
-  for (let i = 0; i < pond.train.length; i++) {
-    const f = pond.train[i];
-    const ok = (forward(cur, f.x, f.y) >= 0 ? 1 : 0) === f.c;
-    if (phase === 'play' && f.prevOk !== null && f.prevOk !== ok && ok && !calm) {
-      ripples.push({ x: f.x, y: f.y, t0: now, dur: 520, r0: 8, r1: 30, col: f.c ? TH.dart : TH.sun });
-    }
-    if (phase === 'play' && ok && f.prevOk === false && pondDrag) sound('pond_sorted');
-    if (phase === 'play' && !ok && f.prevOk === true && pondDrag) sound('pond_lost');
-    f.prevOk = ok;
-    const driftX = calm ? 0 : Math.cos(tSec * 0.9 + f.phase) * 2.1;
-    const driftY = calm ? 0 : Math.sin(tSec * 1.15 + f.phase * 1.3) * 2.1;
-    const wig = calm ? 0 : tSec * (ok ? f.spd : f.spd * 1.7) + f.phase;
-    const swimAng = f.ang + (calm ? 0 : Math.sin(tSec * 0.7 + f.phase) * 0.13 + (ok ? 0 : Math.sin(tSec * 2.3 + f.phase) * 0.14));
-    const dim = phase === 'done' ? (ok ? 0.44 : 0.4) : 1;
-    spots.push({ x: toPX(f.x), y: toPY(f.y) });
-    drawFish(pg, toPX(f.x) + driftX, toPY(f.y) + driftY, swimAng, f.c, ok, false, fishLen, wig, { dim, k: f.sz * crowd, lit: glowStep(f, ok, step) });
-  }
-
-  if (phase === 'arriving' || phase === 'done') {
-    const el = (phase === 'done' || calm) ? 10 : (freezeEl !== null ? freezeEl : (now - arriveT) / 950);
-    const missedNew = [];
-    for (let i = 0; i < pond.test.length; i++) {
-      const f = pond.test[i];
-      const u = phase === 'done' ? 1 : clamp((el - f.delay) / 0.62, 0, 1);
-      if (u <= 0) continue;
-      const e = 1 - Math.pow(1 - u, 3);
-      const fx = f.sx + (f.x - f.sx) * e, fy = f.sy + (f.y - f.sy) * e;
-      const ok = (forward(cur, f.x, f.y) >= 0 ? 1 : 0) === f.c;
-      const moveAng = u < 0.96 ? Math.atan2(f.y - f.sy, f.x - f.sx) : f.ang + (calm ? 0 : Math.sin(tSec * 0.8 + f.phase) * 0.11);
-      const driftX = u < 1 || calm ? 0 : Math.cos(tSec * 0.95 + f.phase) * 1.8;
-      const driftY = u < 1 || calm ? 0 : Math.sin(tSec * 1.1 + f.phase * 1.2) * 1.8;
-      const wig = calm ? 0 : tSec * (u < 1 ? 11 : f.spd) + f.phase;
-      if (u < 0.95 && !calm) {
-        const prevE = 1 - Math.pow(1 - Math.max(0, u - 0.16), 3);
-        const tx0 = toPX(f.sx + (f.x - f.sx) * prevE), ty0 = toPY(f.sy + (f.y - f.sy) * prevE);
-        const tx1 = toPX(fx), ty1 = toPY(fy);
-        pg.save();
-        const wg2 = pg.createLinearGradient(tx0, ty0, tx1, ty1);
-        wg2.addColorStop(0, '#ffffff00');
-        wg2.addColorStop(1, look === 'day' ? '#ffffffcc' : (f.c ? TH.dart : TH.sun) + '66');
-        pg.strokeStyle = wg2; pg.lineWidth = 2.4; pg.lineCap = 'round';
-        pg.beginPath(); pg.moveTo(tx0, ty0); pg.lineTo(tx1, ty1); pg.stroke();
-        pg.restore();
-      }
-      if (u >= 1 && f.prevOk === null && !calm) {
-        f.prevOk = ok;
-        sound('pond_arrive', ok ? 1 : 0);
-        ripples.push({ x: f.x, y: f.y, t0: now, dur: 650, r0: 6, r1: 30, col: ok ? (f.c ? TH.dart : TH.sun) : TH.miss });
-      }
-      const bestOk = bench ? ((forward(bench.best, f.x, f.y) >= 0 ? 1 : 0) === f.c) : false;
-      const lostByTwist = phase === 'done' && !ok && bestOk;
-      spots.push({ x: toPX(fx), y: toPY(fy) });
-      if (phase === 'arriving' && f.lit === undefined) f.lit = 0;
-      glowStep(f, ok, step);
-      const item = { lit: f.lit, x: toPX(fx) + driftX, y: toPY(fy) + driftY, ang: moveAng, c: f.c, ok, sz: f.sz, wig, lostByTwist };
-      if (!ok) missedNew.push(item);
-      else drawFish(pg, item.x, item.y, item.ang, item.c, true, true, fishLen, item.wig, { dim: phase === 'done' ? 0.85 : 1, k: item.sz * crowd, lit: item.lit });
-    }
-    for (const item of missedNew) {
-      drawFish(pg, item.x, item.y, item.ang, item.c, false, true, fishLen, item.wig, { dim: 1, k: item.sz * crowd * 1.08, lostByTwist: item.lostByTwist, pulse, lit: item.lit });
-    }
-    if (phase === 'arriving' && freezeEl === null && el >= 1.12) finishArrival();
-  }
-
-  // Lily pads lie over the fish, at the rim
-  PondLook.pads(pg, PW, spots, fishLen * crowd * 0.42, look, Ppx);
-
-  // 6) Corner and end dots, then whatever is held, chosen or hinted
-  if (phase === 'play') renderHandles(now);
-}
-
-function renderHandles(now) {
-  const hr = clamp(PW * 0.024, 10, 13), d = pondDrag, list = handles(net.pts);
-  const same = (a, b) => a && a.kind === b.kind && a.i === b.i;
-  if (!net.near) {
-    for (const h of list) {
-      if (h.kind === 'piece') continue;
-      const x = toPX(h.at.x), y = toPY(h.at.y);
-      const close = nearPointer && Math.hypot(x - toPX(nearPointer.x), y - toPY(nearPointer.y)) < 34;
-      const big = close || same(hoverPond, h) || (d && same(d.h, h)), base = h.kind === 'corner' ? 5.5 : 3.8;
-      drawDot(pg, x, y, big ? base + 3 : base, d && d.atLimit && same(d.h, h) ? TH.warn : h.kind === 'corner' ? TH.knob : TH.endDot);
-    }
-  }
-  if (d && d.moved) {
-    // Where the held point is now: the corner or end dot itself, or the piece under the finger
-    let at = d.onto || list.find(h => same(h, d.h))?.at || d.finger;
-    if (!d.onto && d.h.kind === 'piece') {
-      const a = net.pts[d.h.i], n = normalOf(a, net.pts[d.h.i + 1]);
-      at = add(d.finger, n, -dot(sub(d.finger, a), n));
-    }
-    if (d.h.kind === 'end' && !d.atLimit) at = d.finger;
-    const bx = toPX(at.x), by = toPY(at.y), fx = toPX(d.finger.x), fy = toPY(d.finger.y);
-    const col = d.atLimit ? TH.warn : TH.acc;
-    if (d.atLimit) { drawTether(pg, bx, by, fx, fy, true); drawDot(pg, bx, by, 6, TH.warn); }
-    if (d.isTouch) {
-      // The finger covers the point: show a handle above it
-      const hx = clamp(bx, hr + 8, PW - hr - 8), hy = Math.max(hr + 10, by - clamp(PH * 0.11, 34, 46));
-      pg.save();
-      pg.strokeStyle = col + 'aa'; pg.lineWidth = 1.6;
-      pg.beginPath(); pg.moveTo(bx, by); pg.lineTo(hx, hy + hr); pg.stroke();
-      pg.restore();
-      drawPullHandle(pg, hx, hy, 0, 0, hr * 1.08, { active: true, atLimit: d.atLimit });
-    }
-  } else if (kbFocused) {
-    const h = kbHandle(), stopped = kbStopped && now - kbStopped < 700;
-    if (h.kind === 'piece') strokeChain(pg, clipSeg(net.pts[h.i], net.pts[h.i + 1]) || [], toPX, toPY, stopped ? TH.warn : look === 'day' ? '#8a4b00' : '#ffc475', 4);
-    const n = h.kind === 'piece' ? normalOf(net.pts[h.i], net.pts[h.i + 1]) : P2(0, 0);
-    drawPullHandle(pg, toPX(h.at.x), toPY(h.at.y), n.x, n.y, hr, { focused: true, atLimit: stopped });
-  } else if (!hoverPond && pond.mode === 'first' && pond.level === 0 && !hasDraggedEver && !helpDlg.open) {
-    const at = pieceMiddle(net.pts, 0), n = normalOf(net.pts[0], net.pts[1]);
-    drawPullHandle(pg, toPX(at.x), toPY(at.y), n.x, n.y, hr, { tag: 'Drag' });
+    P=bestP;
+    if(lo<.25&&Math.hypot(dx,dy)>1.2)stuck=performance.now()+200;
   }
 }
-
-// ===== Calm Neural Network Canvas =====
-function layoutNet() {
-  const cur = activeNet();
-  const K = cur.nodes.length;
-  const topPad = showWeights ? 22 : 4, botPad = showWeights ? 16 : 4;
-  const usableH = Math.max(46, NH - topPad - botPad);
-  const r = clamp(Math.min(NW * 0.034, usableH / (Math.max(K, 2) * 2.55)), 8, 12.5);
-  const xIn = NW * 0.11;
-  const xMid = showWeights ? NW * 0.48 : NW * 0.52;
-  const xOut = showWeights ? NW * 0.80 : NW * 0.89;
-  const inp = [
-    { x: xIn, y: topPad + usableH * 0.28, r, label: 'x' },
-    { x: xIn, y: topPad + usableH * 0.72, r, label: 'y' }
-  ];
-  const mid = [];
-  for (let k = 0; k < K; k++) {
-    const y = K === 1 ? topPad + usableH * 0.5 : topPad + r + 1 + (usableH - 2 * r - 2) * (k / (K - 1));
-    mid.push({ x: xMid, y, r: r * 1.02 });
-  }
-  const out = { x: xOut, y: topPad + usableH * 0.5, r: r * 1.1 };
-  const tide = showWeights ? { x: Math.min(NW - 16, xOut + r * 2.6), y0: topPad + 4, y1: NH - botPad - 4 } : null;
-  netGeo = { inp, mid, out, tide, r, K };
-}
-
-function beadOnWire(a, b, val, maxVal = 3.6) {
-  const u = 0.24 + 0.52 * (0.5 + 0.5 * clamp(val / maxVal, -1, 1));
-  return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, u };
-}
-
-function renderNet() {
-  if (!netGeo) layoutNet();
-  const cur = activeNet();
-  const { inp, mid, out, tide, r, K } = netGeo;
-  ng.setTransform(Npx, 0, 0, Npx, 0, 0);
-  ng.clearRect(0, 0, NW, NH);
-
-  // Quiet column headers
-  ng.fillStyle = TH.faint;
-  ng.font = `500 10.5px ${FONT}`;
-  ng.textAlign = 'center'; ng.textBaseline = 'top';
-  if (showWeights) {
-  ng.fillText('Position', inp[0].x, 2);
-  ng.fillText('Nodes', mid[0].x, 2);
-  ng.fillText('Water', out.x, 2);
-  }
-
-  // Active drag highlights nodes whose weights are moving live; idle stays calm
-  const draggingNetK = netDrag && typeof netDrag.k === 'number' ? netDrag.k : -1;
-
-  for (let k = 0; k < K; k++) {
-    const n = cur.nodes[k], m = mid[k];
-    const act = nodeActivity[k] || 0;
-    const lit = draggingNetK === k || act > 0.14;
-    const focused = lit || (showWeights && sel === k);
-    const wires = [
-      { a: inp[0], b: m, w: n.wx, kind: 'wx' },
-      { a: inp[1], b: m, w: n.wy, kind: 'wy' },
-      { a: m, b: out, w: n.v, kind: 'v' }
-    ];
-    for (const wr of wires) {
-      const isOut = wr.kind === 'v';
-      const col = wr.w >= 0 ? TH.dart : TH.sun;
-      const mag = Math.min(1, Math.abs(wr.w) / 3.2);
-      ng.save();
-      ng.beginPath(); ng.moveTo(wr.a.x, wr.a.y); ng.lineTo(wr.b.x, wr.b.y);
-      ng.strokeStyle = col + (lit ? 'ee' : focused ? '99' : '55');
-      ng.lineWidth = (lit ? 2.1 : focused ? 1.3 : 0.9) + mag * (lit ? 2.1 : 1.5);
-      ng.stroke();
-
-      const bp = beadOnWire(wr.a, wr.b, wr.w);
-      const isThis = (netDrag && netDrag.k === k && netDrag.kind === wr.kind) || (hoverNet && hoverNet.k === k && hoverNet.kind === wr.kind);
-      const br = clamp(r * (isThis ? 0.56 : lit ? 0.46 : 0.36), 4, 7.2);
-      if (isThis || lit) drawGlow(ng, bp.x, bp.y, br * 2.5, col, isThis ? 0.8 : 0.45);
-      ng.beginPath(); ng.arc(bp.x, bp.y, br, 0, TAU);
-      ng.fillStyle = col;
-      ng.globalAlpha = isThis || lit ? 1 : (focused ? 0.85 : 0.55);
-      ng.fill();
-      if (isThis || lit) { ng.lineWidth = 1.4; ng.strokeStyle = TH.ink; ng.stroke(); }
-
-      if (showWeights) {
-        ng.globalAlpha = 1;
-        const s = (wr.w >= 0 ? '' : '−') + Math.abs(wr.w).toFixed(1);
-        ng.font = `600 9.5px ${FONT}`;
-        const tw = ng.measureText(s).width + 6;
-        ng.fillStyle = TH.card + 'e8';
-        ng.beginPath(); ng.roundRect(bp.x - tw / 2, bp.y - br - 12.5, tw, 11.5, 5); ng.fill();
-        ng.fillStyle = col; ng.textAlign = 'center'; ng.textBaseline = 'middle';
-        ng.fillText(s, bp.x, bp.y - br - 6.5);
-      }
-      ng.restore();
-    }
-  }
-
-  // Input circles
-  for (const p of inp) {
-    ng.beginPath(); ng.arc(p.x, p.y, p.r, 0, TAU);
-    ng.fillStyle = TH.inFill; ng.fill();
-    ng.lineWidth = 1.2; ng.strokeStyle = TH.acc + '66'; ng.stroke();
-    ng.fillStyle = TH.ink; ng.font = `600 ${Math.round(p.r * 0.96)}px ${FONT}`;
-    ng.textAlign = 'center'; ng.textBaseline = 'middle';
-    ng.fillText(p.label, p.x, p.y + 0.5);
-  }
-
-  // Middle ReLU circles (light up live as their weights move when pulling the border!)
-  for (let k = 0; k < K; k++) {
-    const p = mid[k], n = cur.nodes[k], col = n.v >= 0 ? TH.dart : TH.sun;
-    const act = nodeActivity[k] || 0;
-    const lit = draggingNetK === k || act > 0.14;
-    const focused = lit || (showWeights && sel === k);
-    if (lit) drawGlow(ng, p.x, p.y, p.r * 2.8, col, 0.85);
-    else if (focused) drawGlow(ng, p.x, p.y, p.r * 1.9, col, 0.35);
-    ng.beginPath(); ng.arc(p.x, p.y, p.r, 0, TAU);
-    ng.fillStyle = lit ? (n.v >= 0 ? TH.dartLit : TH.sunLit) : (n.v >= 0 ? TH.dartFill : TH.sunFill);
-    ng.fill();
-    ng.lineWidth = lit ? 2.4 : focused ? 1.8 : 1.2;
-    ng.strokeStyle = lit ? TH.ink : focused ? col : col + '99';
-    ng.stroke();
-    ng.fillStyle = lit || focused ? TH.ink : TH.soft;
-    ng.font = `700 ${Math.round(p.r * 0.92)}px ${FONT}`;
-    ng.textAlign = 'center'; ng.textBaseline = 'middle';
-    ng.fillText(String(k + 1), p.x, p.y + 0.5);
-  }
-
-  // Output circle
-  const oCol = cur.b0 >= 0 ? TH.dart : TH.sun;
-  ng.beginPath(); ng.arc(out.x, out.y, out.r, 0, TAU);
-  ng.fillStyle = cur.b0 >= 0 ? TH.dartFill : TH.sunFill; ng.fill();
-  ng.lineWidth = sel === 'b0' ? 2.2 : 1.4;
-  ng.strokeStyle = sel === 'b0' ? TH.ink : oCol + '99'; ng.stroke();
-  ng.fillStyle = TH.ink; ng.font = `600 ${Math.round(out.r * 0.72)}px ${FONT}`;
-  ng.textAlign = 'center'; ng.textBaseline = 'middle';
-  ng.fillText('out', out.x, out.y + 0.5);
-
-  // Tide bias (b0) track — hidden unless Weights switch is ON
-  if (showWeights && tide) {
-    ng.save();
-    const grd = ng.createLinearGradient(0, tide.y0, 0, tide.y1);
-    grd.addColorStop(0, TH.dart); grd.addColorStop(0.5, TH.faint + '55'); grd.addColorStop(1, TH.sun);
-    ng.beginPath(); ng.moveTo(tide.x, tide.y0); ng.lineTo(tide.x, tide.y1);
-    ng.strokeStyle = grd; ng.lineWidth = 3.2; ng.lineCap = 'round'; ng.stroke();
-    const ty = tide.y0 + (tide.y1 - tide.y0) * (0.5 - 0.5 * clamp(cur.b0 / 3.2, -1, 1));
-    const isTide = (netDrag && netDrag.kind === 'b0') || (hoverNet && hoverNet.kind === 'b0') || sel === 'b0';
-    if (isTide) drawGlow(ng, tide.x, ty, 14, oCol, 0.7);
-    ng.beginPath(); ng.arc(tide.x, ty, isTide ? 6.8 : 5.6, 0, TAU);
-    ng.fillStyle = oCol; ng.fill();
-    ng.lineWidth = 1.5; ng.strokeStyle = TH.ink; ng.stroke();
-    ng.fillStyle = TH.faint; ng.font = `500 9.5px ${FONT}`;
-    ng.textAlign = 'center'; ng.textBaseline = 'top';
-    ng.fillText('tide ' + cur.b0.toFixed(1), tide.x - 4, tide.y1 + 4);
-    ng.restore();
-  }
-}
-
-// ===== Main Animation Loop =====
-function frame(now) {
-  requestAnimationFrame(frame);
-  if (document.hidden || !pond) return;
-  renderPond(now);
-  renderNet();
-}
-
-// ===== UI & State Management =====
-function pushHist() {
-  hist.push(cloneNet(net));
-  if (hist.length > 80) hist.shift();
-}
-
-function saveToday() {
-  if (pond && pond.mode === 'today') {
-    mem.set(TODAY_KEY, { net, phase, userSnap, tries });
-  }
-}
-
-function updatePondControls() {
-  const K = net.nodes.length, left = pond.maxNodes - K;
-  const selIdx = typeof sel === 'number' && sel < K ? sel : K - 1;
-  const addBtn = $('add-bend'), nudgeEl = $('nudge-line');
-  addBtn.hidden = left <= 0;
-  addBtn.innerHTML = `Add a bend <small>${left} left</small>`;
-  const nudge = phase === 'play' && pond.mode === 'first' && pond.level === 1 && K < 2 && p2Nudged;
-  addBtn.classList.toggle('lit', nudge);
-  addBtn.classList.toggle('soft', phase === 'play' && !nudge && left > 0 && (limitNudge || (dailyNudgeActive && K === 1)));
-  nudgeEl.textContent = nudge ? "A straight edge can't turn this corner. Add a bend." : '';
-  nudgeEl.classList.toggle('show', nudge);
-  $('one-bend').hidden = K <= 1;
-  $('one-name').hidden = !showWeights;
-  $('flip-one').hidden = !showWeights;
-  $('one-name').textContent = `Node ${selIdx + 1}`;
-  $('rm-bend').textContent = showWeights ? 'Remove' : 'Remove a bend';
-  for (const id of ['add-bend', 'swap-all', 'flip-one', 'rm-bend']) $(id).disabled = phase !== 'play';
-}
-
-function updateEdgeLegend() {
-  const el = $('edge-legend');
-  if (phase !== 'done') { el.innerHTML = ''; return; }
-  if (viewMode === 'user') {
-    el.innerHTML = '<span class="ek"><i></i>Yours</span><span class="ek dash"><i></i>Best edge</span>';
-  } else if (viewMode === 'best') {
-    el.innerHTML = '<span class="ek best"><i></i>Best edge</span><span class="ek dash-w"><i></i>Yours</span>';
-  } else {
-    el.innerHTML = '<span class="ek gd"><i></i>Gradient descent</span><span class="ek dash"><i></i>Best edge</span>';
-  }
-}
-
-function updateUI() {
-  document.body.classList.toggle('done', phase === 'done');
-  const cur = activeNet();
-  const trSc = scoreFish(cur, pond.train), trN = pond.train.length, teN = pond.test.length;
-  $('segToday').setAttribute('aria-pressed', pond.mode === 'today');
-  $('segPrac').setAttribute('aria-pressed', pond.mode === 'practice');
-  $('sc-train').classList.toggle('perfect', phase !== 'done' && trSc === trN);
-  sound('pond_progress', trSc / Math.max(1, trN));
-  if (phase === 'play' && trSc === trN && !updateUI._all) sound('pond_all');
-  updateUI._all = phase === 'play' && trSc === trN;
-  $('sc-train').innerHTML = phase === 'done' ? `${teN - scoreFish(cur, pond.test)} missed` : phase === 'arriving' ? 'New fish swimming in' : `<b>${trSc}</b> of ${trN} sorted`;
-  $('undo').hidden = !hist.length || phase !== 'play';
-  // Pond 2 goes on only once the player has added the bend
-  $('test-btn').disabled = phase !== 'play' || (pond.mode === 'first' && pond.level === 1 && net.nodes.length < 2);
-  $('goal').textContent = (pond.mode === 'first' ? `Learning pond ${pond.level + 1} of 2. ` : '') + pond.goal.replace('NEW', teN);
-
-  if (phase === 'done' && bench) {
-    const bends = n => `${n} ${n === 1 ? 'bend' : 'bends'}`;
-    const uTe = scoreFish(userSnap, pond.test);
-    $('rnew').textContent = uTe;
-    $('rsub').innerHTML = `of ${teN} new fish<br>${bends(userSnap.nodes.length)}${tries > 1 ? `, try ${tries}` : ''}`;
-    $('said').textContent = `${uTe} of ${teN} new fish landed in their own color. Best edge ${scoreFish(bench.best, pond.test)}, gradient descent ${scoreFish(bench.gd, pond.test)}.`;
-    for (const [id, o] of [['c-user', userSnap], ['c-best', bench.best], ['c-gd', bench.gd]]) {
-      $(`${id}-new`).textContent = scoreFish(o, pond.test);
-      $(`${id}-sub`).innerHTML = `${scoreFish(o, pond.train)}/${trN} first fish<br>${bends(o.nodes.length)}`;
-    }
-    $('compare').querySelectorAll('.cmp').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === viewMode));
-    $('next-btn').textContent = pond.mode === 'first' ? (pond.level === 0 ? 'Next pond' : "Today's pond") : pond.mode === 'today' ? 'Practice pond' : 'Another pond';
-    $('copy').hidden = pond.mode === 'first';
-  }
-
-  updatePondControls();
-  updateEdgeLegend();
-  layoutNet();
-  saveToday();
-}
-
-function markChanged() {
-  fieldDirty = true;
-  updateUI();
-}
-
-// A new corner on the edge, still perfectly straight: no weight that matters changes until it is dragged.
-function addNode(at) {
-  if (phase !== 'play' || net.nodes.length >= pond.maxNodes) return;
-  pushHist();
-  const pts = net.pts;
-  let k = longestPiece(pts);
-  let q = pieceMiddle(pts, k);
-  if (at && at.x !== undefined) {
-    let bd = 1e9;
-    for (let i = 0; i < pts.length - 1; i++) { const d = segDist(at, pts[i], pts[i + 1]); if (d < bd) { bd = d; k = i; } }
-    const a = pts[k], d = unit(sub(pts[k + 1], a));
-    q = add(a, d, clamp(dot(sub(at, a), d), 0.05, len(sub(pts[k + 1], a)) - 0.05));
-  }
-  const d = unit(sub(pts[k + 1], pts[k]));
-  pts.splice(k + 1, 0, q);
-  // v = 0: the node changes nothing in forward(net, x, y) yet
-  net.nodes.splice(k + 1, 0, { wx: d.x * 2.2, wy: d.y * 2.2, b: -2.2 * dot(d, q), v: 0, t: 0 });
-  sel = k + 1;
-  kb.n = 2 * (k + 1); kb.pushed = false;
-  dailyNudgeActive = false;
-  limitNudge = false;
-  if (!calm) {
-    const now = performance.now();
-    bendCue = { x: q.x, y: q.y, t0: now };
-    ripples.push({ x: q.x, y: q.y, t0: now, dur: 650, r0: 8, r1: 46, col: TH.acc });
-    ripples.push({ x: q.x, y: q.y, t0: now + 130, dur: 620, r0: 8, r1: 36, col: '#ffffff' });
-  }
-  sound('pond_bend'); markChanged();
-  $('said').textContent = `Added a corner. ${net.nodes.length} nodes. Drag it to bend the edge.`;
-}
-
-// Takes out corner i (or the flattest one that can go).
-function removeCorner(i) {
-  if (phase !== 'play' || net.nodes.length <= 1) return;
-  const pts = net.pts, turn = j => segDist(pts[j], pts[j - 1], pts[j + 1]);
-  const order = pts.map((_, j) => j).slice(1, -1).sort((a, b) => turn(a) - turn(b));
-  if (order.includes(i)) order.unshift(i);
-  let next = null;
-  for (const j of order) if ((next = shapeNet(withoutCorner(pts, j), net.side))) break;
-  if (!next) next = withChain({ b0: net.b0, nodes: net.nodes.slice(0, -1) });
-  bendCue = null; limitNudge = false; kb.pushed = false;
-  pushHist();
-  net = next;
-  if (typeof sel === 'number') sel = Math.min(sel, net.nodes.length - 1);
-  $('said').textContent = 'Corner removed.';
-  markChanged();
-}
-
-// The corner that Remove acts on: the one chosen by keyboard, or in weights view the chosen node.
-function chosenCorner() {
-  if (kbFocused) { const h = kbHandle(); if (h.kind === 'corner') return h.i; }
-  return showWeights && typeof sel === 'number' ? Math.max(1, sel) : null;
-}
-
-function flipNode(k) {
-  if (phase !== 'play' || k < 0 || k >= net.nodes.length) return;
-  bendCue = null; limitNudge = false;
-  pushHist();
-  net.nodes[k].v = -net.nodes[k].v;
-  withChain(net);
-  markChanged();
-}
-
-function flipAll() {
-  if (phase !== 'play') return;
-  bendCue = null;
-  pushHist();
-  net.b0 = -net.b0;
-  for (const n of net.nodes) n.v = -n.v;
-  net.side = -net.side;
-  markChanged();
-}
-
-function startTest() {
-  if (phase !== 'play') return;
-  if (pond.mode === 'first' && pond.level === 1 && net.nodes.length < 2) {
-    p2Nudged = true;
-    updateUI();
-    return;
-  }
-  bendCue = null;
-  userSnap = cloneNet(net);
-  bench = solveBenchmarks(pond);
-  pond.test.forEach(f => { f.prevOk = null; f.lit = undefined; });
-  phase = 'arriving'; sound('pond_swim');
-  arriveT = performance.now();
-  viewMode = 'user';
-  fieldDirty = true;
-  updateUI();
-  if (calm) finishArrival();
-}
-
-function finishArrival() {
-  if (phase === 'done') return;
-  phase = 'done';
-  if (pond.mode === 'today') GameFrame.today('pond', `${scoreFish(userSnap, pond.test)} of ${pond.test.length} fish`);
-  sound('pond_result', scoreFish(userSnap, pond.test) / Math.max(1, pond.test.length));
-  if (pond.mode === 'first') {
-    mem.set(FIRST_KEY, Math.max(pond.level + 1, mem.get(FIRST_KEY) || 0));
-  }
-  fieldDirty = true;
-  updateUI();
-  size();
-}
-
-function loadPond(mode, param) {
-  phase = 'play'; viewMode = 'user'; bench = null; userSnap = null;
-  hist = []; ripples = []; sel = 0; tries = 1; pondDrag = netDrag = hoverPond = hoverNet = null;
-  bendCue = null; p2Moved = 0; p2Nudged = false; dailyDrags = 0; dailyNudgeActive = false;
-  limitNudge = false; kb.n = 1; kb.all = false; kb.pushed = false; nearPointer = null; nodeActivity = [];
-
-  if (mode === 'first') {
-    pond = makeTutorialPond(param || 0);
-  } else if (mode === 'today') {
-    pond = makeDailyPond(dayNum, 'today');
-  } else {
-    const seed = param || 1000 + Math.floor(Math.random() * 900000);
-    pond = makeDailyPond(seed, 'practice');
-  }
-
-  net = cloneNet(pond.startNet);
-  if (mode === 'today' && !Q.has('fresh')) {
-    const old = mem.get(TODAY_KEY);
-    if (old && old.net && old.net.nodes && old.net.nodes.length) {
-      net = cloneNet(old.net); tries = old.tries || 1;
-      if (old.phase === 'done' && old.userSnap) {
-        userSnap = cloneNet(old.userSnap);
-        bench = solveBenchmarks(pond);
-        phase = 'done';
-        pond.test.forEach(f => { f.prevOk = true; });
-      }
-    }
-  }
-  if (!net.pts) withChain(net);
-  if (userSnap && !userSnap.pts) withChain(userSnap);      // rounds saved before the edge had corners
-  pond.train.forEach(f => { f.prevOk = (forward(net, f.x, f.y) >= 0 ? 1 : 0) === f.c; });
-  fieldDirty = true;
-  updateUI();
-  size(true);
-}
-
-// ===== Responsive Sizing =====
-function size(force) {
-  const vw = Math.min(innerWidth, document.documentElement.clientWidth || innerWidth);
-  const vh = innerHeight;
-  const wide = vw >= 900;
-  let pw, nw, nh;
-  if (wide) {
-    const availW = vw - 386 - clamp(vw * 0.045, 28, 72) - 64;
-    const availH = vh - 176;
-    pw = Math.round(clamp(Math.min(availW, availH), 340, 580));
-    nw = 350;
-    nh = showWeights ? 132 : 92;
-  } else {
-    const maxW = Math.min(vw - 20, 460);
-    const availH = vh - (phase === 'done' ? (vh <= 690 ? 376 : 392) : vh <= 690 ? 278 : 318);
-    pw = Math.round(clamp(Math.min(maxW, availH), 230, 420));
-    nw = Math.round(maxW - 22);
-    nh = showWeights ? 104 : 72;
-  }
-  if (!force && pw === PW && nw === NW && nh === NH) return;
-  PW = PH = pw;
-  NW = nw; NH = nh;
-  Ppx = Npx = Math.min(devicePixelRatio || 1, 3);
-
-  const pb = $('pond-box');
-  pb.style.width = PW + 'px'; pb.style.height = PH + 'px';
-  pondCv.width = Math.round(PW * Ppx); pondCv.height = Math.round(PH * Ppx);
-
-  const nb = $('net-box');
-  nb.style.width = NW + 'px'; nb.style.height = NH + 'px';
-  netCv.width = Math.round(NW * Npx); netCv.height = Math.round(NH * Npx);
-
-  layoutNet();
-}
-
-// ===== Pond Pointer Interaction (drag corners, pieces and end dots) =====
-function pondAt(e) {
-  const r = pondCv.getBoundingClientRect();
-  const px = e.clientX - r.left - pondCv.clientLeft, py = e.clientY - r.top - pondCv.clientTop;
-  return { px, py, x: fromPX(px), y: fromPY(py) };
-}
-const pxDist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) * PW / 2;
-
-// All handles in order along the chain, each with the point where it is drawn or picked up.
-function handles(pts) {
-  const m = pts.length - 1, out = [{ kind: 'end', i: 0, at: rimAt(pts, 0, 0.93) }];
-  for (let k = 0; k < m; k++) {
-    if (k) out.push({ kind: 'corner', i: k, at: pts[k] });
-    out.push({ kind: 'piece', i: k, at: pieceMiddle(pts, k) });
-  }
-  out.push({ kind: 'end', i: 1, at: rimAt(pts, 1, 0.93) });
-  return out;
-}
-function hitChain(pt, isTouch) {
-  if (phase !== 'play') return null;
-  const pts = net.pts, r = isTouch ? 24 : 14, m = pts.length - 1;
-  let dot_ = null, dd = r, piece = null, pd = 1e9;
-  for (const h of handles(pts)) {
-    if (h.kind === 'piece') {
-      const d = segDist(pt, pts[h.i], pts[h.i + 1]) * PW / 2;
-      if (d < pd) { pd = d; piece = h; }
-    } else {
-      const d = pxDist(pt, h.at) + (h.kind === 'end' ? 2 : 0);
-      if (d <= dd) { dd = d; dot_ = h; }
-    }
-  }
-  if (dot_) return dot_;
-  if (pd <= r) return piece;
-  // A shape no chain matches: grabbing the drawn edge picks up the nearest piece.
-  if (net.near && contourSegs.length && closestOnContour(contourSegs, pt.x, pt.y).d * PW / 2 <= r) return piece;
-  return null;
-}
-const ROTATE_CURSOR = `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none"><path d="M17 11a6 6 0 1 1-2-4.5M16 2v5h-5" stroke="black" stroke-width="4"/><path d="M17 11a6 6 0 1 1-2-4.5M16 2v5h-5" stroke="white" stroke-width="2"/></svg>') 11 11, grab`;
-function cursorFor(h) {
-  if (!h) return 'default';
-  if (h.kind === 'corner') return 'move';
-  if (h.kind === 'end') return ROTATE_CURSOR;
-  const n = normalOf(net.pts[h.i], net.pts[h.i + 1]);
-  const a = (Math.atan2(n.y, n.x) * 180 / Math.PI + 180) % 180;
-  return a < 22.5 || a >= 157.5 ? 'ew-resize' : a < 67.5 ? 'nwse-resize' : a < 112.5 ? 'ns-resize' : 'nesw-resize';
-}
-
-function weightActivity(a, b) {
-  return b.nodes.map((n, k) => {
-    const o = a.nodes[k];
-    return o ? clamp(Math.hypot(n.wx - o.wx, n.wy - o.wy, n.b - o.b, n.v - o.v) * 1.4, 0, 1) : 1;
-  });
-}
-function makeDrag(h, p) {
-  return { h, base: copyPts(net.pts), side: net.side, start: cloneNet(net), net, p, atLimit: false };
-}
-function useNet(n) { net = n; fieldDirty = true; }
-function noteStopped() { if (net.nodes.length < pond.maxNodes) limitNudge = true; }
-function noteMoved(dist) {
-  sound('pond_drag', Math.min(1, pondDrag ? Math.hypot(pondDrag.finger.x - pondDrag.p.x, pondDrag.finger.y - pondDrag.p.y) / 0.65 : dist * 6));
-  if (pond.mode === 'first' && pond.level === 1 && net.nodes.length === 1) {
-    p2Moved += dist;
-    if (p2Moved > 0.16) p2Nudged = true;
-  }
-}
-
-function moveDrag(d, pt) {
-  d.finger = P2(pt.x, pt.y);
-  // A corner dropped on the corner or end dot beside it is removed.
-  if (d.h.kind === 'corner') {
-    const near = handles(d.base).filter(h => h.kind !== 'piece')
-      .filter((h, j) => Math.abs(j - d.h.i) === 1)
-      .find(h => pxDist(pt, h.at) <= (d.isTouch ? 22 : 12));
-    const merged = near && shapeNet(withoutCorner(d.base, d.h.i), d.side);
-    if (merged) { d.onto = near.at; d.atLimit = false; useNet(merged); return; }
-    d.onto = null;
-  }
-  d.atLimit = dragChain(d, P2(pt.x, pt.y));
-  useNet(d.net);
-  if (d.atLimit) noteStopped();
-}
-
-let lastTap = null;
-let pointerDownOnPond = false;
-pondCv.addEventListener('pointerdown', e => {
-  if (!e.isPrimary || phase !== 'play') return;
-  pointerDownOnPond = true;
-  setTimeout(() => { pointerDownOnPond = false; }, 0);
-  kbFocused = false; kb.pushed = false;
-  const isTouch = e.pointerType === 'touch';
-  const pt = pondAt(e);
-  const h = hitChain(pt, isTouch);
-  if (!h) return;
-  e.preventDefault();
-  bendCue = null;
-  try { pondCv.setPointerCapture(e.pointerId); } catch {}
-  pondDrag = { ...makeDrag(h, P2(h.at.x, h.at.y)), id: e.pointerId, isTouch, x0: pt.px, y0: pt.py, finger: P2(pt.x, pt.y), moved: false, onto: null };
-  if (h.kind === 'piece') {                                  // start from the point of the piece that was touched
-    const a = net.pts[h.i], n = normalOf(a, net.pts[h.i + 1]);
-    pondDrag.p = add(pt, n, -dot(sub(pt, a), n));
-  }
-  hoverPond = null;
-  sound('pond_grab');
-  pondCv.style.cursor = cursorFor(h);
-});
-
-pondCv.addEventListener('pointermove', e => {
-  const pt = pondAt(e);
-  if (!pondDrag) {
-    if (e.pointerType === 'mouse') {
-      hoverPond = hitChain(pt, false);
-      if (hoverPond) hoverPond.pointer = P2(pt.x, pt.y);
-      nearPointer = P2(pt.x, pt.y);
-      pondCv.style.cursor = cursorFor(hoverPond);
-    }
-    return;
-  }
-  if (e.pointerId !== pondDrag.id) return;
-  if (!pondDrag.moved) {
-    if (Math.hypot(pt.px - pondDrag.x0, pt.py - pondDrag.y0) <= 3) return;
-    pondDrag.moved = true; hasDraggedEver = true; lastTap = null;
-    pushHist();
-  }
-  const d = pondDrag, step = len(sub(pt, d.finger));
-  moveDrag(d, pt);
-  nodeActivity = weightActivity(d.start, net);
-  if (step > 0.012) noteMoved(step);
-  rebuildField();
-  updateUI();
-});
-
-function endPondDrag(e) {
-  pointerDownOnPond = false;
-  if (!pondDrag || e.pointerId !== pondDrag.id) return;
-  const d = pondDrag; pondDrag = null;
-  nodeActivity = [];
-  pondCv.style.cursor = '';
-  if (!d.moved) {
-    if (e.type !== 'pointerup') return;
-    const pt = pondAt(e), now = e.timeStamp;
-    if (lastTap && now - lastTap.t < 400 && Math.hypot(pt.px - lastTap.px, pt.py - lastTap.py) < 30) {
-      lastTap = null;
-      if (d.h.kind === 'piece') addNode(pt);
-    } else lastTap = { t: now, px: pt.px, py: pt.py };
-    return;
-  }
-  sound('pond_release');
-  if (d.onto) {
-    sel = Math.min(typeof sel === 'number' ? sel : 0, net.nodes.length - 1);
-    $('said').textContent = 'Corner removed.';
-  }
-  if (pond.mode === 'first' && pond.level === 1 && net.nodes.length === 1) p2Nudged = true;
-  else if (pond.mode === 'today' && net.nodes.length === 1 && !mem.get(SEEN_DAILY_NUDGE) && ++dailyDrags >= 3) {
-    dailyNudgeActive = true;
-    mem.set(SEEN_DAILY_NUDGE, 1);
-  }
-  updateUI();
-}
-pondCv.addEventListener('pointerup', endPondDrag);
-pondCv.addEventListener('pointercancel', endPondDrag);
-pondCv.addEventListener('pointerleave', () => { if (!pondDrag) { hoverPond = nearPointer = null; pondCv.style.cursor = ''; } });
-pondCv.addEventListener('focus', () => {
-  if (!pointerDownOnPond && phase === 'play') { kbFocused = true; kb.pushed = false; }
-});
-pondCv.addEventListener('blur', () => { kbFocused = false; kb.pushed = false; nodeActivity = []; });
-
-// ===== Keyboard on the pond =====
-// kb.n: which handle. kb.all: chosen with Tab or Space, so all four arrows move it.
-const kb = { n: 1, all: false, pushed: false };
-const kbHandle = () => { const l = handles(net.pts); kb.n = clamp(kb.n, 0, l.length - 1); return l[kb.n]; };
-function kbName(h) {
-  const m = net.pts.length - 1;
-  if (h.kind === 'corner') return `Corner ${h.i} of ${m - 1}`;
-  if (h.kind === 'piece') return `Straight piece ${h.i + 1} of ${m}`;
-  return h.i ? 'Last end dot' : 'First end dot';
-}
-function kbChoose(step, all) {
-  const n = handles(net.pts).length;
-  kb.n = (kb.n + step + n) % n; kb.all = all; kb.pushed = false; kbFocused = true; nodeActivity = [];
-  $('said').textContent = kbName(kbHandle()) + (all ? '. Arrows move it.' : '. Up and Down move it, Space for all arrows.');
-}
-function kbMove(dx, dy) {
-  kbFocused = true; hasDraggedEver = true;
-  const h = kbHandle();
-  let at = h.at, v = P2(dx, dy);
-  if (h.kind === 'piece') {                     // Up and Right push a piece up or rightward, straight across it
-    let n = normalOf(net.pts[h.i], net.pts[h.i + 1]);
-    if (Math.abs(n.y) > 0.35 ? n.y > 0 : n.x < 0) n = P2(-n.x, -n.y);
-    const s = Math.hypot(dx, dy) * (kb.all && Math.abs(dot(v, n)) > 1e-3 ? Math.sign(dot(v, n)) : dx - dy > 0 ? 1 : -1);
-    v = P2(n.x * s, n.y * s);
-  }
-  const d = makeDrag(h, at), to = add(at, v);
-  const stopped = dragChain(d, to);
-  if (len(sub(d.p, at)) > 1e-4) {
-    if (!kb.pushed) { pushHist(); kb.pushed = true; }
-    useNet(d.net);
-    nodeActivity = weightActivity(d.start, net);
-    noteMoved(len(sub(d.p, at)));
-  }
-  kbStopped = stopped ? performance.now() : 0;
-  if (stopped) { noteStopped(); $('said').textContent = 'It stops here.'; }
-  rebuildField();
-  updateUI();
-}
-
-// ===== Network Canvas Pointer Interaction (Quiet Optional Bead Dragging) =====
-function netAt(e) {
-  const r = netCv.getBoundingClientRect();
-  return { x: e.clientX - r.left, y: e.clientY - r.top };
-}
-
-function hitNet(pt) {
-  if (!netGeo || phase !== 'play') return null;
-  const { inp, mid, out, tide, K } = netGeo;
-  if (showWeights && tide && Math.abs(pt.x - tide.x) < 18 && pt.y >= tide.y0 - 12 && pt.y <= tide.y1 + 12) {
-    return { kind: 'b0' };
-  }
-  let best = null, bd = 16;
-  for (let k = 0; k < K; k++) {
-    const n = net.nodes[k], m = mid[k];
-    const items = [
-      { a: inp[0], b: m, w: n.wx, kind: 'wx' },
-      { a: inp[1], b: m, w: n.wy, kind: 'wy' },
-      { a: m, b: out, w: n.v, kind: 'v' }
-    ];
-    for (const it of items) {
-      const bp = beadOnWire(it.a, it.b, it.w);
-      const d = Math.hypot(bp.x - pt.x, bp.y - pt.y);
-      if (d < bd) { bd = d; best = { kind: it.kind, k, a: it.a, b: it.b }; }
-    }
-  }
-  if (best) return best;
-  for (let k = 0; k < mid.length; k++) {
-    if (Math.hypot(mid[k].x - pt.x, mid[k].y - pt.y) < mid[k].r + 7) return { kind: 'mid', k };
-  }
-  return null;
-}
-
-function applyNetBeadDrag(drag, pt) {
-  if (drag.kind === 'b0' && netGeo.tide) {
-    const { y0, y1 } = netGeo.tide;
-    const frac = clamp((pt.y - y0) / (y1 - y0), 0, 1);
-    net.b0 = clamp((0.5 - frac) * 2 * 3.2, -3.5, 3.5);
-  } else {
-    const dx = drag.b.x - drag.a.x, dy = drag.b.y - drag.a.y;
-    const len2 = dx * dx + dy * dy || 1;
-    const u = ((pt.x - drag.a.x) * dx + (pt.y - drag.a.y) * dy) / len2;
-    const norm = clamp((u - 0.24) / 0.52, 0, 1);
-    net.nodes[drag.k][drag.kind] = (norm * 2 - 1) * 3.6;
-  }
-  withChain(net);
-  markChanged();
-}
-
-netCv.addEventListener('pointerdown', e => {
-  if (!e.isPrimary || phase !== 'play') return;
-  const pt = netAt(e);
-  const hit = hitNet(pt);
-  if (!hit) return;
-  e.preventDefault();
-  bendCue = null;
-  if (hit.kind === 'mid') {
-    sel = hit.k;
-    updatePondControls();
-    return;
-  }
-  try { netCv.setPointerCapture(e.pointerId); } catch {}
-  pushHist();
-  sel = hit.kind === 'b0' ? 'b0' : hit.k;
-  netDrag = { id: e.pointerId, ...hit };
-  netCv.style.cursor = 'grabbing';
-  applyNetBeadDrag(netDrag, pt);
-});
-
-netCv.addEventListener('pointermove', e => {
-  const pt = netAt(e);
-  if (!netDrag) {
-    if (e.pointerType === 'mouse') {
-      const hit = hitNet(pt);
-      hoverNet = hit;
-      netCv.style.cursor = hit ? (hit.kind === 'mid' ? 'pointer' : 'grab') : 'default';
-    }
-    return;
-  }
-  if (e.pointerId !== netDrag.id) return;
-  applyNetBeadDrag(netDrag, pt);
-});
-
-function endNetDrag(e) {
-  if (!netDrag || e.pointerId !== netDrag.id) return;
-  netDrag = null; netCv.style.cursor = '';
-}
-netCv.addEventListener('pointerup', endNetDrag);
-netCv.addEventListener('pointercancel', endNetDrag);
-netCv.addEventListener('pointerleave', () => { if (!netDrag) { hoverNet = null; netCv.style.cursor = ''; } });
-
-// ===== Buttons & Keyboard Controls =====
-$('add-bend').onclick = () => addNode();
-$('rm-bend').onclick = () => {
-  removeCorner(chosenCorner());
+const xy=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100]};
+const unsee=()=>{see=false;$('show').setAttribute('aria-pressed',false);say(true)};
+function finishMove(){nets[D.key]=P;say();if(D.top>(D.sung||0)&&D.top===st.total&&D.top>5){const w=D.done&&D.sung<D.best&&D.top>=D.best;if(D.sung&&!w)play(a=>a.best(a.now+.05));D.sung=D.top}}
+cv.onpointerdown=e=>{wake();D.sung=D.sung||Math.max(1,D.top);if(see){unsee();return}const[x,y]=xy(e),n=P.length,touch=e.pointerType==='touch';let i=-1,b=touch?12:5.5;P.forEach((p,k)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<b){b=d;i=k}});let ids=i>=0?[i]:null;if(!ids){let k=-1,q=touch?6:3.2;P.forEach((p,j)=>{const d=seg(p,P[(j+1)%n],x,y);if(d<q){q=d;k=j}});if(k>=0)ids=[k,(k+1)%n];else if(inside(P,x,y))ids=P.map((_,j)=>j)}if(ids){drag={ids,x,y,touch,lift:0,sx:x,sy:y};if(ids.length===1)sel=ids[0];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';dirty=true;poke()}};
+cv.onpointermove=e=>{if(!drag)return;const[x,y]=xy(e);let dx=x-drag.x,dy=y-drag.y;if(drag.ids.length===1){const p=P[drag.ids[0]];if(drag.touch){const dist=Math.hypot(x-drag.sx,y-drag.sy);drag.lift=Math.min(9,Math.max(drag.lift,dist*.75))}const ty=drag.touch?lim(y-drag.lift):y;dx=x-p[0];dy=ty-p[1]}else if(drag.ids.length===P.length)for(const p of P){dx=Math.max(3-p[0],Math.min(97-p[0],dx));dy=Math.max(3-p[1],Math.min(97-p[1],dy))}move(drag.ids,dx,dy);drag.x=x;drag.y=y;say()};
+cv.onpointerup=cv.onpointercancel=()=>{if(!drag)return;drag=null;cv.style.cursor='';finishMove()};
+// ----- keyboard play for dots -----
+cv.onfocus=()=>{kbFocus=true;if(sel===null)sel=0;dirty=true;poke()};
+cv.onblur=()=>{kbFocus=false;dirty=true;poke()};
+cv.onkeydown=e=>{
+  if(dlg.open)return;
+  const k=e.key;
+  if(k>='1'&&k<=String(P.length)){sel=+k-1;kbFocus=true;if(see)unsee();dirty=true;poke();e.preventDefault();return}
+  if(k==='['||k===','){sel=sel===-1||sel===null?P.length-1:(sel+P.length-1)%P.length;kbFocus=true;dirty=true;poke();e.preventDefault();return}
+  if(k===']'||k==='.'){sel=sel===-1||sel===null?0:(sel+1)%P.length;kbFocus=true;dirty=true;poke();e.preventDefault();return}
+  if(k==='a'||k==='A'||k==='0'){sel=sel===-1?0:-1;kbFocus=true;dirty=true;poke();e.preventDefault();return}
+  if(k==='r'||k==='R'){$('again').click();e.preventDefault();return}
+  if(k==='s'||k==='S'){if(!$('show').hidden&&!$('show').disabled)$('show').click();e.preventDefault();return}
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[k];
+  if(!dir)return;
+  e.preventDefault();wake();D.sung=D.sung||Math.max(1,D.top);if(see)unsee();
+  if(sel===null)sel=0;kbFocus=true;
+  const step=e.shiftKey?.8:(e.altKey||e.ctrlKey)?6:2.5;
+  let dx=dir[0]*step,dy=dir[1]*step;
+  const ids=sel===-1?P.map((_,i)=>i):[sel];
+  if(ids.length===P.length)for(const p of P){dx=Math.max(3-p[0],Math.min(97-p[0],dx));dy=Math.max(3-p[1],Math.min(97-p[1],dy))}
+  move(ids,dx,dy);finishMove();
 };
-$('swap-all').onclick = flipAll;
-$('flip-one').onclick = () => {
-  const k = typeof sel === 'number' && sel < net.nodes.length ? sel : 0;
-  flipNode(k);
-};
-$('weights-btn').onclick = () => {
-  showWeights = !showWeights;
-  $('weights-btn').classList.toggle('on', showWeights);
-  $('weights-btn').setAttribute('aria-pressed', showWeights);
-  updatePondControls();
-  size(true);
-};
-$('undo').onclick = () => {
-  if (!hist.length || phase !== 'play') return;
-  bendCue = null; limitNudge = false; kb.pushed = false; nodeActivity = [];
-  net = hist.pop();
-  if (typeof sel === 'number') sel = Math.min(sel, net.nodes.length - 1);
-  markChanged();
-};
-$('test-btn').onclick = startTest;
-$('next-btn').onclick = () => {
-  if (pond.mode === 'first') pond.level === 0 ? loadPond('first', 1) : loadPond('today');
-  else loadPond('practice');
-};
-$('retry-btn').onclick = () => {
-  phase = 'play'; viewMode = 'user'; bench = null; userSnap = null; hist = [];
-  net = withChain(cloneNet(pond.startNet)); sel = 0; fieldDirty = true;
-  bendCue = null; limitNudge = false; kb.n = 1; kb.pushed = false; nodeActivity = [];
-  tries++;
-  updateUI(); size();
-};
-$('segToday').onclick = () => { if (pond.mode !== 'today') { mem.set(FIRST_KEY, 2); loadPond('today'); } };
-$('segPrac').onclick = () => { if (pond.mode !== 'practice') { mem.set(FIRST_KEY, 2); loadPond('practice'); } };
-$('first-btn').onclick = () => { closeHelp(); loadPond('first', 0); };
-// The picture: one fish for every four sorted, a bone for the rest. It never shows the shape of the water.
-function resultText() {
-  const n = pond.test.length, row = o => { const s = scoreFish(o, pond.test), k = Math.floor(s / 4); return '🐟'.repeat(k) + '🦴'.repeat(Math.round(n / 4) - k) + ' ' + s; };
-  const me = scoreFish(userSnap, pond.test), b = userSnap.nodes.length;
-  return ['Pond, ' + (pond.mode === 'today' ? D.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'practice'),
-    row(userSnap) + ' me', row(bench.gd) + ' gradient descent',
-    `${me} of ${n} new fish, ${b} ${b === 1 ? 'bend' : 'bends'}${tries > 1 ? ', try ' + tries : ''}`,
-    GameFrame.site + 'pond.html' + (pond.mode === 'today' ? '' : '?practice=' + pond.seed)].join('\n');
-}
-$('copy').onclick = () => GameFrame.copy(resultText(), $('copy'));
-GameFrame.newDay(() => pond.mode === 'today' && phase !== 'arriving' && (phase === 'done' || !hist.length));
-$('compare').querySelectorAll('.cmp').forEach(b => {
-  b.onclick = () => {
-    if (phase !== 'done') return;
-    viewMode = b.dataset.view;
-    fieldDirty = true;
-    updateUI();
-  };
-});
-
-addEventListener('keydown', e => {
-  if (helpDlg.open) return;
-  if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('undo').click(); return; }
-  if (phase === 'done') {
-    if (e.key === '1') { viewMode = 'user'; fieldDirty = true; updateUI(); }
-    if (e.key === '2') { viewMode = 'best'; fieldDirty = true; updateUI(); }
-    if (e.key === '3') { viewMode = 'gd'; fieldDirty = true; updateUI(); }
-    return;
-  }
-  if (phase !== 'play') return;
-  const step = e.shiftKey ? 0.025 : 0.075;
-  if (/^[1-4]$/.test(e.key) && showWeights) {
-    const k = +e.key - 1;
-    if (k < net.nodes.length) { sel = k; updatePondControls(); }
-    return;
-  }
-  if ((e.key === '0' || e.key === 't' || e.key === 'T') && showWeights) { sel = 'b0'; return; }
-  if (e.key === 'a' || e.key === 'A') { addNode(); return; }
-  if (e.key === 's' || e.key === 'S') {
-    if (e.target === document.body || e.target === pondCv) { flipAll(); return; }
-  }
-  if (e.key === 'Enter' && (document.activeElement === document.body || document.activeElement === pondCv)) { startTest(); return; }
-
-  if (sel === 'b0' && showWeights && document.activeElement !== pondCv) {
-    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); pushHist(); net.b0 = clamp(net.b0 + step * 2, -3.5, 3.5); withChain(net); markChanged(); }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); pushHist(); net.b0 = clamp(net.b0 - step * 2, -3.5, 3.5); withChain(net); markChanged(); }
-    return;
-  }
-
-  if (e.key === 'Backspace' || e.key === 'Delete') {
-    if (document.activeElement === document.body || document.activeElement === pondCv) {
-      e.preventDefault();
-      removeCorner(chosenCorner());
-    }
-    return;
-  }
-
-  // Tab or Left/Right chooses a corner, piece or end dot; arrows move it.
-  const onPond = document.activeElement === pondCv || document.activeElement === document.body;
-  if (!onPond) return;
-  if (e.key === 'Tab' && document.activeElement === pondCv) {
-    const to = kb.n + (e.shiftKey ? -1 : 1);
-    if (to < 0 || to >= handles(net.pts).length) return;        // past the last one, Tab leaves the pond
-    e.preventDefault(); kbChoose(e.shiftKey ? -1 : 1, true); return;
-  }
-  if (e.key === ' ') { e.preventDefault(); kbFocused = true; kb.all = !kb.all; kbChoose(0, kb.all); return; }
-  const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-  if (!arrow) return;
-  e.preventDefault();
-  if (!kb.all && arrow[0]) kbChoose(arrow[0], false);
-  else kbMove(arrow[0] * step, arrow[1] * step);
-});
-
-// ===== HELP SLIDESHOW (4 slides with live real-engine pictures, matching a5-deepest-point.html) =====
-const helpDlg = $('helpDlg'), scv = $('slideCv'), sg = scv.getContext('2d');
-const SLIDES = [
-  { title: 'Sort the fish', text: 'Darts belong in green water, Sunfish in lavender. A fish fills with color in its own water.' },
-  { title: 'Move the edge', text: 'Drag a corner. Drag an edge to slide it. Drag an end dot to turn it. Double-tap the edge to add a corner.' },
-  { title: 'Add a bend', text: 'One straight edge can’t turn a corner. Each bend is one more node in a small neural network.' },
-  { title: 'New fish are your score', text: 'They come from the same two groups. An edge that twists around one stray fish usually loses more new ones. That’s overfitting.' }
-];
-
-// Help slide 2: one corner being dragged
-function slideBend(k) {
-  const a = { x: lerp(0.02, 0.34, k), y: lerp(-0.02, 0.26, k) };
-  return { at: a, net: shapeNet([farPoint(a, { x: -0.05, y: -1 }), a, farPoint(a, { x: 1, y: 0.42 })], -1) };
-}
-
-// Reusable mini offscreen water buffer for help slides
-const slideWater = document.createElement('canvas');
-slideWater.width = slideWater.height = 72;
-const slideWImg = slideWater.getContext('2d').createImageData(72, 72);
-
-// Fixed demo fish for slides (clean real coordinates)
-const S1_FISH = [
-  {x:-.62,y:-.45,c:0,a:.4},{x:-.55,y:.15,c:0,a:-.3},{x:-.28,y:-.58,c:0,a:.8},{x:-.34,y:.52,c:0,a:-.5},{x:-.68,y:.58,c:0,a:.2},
-  {x:.56,y:-.48,c:1,a:2.8},{x:.48,y:.22,c:1,a:-2.6},{x:.28,y:.56,c:1,a:2.4},{x:.66,y:.58,c:1,a:-2.9},{x:.24,y:-.18,c:1,a:2.7}
-];
-const S3_FISH = [
-  {x:-.56,y:-.52,c:0,a:.3},{x:-.12,y:-.56,c:0,a:.7},{x:-.58,y:-.06,c:0,a:-.4},{x:-.22,y:-.20,c:0,a:.1},
-  {x:.52,y:-.48,c:1,a:2.8},{x:.55,y:.10,c:1,a:-2.7},{x:.46,y:.56,c:1,a:2.5},{x:-.04,y:.48,c:1,a:-2.4},{x:-.52,y:.54,c:1,a:2.9}
-];
-const S4_FIRST = [
-  {x:-.64,y:-.48,c:0,a:.3},{x:-.52,y:.22,c:0,a:-.4},{x:-.34,y:-.58,c:0,a:.7},{x:-.40,y:.60,c:0,a:.1},{x:-.30,y:-.04,c:0,a:.2},
-  {x:.58,y:-.46,c:1,a:2.7},{x:.52,y:.26,c:1,a:-2.8},{x:.26,y:-.54,c:1,a:2.5},{x:.34,y:.56,c:1,a:-2.6},
-  {x:.26,y:.02,c:0,a:.2,odd:true} // deep stray Sunfish inside the Dart side
-];
-const S4_NEW = [
-  {x:-.66,y:-.08,c:0,a:.5},{x:-.26,y:.30,c:0,a:-.2},{x:-.22,y:-.34,c:0,a:.6},{x:-.56,y:.52,c:0,a:-.4},
-  {x:.20,y:-.26,c:1,a:2.9},{x:.20,y:.28,c:1,a:-2.5},{x:.46,y:-.18,c:1,a:2.6},{x:.44,y:.20,c:1,a:-2.7},
-  {x:.12,y:-.12,c:1,a:2.4},{x:.14,y:.14,c:1,a:-2.9},{x:.58,y:.02,c:1,a:2.8}
-];
-
-function drawMiniPond(netObj, ox, oy, sz, fishList, opts = {}) {
-  paintWaterBitmap(netObj, slideWater, slideWImg, sz);
-  const segs = computeContour(netObj);
-  const mx = x => ox + (x + 1) * 0.5 * sz;
-  const my = y => oy + (y + 1) * 0.5 * sz;
-
-  sg.save();
-  sg.beginPath(); sg.roundRect(ox, oy, sz, sz, 14); sg.clip();
-  sg.imageSmoothingEnabled = true;
-  PondLook.caustics(sg, slideWater, ox, oy, sz, calm ? 3 : performance.now() * 0.001, look);
-  const edgeHalo = look === 'day' ? (opts.edgeCol ? '#ffffffaa' : TH.halo) : '#03122277';
-  strokeContour(sg, segs, mx, my, opts.edgeCol || TH.line, 2.0, edgeHalo, 5.0);
-  if (opts.ovNet) {
-    const ov = computeContour(opts.ovNet);
-    strokeContour(sg, ov, mx, my, TH.best, 1.9, look === 'day' ? '#ffffffaa' : '#03122288', 4.2, [5, 4]);
-  }
-  const fLen = sz * 0.145;
-  for (const f of fishList) {
-    const ok = (forward(netObj, f.x, f.y) >= 0 ? 1 : 0) === f.c;
-    drawFish(sg, mx(f.x), my(f.y), f.a, f.c, ok, !!f.isNew, fLen, calm ? 0 : performance.now() * 0.001 * (ok ? 3.4 : 5.6) + f.x * 7, {
-      dim: f.dim ?? 1, k: f.isNew ? 0.92 : 1, lostByTwist: !!(f.isNew && !ok && opts.markLost), pulse: 0.6
-    });
-  }
-  if (opts.pullPt) {
-    const p = opts.pullPt;
-    if (p.fromX !== undefined) {
-      sg.save();
-      sg.strokeStyle = TH.acc + '99'; sg.lineWidth = 1.6; sg.setLineDash([3, 3]);
-      sg.beginPath(); sg.moveTo(mx(p.fromX), my(p.fromY)); sg.lineTo(mx(p.x), my(p.y)); sg.stroke();
-      sg.restore();
-    }
-    drawPullHandle(sg, mx(p.x), my(p.y), p.nx || 0, p.ny || 0, 8.5, { active: !!p.active });
-  }
-  sg.restore();
-  sg.beginPath(); sg.roundRect(ox + 0.5, oy + 0.5, sz - 1, sz - 1, 14);
-  sg.lineWidth = 1; sg.strokeStyle = TH.cardLine; sg.stroke();
-}
-
-function sText(s, x, y, c, z = 12, w = 600, al = 'center', stroke = true) {
-  sg.font = `${w} ${z}px ${FONT}`; sg.textAlign = al; sg.textBaseline = 'middle';
-  if (stroke) { sg.lineWidth = 3.2; sg.lineJoin = 'round'; sg.strokeStyle = TH.slide + 'd8'; sg.strokeText(s, x, y); }
-  sg.fillStyle = c; sg.fillText(s, x, y);
-}
-
-let slideIdx = 0, slideRaf = 0, slideT0 = 0;
-function renderDots() {
-  $('dots').innerHTML = SLIDES.map((_, i) => `<button type="button" aria-label="Slide ${i+1} of ${SLIDES.length}" aria-current="${i===slideIdx?'true':'false'}" data-i="${i}"></button>`).join('');
-}
-function setSlide(i) {
-  slideIdx = clamp(i, 0, SLIDES.length - 1);
-  $('slideTitle').textContent = SLIDES[slideIdx].title;
-  $('slideText').textContent = SLIDES[slideIdx].text;
-  $('slideBack').disabled = slideIdx === 0;
-  $('slideNext').textContent = slideIdx === SLIDES.length - 1 ? 'Play' : 'Next';
-  renderDots();
-  slideT0 = performance.now();
-  drawSlide(slideT0);
-}
-function openHelp(startAt = 0) {
-  mem.set(SEEN_HELP, 1);
-  setSlide(startAt);
-  if (!helpDlg.open) { helpDlg.showModal(); helpDlg.focus(); }
-}
-function closeHelp() {
-  cancelAnimationFrame(slideRaf);
-  if (helpDlg.open) helpDlg.close();
-}
-
-function drawSlide(now) {
-  cancelAnimationFrame(slideRaf);
-  const dpr = Math.min(devicePixelRatio || 1, 3), CW = 440, CH = 228;
-  if (scv.width !== CW * dpr) { scv.width = CW * dpr; scv.height = CH * dpr; }
-  sg.setTransform(dpr, 0, 0, dpr, 0, 0);
-  sg.clearRect(0, 0, CW, CH);
-  sg.fillStyle = TH.slide; sg.fillRect(0, 0, CW, CH);
-  const t = calm ? 1.4 : (now - slideT0) / 1000;
-
-  if (slideIdx === 0) {
-    // Slide 1: Sort the fish
-    const k = calm ? 0.85 : 0.5 - 0.5 * Math.cos(Math.min(1, ((t % 3.6) / 2.2)) * Math.PI);
-    const a = lerp(-0.55, 0.05, k), off = lerp(-0.28, -0.02, k);
-    const n1 = { b0: -0.5, nodes: [{ wx: Math.cos(a)*2.0, wy: Math.sin(a)*2.0, b: 0.35 - off*2.0, v: 1.5, t: 0 }] };
-    drawMiniPond(n1, 32, 16, 196, S1_FISH, {});
-    const rx = 250;
-    sText('Dart: green', rx, 66, TH.dart, 19, 600, 'left');
-    sText('Sunfish: lavender', rx, 102, TH.sun, 19, 600, 'left');
-    const sc = scoreFish(n1, S1_FISH);
-    sText(`${sc} of ${S1_FISH.length} sorted`, rx, 152, TH.ink, 19, 600, 'left');
-  } else if (slideIdx === 1) {
-    // Slide 2: drag a corner, then swap colors
-    const ph = calm ? 1.2 : ((t + 1.1) % 4.4);
-    const swapping = ph >= 2.8;
-    const demo = slideBend(swapping ? 0 : Math.sin(clamp(ph / 2.4, 0, 1) * Math.PI));
-    let n2 = demo.net;
-    if (swapping && ph > 3.25) {
-      n2 = cloneNet(n2);
-      n2.b0 = -n2.b0;
-      for (const nd of n2.nodes) nd.v = -nd.v;
-    }
-    drawMiniPond(n2, 30, 16, 196, S1_FISH, { pullPt: swapping ? null : { x: demo.at.x, y: demo.at.y, active: true } });
-    const rx = 248;
-    const drawItem = (y, txt, active) => {
-      sg.fillStyle = active ? TH.dartFill : TH.card + '99';
-      sg.strokeStyle = active ? TH.acc : TH.cardLine;
-      sg.lineWidth = active ? 1.6 : 1;
-      sg.beginPath(); sg.roundRect(rx, y - 18, 166, 36, 99); sg.fill(); sg.stroke();
-      sText(txt, rx + 83, y, active ? TH.ink : TH.soft, 16, 600, 'center');
-    };
-    drawItem(82, 'Drag corner', !swapping);
-    drawItem(144, 'Swap colors', swapping);
-  } else if (slideIdx === 2) {
-    // Slide 3: Add a bend (with mini network showing node 2 lighting up!)
-    const ph = calm ? 2.6 : ((t + 2.0) % 4.6);
-    const added = ph >= 1.3;
-    const k = added ? outC((ph - 1.3) / 1.0) : 0;
-    const nodes = [{ wx: 2.1, wy: -0.4, b: 0.25, v: 1.45, t: -0.25 }];
-    if (added) {
-      const a = lerp(0.5, Math.PI * 0.56, k);
-      nodes.push({ wx: Math.cos(a)*2.1, wy: Math.sin(a)*2.1, b: lerp(0.1, 0.28, k), v: lerp(0, 1.45, k), t: 0.28 });
-    }
-    const n3 = { b0: -0.38, nodes };
-    const s3 = computeContour(n3);
-    const p3 = s3.length ? closestOnContour(s3, -0.35, 0.15) : { x: 0, y: 0 };
-    drawMiniPond(n3, 22, 16, 196, S3_FISH, { pullPt: added ? { x: p3.x, y: p3.y, active: k > 0.05 && k < 0.95 } : null });
-    // Mini button + mini network on right
-    const rx = 236;
-    sg.fillStyle = added ? TH.card : TH.acc;
-    sg.strokeStyle = TH.acc; sg.lineWidth = 1.4;
-    sg.beginPath(); sg.roundRect(rx, 24, 182, 32, 99); sg.fill(); sg.stroke();
-    sText('Add a bend', rx + 91, 40, added ? TH.ink : TH.on, 16, 600, 'center', false);
-    // Mini network card
-    sg.fillStyle = TH.card + 'bb'; sg.strokeStyle = TH.cardLine; sg.lineWidth = 1;
-    sg.beginPath(); sg.roundRect(rx, 72, 182, 128, 14); sg.fill(); sg.stroke();
-    sText('Your network', rx + 91, 90, TH.soft, 15, 400, 'center', false);
-    const ix = rx + 28, mx = rx + 92, ox = rx + 154;
-    const iy = [118, 164], my = added ? [118, 164] : [141], oy = 141;
-    for (let j = 0; j < my.length; j++) {
-      const hi = added && j === 1;
-      sg.strokeStyle = hi ? TH.acc : TH.acc + '66'; sg.lineWidth = hi ? 2 : 1.2;
-      sg.beginPath(); sg.moveTo(ix, iy[0]); sg.lineTo(mx, my[j]); sg.moveTo(ix, iy[1]); sg.lineTo(mx, my[j]); sg.moveTo(mx, my[j]); sg.lineTo(ox, oy); sg.stroke();
-      if (hi) drawGlow(sg, mx, my[j], 22, TH.acc, 0.75);
-      sg.beginPath(); sg.arc(mx, my[j], 11, 0, TAU); sg.fillStyle = hi ? TH.dartLit : TH.dartFill; sg.fill();
-      sg.strokeStyle = hi ? TH.ink : TH.acc; sg.lineWidth = hi ? 2 : 1.3; sg.stroke();
-      sText(String(j + 1), mx, my[j] + 0.5, TH.ink, 11, 700, 'center', false);
-    }
-    for (const [yy, lb] of [[iy[0],'x'],[iy[1],'y']]) {
-      sg.beginPath(); sg.arc(ix, yy, 9, 0, TAU); sg.fillStyle = TH.inFill; sg.fill(); sg.strokeStyle = TH.acc + '77'; sg.lineWidth = 1.2; sg.stroke();
-      sText(lb, ix, yy + 0.5, TH.ink, 10, 600, 'center', false);
-    }
-    sg.beginPath(); sg.arc(ox, oy, 11, 0, TAU); sg.fillStyle = TH.dartFill; sg.fill(); sg.strokeStyle = TH.acc; sg.lineWidth = 1.3; sg.stroke();
-    sText('out', ox, oy + 0.5, TH.ink, 9, 600, 'center', false);
-  } else {
-    // Slide 4: Clean vs twisted edge when new fish arrive (twisted lobe wraps stray Sunfish & loses new Darts!)
-    const cleanNet = { b0: -0.5, nodes: [{ wx: 2.2, wy: 0, b: 0.34, v: 1.5, t: 0 }] };
-    const twistNet = {
-      b0: -1.45,
-      nodes: [
-        { wx: 2.6, wy: 1.85, b: -0.95, v: 1.5, t: 0 },
-        { wx: 2.6, wy: -1.85, b: -0.95, v: 1.5, t: 0 },
-        { wx: 2.6, wy: 0, b: -0.15, v: 1.0, t: 0 }
-      ]
-    };
-    const showNew = calm ? true : (((t + 1.8) % 4.6) > 1.2);
-    const list = S4_FIRST.map(f => ({ ...f, dim: showNew ? 0.45 : 1 }))
-      .concat(showNew ? S4_NEW.map(f => ({ ...f, isNew: true })) : []);
-    drawMiniPond(cleanNet, 22, 26, 178, list, { edgeCol: TH.best });
-    drawMiniPond(twistNet, 240, 26, 178, list, { ovNet: cleanNet, markLost: true });
-    sText('Simple edge', 111, 13, TH.best, 16, 600);
-    sText('Twisted edge', 329, 13, TH.miss, 16, 600);
-    if (showNew) {
-      sText(`${scoreFish(cleanNet, S4_NEW)} of ${S4_NEW.length} new`, 111, 216, TH.acc, 16, 600);
-      sText(`${scoreFish(twistNet, S4_NEW)} of ${S4_NEW.length} new`, 329, 216, TH.miss, 16, 600);
-    } else {
-      sText(`${scoreFish(cleanNet, S4_FIRST)} of ${S4_FIRST.length} first`, 111, 216, TH.ink, 16, 600);
-      sText(`${scoreFish(twistNet, S4_FIRST)} of ${S4_FIRST.length} first`, 329, 216, TH.ink, 16, 600);
-    }
-  }
-  if (!calm && helpDlg.open) slideRaf = requestAnimationFrame(drawSlide);
-}
-
-$('helpBtn').onclick = () => openHelp(0);
-$('helpClose').onclick = closeHelp;
-$('slideBack').onclick = () => setSlide(slideIdx - 1);
-$('slideNext').onclick = () => { if (slideIdx === SLIDES.length - 1) closeHelp(); else setSlide(slideIdx + 1); };
-$('dots').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) setSlide(+b.dataset.i); };
-helpDlg.addEventListener('close', () => cancelAnimationFrame(slideRaf));
-helpDlg.addEventListener('click', e => { if (e.target === helpDlg) closeHelp(); });
-helpDlg.addEventListener('keydown', e => {
-  if (e.key === 'ArrowRight') { e.preventDefault(); if (slideIdx < SLIDES.length - 1) setSlide(slideIdx + 1); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); if (slideIdx > 0) setSlide(slideIdx - 1); }
-  else if (e.key === 'Escape') { cancelAnimationFrame(slideRaf); }
-});
-let sw = null;
-$('slideWrap').addEventListener('pointerdown', e => { sw = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
-$('slideWrap').addEventListener('pointerup', e => {
-  if (!sw || e.pointerId !== sw.id) return;
-  const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
-  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-    if (dx < 0 && slideIdx < SLIDES.length - 1) setSlide(slideIdx + 1);
-    else if (dx > 0 && slideIdx > 0) setSlide(slideIdx - 1);
-  }
-});
-$('slideWrap').addEventListener('pointercancel', () => { sw = null; });
-
-addEventListener('resize', () => size());
-
-// ===== Day and Dusk =====
-function setLook(name, save) {
-  look = name === 'day' ? 'day' : 'dusk'; TH = THEMES[look];
-  document.documentElement.classList.toggle('day', look === 'day');
-  document.querySelector('meta[name=theme-color]').content = look === 'day' ? '#dcefe6' : '#0a4654';
-  $('lookBtn').setAttribute('aria-label', look === 'day' ? 'Switch to Dusk' : 'Switch to Day');
-  $('lookBtn').title = look === 'day' ? 'Day' : 'Dusk';
-  if (save) mem.set(LOOK_KEY, look);
-  fieldDirty = true;
-  if (helpDlg.open) drawSlide(performance.now());
-}
-$('lookBtn').onclick = () => setLook(look === 'day' ? 'dusk' : 'day', true);
-setLook(mem.get(LOOK_KEY), false);
-
-// ===== Boot =====
-{
-  const doneFirst = mem.get(FIRST_KEY) || 0;
-  if (Q.has('first')) loadPond('first', clamp((+Q.get('first') || 1) - 1, 0, 1));
-  else if (Q.has('practice')) loadPond('practice', +Q.get('practice') || 20001);
-  else if (Q.has('today')) loadPond('today');
-  else if (doneFirst < 2) loadPond('first', doneFirst);
-  else loadPond('today');
-
-  if (Q.has('weights')) {
-    showWeights = true;
-    $('weights-btn').classList.add('on');
-    $('weights-btn').setAttribute('aria-pressed', 'true');
-    size(true);
-  }
-  if (Q.has('help')) {
-    openHelp(clamp(+Q.get('help') || 0, 0, SLIDES.length - 1));
-  } else if (!Q.has('nohelp') && !mem.get(SEEN_HELP)) {
-    openHelp(0);
-  }
-}
-requestAnimationFrame(frame);
-</script>
-<script src="game-music.js"></script>
-</body></html>
+for(let i=0;i<4;i++){const b=document.createElement('button');b.onclick=()=>choose(i);$('tabs').append(b)}
+$('again').onclick=()=>{const p=passed;delete nets[D.key];open(D,D.key);passed=p||passed;say(true)};$('show').onclick=()=>{if(see){unsee();return}see=true;$('show').setAttribute('aria-pressed',true);say(true)};
+$('day').textContent=new Date(dn*864e5).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'});
+$('how').onclick=()=>teach(['net','koi','illusion','shy']);const mt=()=>{$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',muted)};$('mute').onclick=()=>{muted=!muted;store.set('muted',muted);mt();if(!muted){wake();play(a=>{a.use(VOICE[D.good[0]]);a.fish(6,a.now)})}};mt();
+addEventListener('resize',size);size();choose(0);poke();
+</script></body></html>

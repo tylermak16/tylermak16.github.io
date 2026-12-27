@@ -1906,7 +1906,7 @@ function renderStatus() {
     gb.style.display = 'none';
   }
   $('#task-title').textContent = V.name;
-  $('#task-sub').textContent = `${fmt(st.params)} params · ${fmtInt(st.chips)} chips · ${V.note}`;
+  $('#task-sub').textContent = `${fmt(st.params)} params · ${fmtInt(st.chips)} chip${Math.round(st.chips) === 1 ? '' : 's'} · ${V.note}`;
 
   $('#pts').textContent = fmt(Math.floor(s.pts));
   $('#pps').textContent = `+${fmt(st.pps)}/s`;

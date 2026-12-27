@@ -1985,21 +1985,22 @@ for(const [id,hill] of [['noisy',{x:.62,y:.6,s:.3,a:.3}],['plateau',{x:.5,y:.5,s
 }
 cardFloor.plateau=sprite(136,136,(k,w)=>{ k.fillStyle='#2d5066'; k.fillRect(0,0,w,w); k.lineWidth=2.4; for(let y=7;y<w;y+=13){ k.strokeStyle='#4f7488'; k.beginPath(); for(let x=0;x<=w;x+=8) k.lineTo(x,y+Math.sin(x/17+y)*2.6); k.stroke() } });
 }
-let slideIdx=0, slideRaf=0, slideT0=0;
+let slideIdx=0, slideRaf=0, slideT0=0, slideN=SLIDES.length;
 function renderDots(){
-  $('dots').innerHTML=SLIDES.map((_,i)=>`<button type="button" aria-label="Slide ${i+1} of ${SLIDES.length}" aria-current="${i===slideIdx?'true':'false'}" data-i="${i}"></button>`).join('');
+  $('dots').innerHTML=SLIDES.slice(0,slideN).map((_,i)=>`<button type="button" aria-label="Slide ${i+1} of ${slideN}" aria-current="${i===slideIdx?'true':'false'}" data-i="${i}"></button>`).join('');
 }
 function setSlide(i){
-  slideIdx=clamp(i,0,SLIDES.length-1);
+  slideIdx=clamp(i,0,slideN-1);
   $('slideTitle').textContent=SLIDES[slideIdx].title;
   const sl=SLIDES[slideIdx]; $('slideText').textContent=ver==='flat'&&sl.flat||matchMedia('(pointer:fine)').matches&&sl.mouse||sl.text;
   $('slideBack').disabled=slideIdx===0;
-  $('slideNext').textContent=slideIdx===SLIDES.length-1?'Play':'Next';
+  $('slideNext').textContent=slideIdx<slideN-1?'Next':slideN<SLIDES.length?'Today’s sea':'Play';
   renderDots();
   slideT0=performance.now();
   drawSlide(slideT0);
 }
 function openHelp(){
+  slideN=SLIDES.length-(!store.get(SEEN_KEY)&&f.cond!=='clear'&&!(store.get(SEEN_COND_KEY)||{})[f.cond]?1:0);
   store.set(1,SEEN_KEY);
   setSlide(0);
   if(!helpDlg.open) { helpDlg.showModal(); helpDlg.focus(); }
@@ -2197,7 +2198,7 @@ function drawSlide(now){
 $('helpBtn').onclick=openHelp;
 $('helpClose').onclick=closeHelp;
 $('slideBack').onclick=()=>setSlide(slideIdx-1);
-$('slideNext').onclick=()=>{ if(slideIdx===SLIDES.length-1) closeHelp(); else setSlide(slideIdx+1) };
+$('slideNext').onclick=()=>{ if(slideIdx===slideN-1) closeHelp(); else setSlide(slideIdx+1) };
 $('dots').onclick=e=>{ const b=e.target.closest('button[data-i]'); if(b) setSlide(+b.dataset.i) };
 helpDlg.addEventListener('close',()=>{ cancelAnimationFrame(slideRaf); draw(); firstCard() });
 helpDlg.addEventListener('click',e=>{ if(e.target===helpDlg) closeHelp() });

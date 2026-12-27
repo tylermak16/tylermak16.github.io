@@ -461,6 +461,7 @@ figure i{width:calc(100% - 150px)}
 #whaleStage.coming .wp-callouts{opacity:0!important;transition:none}
 @media print{#whaleLayer{display:none!important}}
 </style>
+<style>@media(max-width:800px){.panel .onLaptop{display:none}}@media(min-width:801px){.panel .onPhone{display:none}.panel .actions{gap:19px}}</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -666,12 +667,13 @@ figure i{width:calc(100% - 150px)}
 <div class="row"><b><a href="#research">Compositional generalization in Transformers</a></b><i><a href="papers/compositional-generalization.pdf" target="_blank" rel="noopener noreferrer" aria-label="Paper: compositional generalization in Transformers (PDF)">Paper</a><a href="https://github.com/tylermak16/ICS-691C-Final-Project" target="_blank" rel="noopener noreferrer" aria-label="Code: compositional generalization in Transformers, on GitHub">Code</a></i><span>Step-by-step supervision learned with 55% fewer updates but generalized poorly to longer chains.</span></div>
 <div class="row"><b><a href="#splice">Splice sites in a DNA language model</a></b><i><a href="papers/splice-donor-probing.pdf" target="_blank" rel="noopener noreferrer" aria-label="Paper: splice site recognition in a DNA language model (PDF)">Paper</a><a href="https://github.com/tylermak16/ICS-691G-Final-Project" target="_blank" rel="noopener noreferrer" aria-label="Code: splice site recognition in a DNA language model, on GitHub">Code</a></i><span>Probes on frozen Caduceus-Ph layers, 100,000 splice donors and matched decoys.</span></div>
 <div class="row"><b><a href="#projects">3D pineapple reconstruction</a></b><i>2025</i><span>Rover video to 3D. Our team won a $10,000 award at the Farm Robotics Challenge.</span></div>
+<div class="row onPhone"><b>More code</b><i><a href="https://github.com/tylermak16" target="_blank" rel="noopener noreferrer" aria-label="Tyler Mak on GitHub">GitHub</a><a href="https://www.kaggle.com/tylerm16" target="_blank" rel="noopener noreferrer" aria-label="Tyler Mak on Kaggle">Kaggle</a></i></div>
 <h3>Work</h3>
 <div class="row"><b>Alu, AI tutor at UH Mānoa</b><i>Aug 2026 – Present</i><span>Volunteer Research Collaborator. Model and prompt evaluation, AI agent safety.</span></div>
 <div class="row"><b>NASA Office of STEM Engagement</b><i>Jun – Aug 2026</i><span>Artificial Intelligence Intern. Dashboards, automation and AI literacy sessions.</span></div>
 <div class="row"><b>UH Mānoa, NLP research</b><i>Aug – Dec 2025</i><span>Undergraduate Research Assistant (paid). Research trends in ACL Anthology papers.</span></div>
 <p class="skills">PyTorch, Hugging Face, scikit-learn, Python, C++, ROS 2</p>
-<div class="actions"><a class="primary" href="Tyler-Mak-Resume.pdf" target="_blank" rel="noopener noreferrer" aria-label="Résumé (PDF)">Résumé</a><a class="cv" href="mailto:tylermak16.hi@gmail.com">Email</a><a href="https://www.linkedin.com/in/tylermak-hi">LinkedIn</a><a href="experience.html">All work</a></div>
+<div class="actions"><a class="primary" href="Tyler-Mak-Resume.pdf" target="_blank" rel="noopener noreferrer" aria-label="Résumé (PDF)">Résumé</a><a class="cv" href="mailto:tylermak16.hi@gmail.com">Email</a><a href="https://www.linkedin.com/in/tylermak-hi">LinkedIn</a><a class="onLaptop" href="https://github.com/tylermak16">GitHub</a><a class="onLaptop" href="https://www.kaggle.com/tylerm16">Kaggle</a><a href="experience.html">All work</a></div>
 </div>
 </div>
 <div id="controls" hidden>
@@ -2369,7 +2371,7 @@ function launch(){
  if(game.open)return;
  playing=true;over=false;
  $('#playArea').hidden=$('#summary').hidden=shufflePuzzle.hidden=true;
- $('#round').textContent='You vs. the model';
+ $('#round').textContent='';
  $('#loadNote').hidden=false;$('#loadNote').textContent='Opening the model…';
  game.showModal();
  if(window.chainPredict){startPuzzle();return}
