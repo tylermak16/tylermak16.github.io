@@ -52,7 +52,7 @@ dialog{width:min(500px,94vw);border:1px solid #2f6a7c;border-radius:18px;backgro
   .row button{min-height:34px;font-size:12px;padding:0 8px}
 }
 </style></head><body><main><section><a id="back" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Games</a><h1>Pond<i>.</i></h1><div id="day"></div><div id="tabs"></div><div id="key"></div><div id="koi"></div>
-<div id="line"><div id="sc">0</div><div id="sum" aria-live="polite" aria-atomic="true"></div></div><div class="bar"><i id="fill"></i><u id="goal"></u><b id="mark"></b></div><div id="bk" aria-live="polite"></div>
+<div id="line"><div id="sc">0</div><div id="sum" aria-live="polite" aria-atomic="true"></div></div><div class="bar" id="bar"><i id="fill"></i><u id="goal"></u><b id="mark"></b></div><div id="bk" aria-live="polite"></div>
 <div class="row"><button id="next">Next pond</button><button id="again">Start over</button><button id="show" aria-pressed="false">Show the best net</button><button id="how">How to play</button><button id="mute" aria-pressed="false">Sound on</button></div></section>
 <div id="wrap"><canvas id="cv" tabindex="0" role="application" aria-label="Pond net. Drag the dots, or use keys 1 to 8 to pick a dot, A for all dots, and arrow keys to move."></canvas></div></main>
 <dialog id="dlg" aria-labelledby="dh"><div id="dt"><h2 id="dh"></h2><button id="dx" aria-label="Close">&times;</button></div><canvas id="scv" aria-hidden="true"></canvas><p id="stx" aria-live="polite"></p><div id="df"><button id="db">Back</button><div id="dots"></div><button id="dn" class="go">Next</button></div></dialog>
@@ -453,16 +453,15 @@ function celebrate(T,isAll){burst=T;const[cx,cy]=netCenter(P);ripple={x:cx,y:cy,
 function say(quiet){const old=st,t=st=tally(see&&D.net?D.net:P),T=performance.now();
 if(!quiet&&!see&&old){const ev=changes(D,old,t,pops,T);pops=ev.pops;hear(ev,old,t)}
 const wasMatched=mode<3&&D.done&&D.top>=D.best&&D.best>0;
-if(!see){D.top=Math.max(D.top??0,t.total);if(mode<3&&D.done)store.set(dayKey+mode,{top:D.top,best:D.best})}
+if(!see){D.top=Math.max(D.top??0,t.total);if(mode<3)store.set(dayKey+mode,{top:D.top})}
 const nowMatched=mode<3&&D.done&&D.top>=D.best&&D.best>0;
-if(!quiet&&!see&&nowMatched&&!wasMatched){const allNow=allThreeDone()&&!store.get(dayKey+'all3',false);if(allNow){store.set(dayKey+'all3',true);celebrate(T,true);play(a=>{a.beat(a.now+.04);a.goal(a.now+.26)})}else{celebrate(T,false);play(a=>a.beat(a.now+.04))}}
+if(!quiet&&!see&&nowMatched&&!wasMatched){celebrate(T,false);play(a=>a.beat(a.now+.04))}
 $('sc').textContent=t.total;const z=t.pos+(t.neg?` − ${t.neg}`:'');$('sum').textContent=t.m>1?(t.neg?`(${z})`:z)+` × ${t.m}`:z;
 const B=Math.max(D.best,1),pc=v=>Math.max(0,Math.min(100,v/B*100)),need=D.goal?Math.ceil(D.best*D.goal):0;$('fill').style.width=pc(t.total)+'%';$('mark').style.left=`calc(${pc(D.top)}% - 2px)`;$('goal').hidden=!D.goal||!D.done;$('goal').style.left=`calc(${D.goal*100||0}% - 1px)`;
 if(D.goal&&D.done&&!passed&&D.top>=need){passed=true;longest=Math.max(longest,round+1);store.set('longest',longest);if(!quiet){celebrate(T,false);play(a=>a.goal(a.now+.12))}}
-const all3=mode<3&&allThreeDone();
 const bk=$('bk');
-bk.classList.toggle('gold',!see&&(nowMatched||all3||passed));
-bk.textContent=see?'The best net the computer found.':!D.done?'The computer is still looking for its best net...':D.goal?(passed?`Goal reached! Your best ${D.top}, computer ${D.best}.`:`Reach ${need} to go on. Your best ${D.top}.`):all3?(D.top>D.best?`${D.top}! Beat ${D.best}. All three ponds matched today.`:`Matched ${D.best}. All three ponds matched today.`):D.top>D.best?`${D.top}! You beat the computer's ${D.best}.`:D.top===D.best?'You matched the computer.':`Your best ${D.top}. Computer ${D.best}.`;
+bk.classList.toggle('gold',!see&&(nowMatched||passed));
+bk.textContent=!D.goal?(see?`The computer's net scores ${D.best}.`:nowMatched?`Your high score ${D.top}. Even the computer found nothing better${D.top>D.best?', only '+D.best:''}.`:`Your high score ${D.top}`):see?'The best net the computer found.':!D.done?'The computer is still looking for its best net...':passed?`Goal reached! Your best ${D.top}, computer ${D.best}.`:`Reach ${need} to go on. Your best ${D.top}.`;$('bar').hidden=!D.goal;
 $('next').className=passed?'go':'';$('next').textContent=passed?'Next pond':'Skip, ends your run';$('show').disabled=!D.done;$('show').hidden=!!D.goal&&!passed;
 [...$('koi').children].forEach((e,i)=>e.classList.toggle('on',i+1===t.k));tabs();dirty=true;poke()}
 // what changed between two nets: popups to draw and sounds to play
@@ -476,7 +475,7 @@ function hear(ev,old,t){play(a=>{let at=Math.max(a.now,lastNote);const v=ev.agai
 if(ev.swap)a.swap(ev.swap>0,a.now);if(ev.shy)a.shy(a.now);if(t.m!==old.m)t.m>1?a.koi(t.m,a.now+.03):a.cancel(a.now+.03)})}
 function pic(sp,k){const c=document.createElement('canvas'),q=Math.min(2,devicePixelRatio||1);c.width=44*q;c.height=34*q;const x=c.getContext('2d');x.setTransform(q,0,0,q,0,0);PondLook.fish(x,22,17,-.25,sp,true,24,0,'dusk',q,k,0);return c}
 function item(cls,txt,...cs){const e=document.createElement('span');e.append(...cs,Object.assign(document.createElement('b'),{textContent:txt,className:cls}));return e}
-function tabs(){const L=['Easy','Medium','Hard','Endless'];[...$('tabs').children].forEach((b,i)=>{const s=i<3?store.get(dayKey+i,null):null,ok=i<3&&s&&s.best>0&&s.top>=s.best,sub=i<3?(ok?`✓ ${Math.round(s.top/s.best*100)}%`:s&&s.top>0?Math.round(s.top/s.best*100)+'%':'today'):mode===3?`pond ${round+1}`:longest?`longest ${longest}`:'new fish';b.classList.toggle('done',!!ok);b.innerHTML=`${L[i]}<small>${sub}</small>`;b.setAttribute('aria-pressed',i===mode)})}
+function tabs(){const L=['Easy','Medium','Hard','Endless'];[...$('tabs').children].forEach((b,i)=>{const s=i<3?store.get(dayKey+i,null):null,sub=i<3?(s&&s.top>0?`best ${s.top}`:'today'):mode===3?`pond ${round+1}`:longest?`longest ${longest}`:'new fish';b.innerHTML=`${L[i]}<small>${sub}</small>`;b.setAttribute('aria-pressed',i===mode)})}
 function open(d,key){D=d;F=d.fish;see=false;pops=[];st=null;passed=false;D.key=key;D.top=Math.max(D.top||0,mode<3?(store.get(key,{top:0}).top):0);$('show').setAttribute('aria-pressed',false);
 if(sel!==null&&sel>=d.K)sel=0;
 $('key').replaceChildren(...d.good.map(c=>item('up','+1',pic(c,1))),item('up','+3',pic(d.good[0],1.45)),...d.bad.map(c=>item('dn','−1',pic(c,1))));
