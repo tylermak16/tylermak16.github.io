@@ -115,6 +115,7 @@
   height: 100%;
   display: block;
 }
+.wp-still:not([src]){display:none}
 .wp-still,
 .wp-video {
   object-fit: cover;
@@ -1549,6 +1550,9 @@ html.wp-hover-whale .hold {
   function handleActivation(hit) {
     if (!hit) return;
     const now = performance.now();
+    if (hit.type === 'fish') {
+      window.dispatchEvent(new CustomEvent('whalefishclick', { detail: { index: hit.index } }));
+    }
 
     if (isStaticMode()) {
       if (S.fishState.some((f) => f.glowPulseStart >= 0 && now - f.glowPulseStart < 1100)) return;
@@ -1562,7 +1566,14 @@ html.wp-hover-whale .hold {
       return;
     }
 
-    if (isAnySwimming()) return;
+    if (isAnySwimming()) {
+      if (hit.type === 'fish') {
+        S.fishState[hit.index].glowPulseStart = now;
+        dispatchWhaleSound();
+        ensureLoop();
+      }
+      return;
+    }
 
     dispatchWhaleSound();
 

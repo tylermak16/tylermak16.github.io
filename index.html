@@ -2349,6 +2349,7 @@ function choose(id){
  go.focus()
 }
 function finish(){
+ dispatchEvent(new CustomEvent('chainpuzzlewin'));
  $('#sampling').open=false;
  $('#playArea').hidden=shufflePuzzle.hidden=true;
  $('#round').textContent='Study results';
@@ -2678,6 +2679,7 @@ const pinata=(()=>{
 
   dispatchEvent(new CustomEvent('gamesound',{detail:{name:'pop'}}));
   if(hits>=6){
+   dispatchEvent(new CustomEvent('pineapplepop'));
    // BREAK OPEN!
    state='open';breakAge=0;openIdleAt=now;crackVis=crackTarget=5;
    hitEl.classList.remove('here','swing');
@@ -3011,8 +3013,8 @@ const pinata=(()=>{
 
  // Hover & keyboard focus keep the 3 games open (resetting the 12s idle timer)
  for(const kd of cards){
-  kd.a.addEventListener('pointerenter',()=>{hoverCount++;openIdleAt=performance.now();clearTimer()});
-  kd.a.addEventListener('pointerleave',()=>{hoverCount=max(0,hoverCount-1);openIdleAt=performance.now();if(paused&&state==='open'&&!hoverCount&&!focusIn)armStaticTimer(IDLE_MS,()=>{if(state==='open'&&!hoverCount&&!focusIn)reset()})});
+  kd.a.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;hoverCount++;openIdleAt=performance.now();clearTimer()});
+  kd.a.addEventListener('pointerleave',e=>{if(e.pointerType!=='mouse')return;hoverCount=max(0,hoverCount-1);openIdleAt=performance.now();if(paused&&state==='open'&&!hoverCount&&!focusIn)armStaticTimer(IDLE_MS,()=>{if(state==='open'&&!hoverCount&&!focusIn)reset()})});
  }
  gamesEl.addEventListener('focusin',()=>{focusIn=true;openIdleAt=performance.now();clearTimer()});
  gamesEl.addEventListener('focusout',e=>{
@@ -3163,7 +3165,7 @@ const pinata=(()=>{
   button.id='shrimp';button.type='button';button.setAttribute('aria-label','A golden shrimp');said.id='shrimpSaid';said.setAttribute('role','status');
   button.innerHTML=[0,45,90,135,180,225,270,315].map(a=>`<i style="--a:${a}deg"></i>`).join('');
   art.style.left=art.style.top='0';art.style.transform='';art.style.opacity=1;art.setAttribute('aria-hidden','true');button.prepend(art);one.el=button;button.style.transform=one.go;tank.append(button,said);
-  button.onclick=()=>{if(button.classList.contains('found'))return;button.classList.add('found');said.textContent='Rare find. Most dives miss this one.';
+  button.onclick=()=>{if(button.classList.contains('found'))return;button.classList.add('found');dispatchEvent(new CustomEvent('shrimpcaught'));said.textContent='Rare find. Most dives miss this one.';
    setTimeout(()=>button.classList.remove('found'),1500);setTimeout(()=>said.textContent='',5000)}
  }
 })();
@@ -3293,5 +3295,7 @@ html:not(.dive) :is(#squat,#contact) .hold{position:relative}
 f.classList.add('wait');new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();f.classList.replace('wait','go')}},{threshold:.6}).observe(f)})()
 </script>
 <script src="site-sound.js" defer></script>
+<script src="friends.js" defer></script>
+<script src="site-secrets.js" defer></script>
 </body>
 </html>

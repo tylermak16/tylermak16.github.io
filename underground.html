@@ -66,7 +66,7 @@ figure{grid-area:fig;margin:0;align-self:center;justify-self:center;width:min(10
 .art svg{position:relative;display:block;width:100%;height:auto;overflow:visible}
 figcaption{font-size:12.5px;letter-spacing:0;text-transform:none;font-weight:400;color:#cfc4b5;margin:14px 0 0;text-align:center;text-wrap:balance}
 #controls{position:fixed;bottom:3.5vh;right:5vw;z-index:3}
-#pause{gap:10px;font-size:14px;min-height:44px;text-shadow:0 1px 5px #0a0605}#pause svg{width:35px;height:35px;border:1px solid #fbf0dc88;border-radius:50%;background:#0d0b0a66;padding:4px;stroke-width:2.3}#pause:hover svg{border-color:var(--ember)}
+#pause{gap:10px;font-size:14px;min-height:44px;min-width:44px;justify-content:center;text-shadow:0 1px 5px #0a0605}#pause svg{width:35px;height:35px;border:1px solid #fbf0dc88;border-radius:50%;background:#0d0b0a66;padding:4px;stroke-width:2.3}#pause:hover svg{border-color:var(--ember)}
 /* Drawings */
 text{font:500 21px "Segoe UI",system-ui,sans-serif;fill:#e6dccd;stroke:none}
 .tick{font-size:19px;fill:#d3c9ba}.big{font-size:23px;font-weight:600;fill:var(--ink)}.num{font-size:34px;font-weight:650;letter-spacing:-.03em;fill:var(--ink)}.huge{font-size:72px}
@@ -394,5 +394,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.conta
 })();
 </script>
 <script src="site-sound.js" defer></script>
+<script src="friends.js" defer></script>
+<script src="site-secrets.js" defer></script>
 </body>
 </html>

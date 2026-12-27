@@ -1050,7 +1050,7 @@ function position(){
   sections.forEach((s,k)=>{
    // Words sink with the sky as you rise, and the next ones come down from above.
    const lo=beatOf(k),n=beats[lo].n,o=u<lo?u-lo:u>lo+n-1?u-lo-n+1:0,d=abs(o),el=copies[k],a=paused?(k===now?1:0):1-ease((d-(k?.2:.13))/.29);
-   el.style.opacity=a;el.style.transform=paused||!a?'none':'translateY('+(Math.sign(o)*ease(d)*H*.34).toFixed(1)+'px)';s.classList.toggle('on',a>.4);
+   el.style.opacity=a;el.style.transform=paused||!a?'none':'translateY('+(Math.sign(o)*ease(d)*H*.34).toFixed(1)+'px)';s.classList.toggle('on',a>.4);s.inert=!(a>.4);
    if(n>1){const last=u-lo>n-1.5,t=el.querySelector('.next').firstChild;t.data=last?labels[k]:'Continue '}
    // One paragraph is always the current one, so wherever the page stops there is text to read.
    if(n>1){const part=round(max(0,min(n-1,u-lo)));el.querySelectorAll('.parts>p').forEach((p,i)=>p.classList.toggle('shown',i===part))}
@@ -1297,5 +1297,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.conta
 })();
 </script>
 <script src="site-sound.js" defer></script>
+<script src="friends.js" defer></script>
+<script src="site-secrets.js" defer></script>
 </body>
 </html>
