@@ -2317,6 +2317,7 @@ function choose(id){
  try{guess=window.chainPredict(query,pairs)}
  catch{showError();return}
  const yes=id===answer,hit=guess===answer;
+ if(!yes)wrongs++;
  for(const item of chart.querySelectorAll('[data-node]')){
   const num=Number(item.dataset.node);
   if(path.includes(num))item.classList.add('lit');
@@ -2349,7 +2350,7 @@ function choose(id){
  go.focus()
 }
 function finish(){
- dispatchEvent(new CustomEvent('chainpuzzlewin'));
+ dispatchEvent(new CustomEvent('chainpuzzlewin',{detail:{wrongs,total:3}}));
  $('#sampling').open=false;
  $('#playArea').hidden=shufflePuzzle.hidden=true;
  $('#round').textContent='Study results';
@@ -2362,8 +2363,10 @@ function showError(){
  $('#loadNote').textContent='The model couldn’t run. Keep chain-model.js beside this page and reopen the puzzle.';
  $('#loadNote').focus()
 }
+let wrongs=0;
 function startPuzzle(){
  if(!game.open)return;
+ wrongs=0;
  $('#summary').hidden=$('#loadNote').hidden=true;
  $('#playArea').hidden=shufflePuzzle.hidden=false;
  setRound(0)
@@ -3275,6 +3278,7 @@ html:not(.dive) :is(#squat,#contact) .hold{position:relative}
   const go=(s,f)=>new Promise(done=>{let t=0,last=performance.now();const step=now=>{t+=Math.min(50,Math.max(0,now-last))/1000/s;last=now;if(t>=1||calm()){f(1);return done()}f(t);requestAnimationFrame(step)};requestAnimationFrame(step)});
   const captain=async()=>{
    if(busy)return;busy=true;
+   dispatchEvent(new CustomEvent('captaincaught',{detail:{x:lamp?lamp.getBoundingClientRect().left+22:innerWidth/2,y:lamp?lamp.getBoundingClientRect().top+22:innerHeight/2}}));
    if(calm()){draw(1,1,2);await wait(2600)}
    else{
     await go(.5,u=>draw(u>.2&&u<.4));await wait(250);

@@ -35,11 +35,30 @@
     { id: 'megalodon', label: 'Megalodon', page: 'underground' }
   ];
   const BY_ID = Object.fromEntries(ALL.map((s) => [s.id, s]));
+  const VISITS_KEY = 'tm_visits_v1';
+  const EGGS = [
+    { id: 'shrimp', label: 'Golden Shrimp' },
+    { id: 'captain', label: 'Captain' },
+    { id: 'dolphin', label: 'Golden Dolphin' }
+  ];
+  const EGG_BY_ID = Object.fromEntries(EGGS.map((e) => [e.id, e]));
+  const EGG_SHEET = {
+    sheet: 'data:image/png;base64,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',
+    size: [208, 66],
+    rows: {
+      shrimp: [0, 36, 22, 4],
+      captain: [22, 20, 18, 4],
+      dolphin: [40, 52, 26, 4]
+    }
+  };
 
   const params = new URLSearchParams(location.search);
   const forceSecret = (params.get('secret') || '').toLowerCase();
   const forceAll = params.get('secrets') === 'all';
   const forceReset = params.get('secrets') === 'reset';
+  const forceEgg = (params.get('egg') || '').toLowerCase();
+  const forceDolphin = params.get('dolphin') === '1';
+  const forceVisits = parseInt(params.get('visits') || '0', 10) || 0;
   const styleParam = (params.get('secret_style') || '').toLowerCase();
   const UI_STYLE = ['minimal', 'toast', 'badge'].includes(styleParam) ? styleParam : 'badge';
 
@@ -52,10 +71,11 @@
       if (raw && typeof raw === 'object' && raw.found && typeof raw.found === 'object') {
         if (!raw.counts || typeof raw.counts !== 'object') raw.counts = {};
         if (!raw.slides || typeof raw.slides !== 'object') raw.slides = {};
+        if (!raw.eggs || typeof raw.eggs !== 'object') raw.eggs = {};
         return raw;
       }
     } catch {}
-    return { found: {}, counts: {} };
+    return { found: {}, counts: {}, slides: {}, eggs: {} };
   }
   function writeStore(data) {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch {}
@@ -77,8 +97,26 @@
     return [...set];
   }
 
+  function getFoundEggIds() {
+    const data = readStore();
+    const set = new Set(Object.keys(data.eggs || {}).filter((k) => EGG_BY_ID[k]));
+    if (forceAll) EGGS.forEach((e) => set.add(e.id));
+    if (EGG_BY_ID[forceEgg]) set.add(forceEgg);
+    return [...set];
+  }
+
   function has(id) {
-    return getFoundIds().includes(id);
+    return getFoundIds().includes(id) || getFoundEggIds().includes(id);
+  }
+
+  function bumpVisits() {
+    let n = 1;
+    try {
+      n = (parseInt(localStorage.getItem(VISITS_KEY) || '0', 10) || 0) + 1;
+      if (forceVisits > 0) n = forceVisits;
+      localStorage.setItem(VISITS_KEY, String(n));
+    } catch {}
+    return forceVisits > 0 ? forceVisits : n;
   }
 
   // ---- Styles and subtle tap cues ----
@@ -104,6 +142,21 @@
       #tm-secret-drawer .hd-x{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid #a3d5e038;border-radius:50%;background:transparent;color:#c2d3e4;font:600 16px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
       #tm-secret-drawer .hd-x:hover{border-color:#5bf4dc;color:#5bf4dc}
       #tm-secret-drawer .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+      #tm-secret-drawer .sec-hd{display:flex;align-items:center;justify-content:space-between;margin:11px 0 7px;padding-top:9px;border-top:1px solid #a3d5e026;font-weight:650;font-size:12.5px}
+      #tm-secret-drawer .grid.eggs{grid-template-columns:repeat(3,1fr)}
+      #tm-secret-drawer .cell.egg-cell.got{border-color:#ffd66e88}
+      #tm-secret-drawer .cell.egg-cell.got:hover{border-color:#fff0a8;background:#0f2e48}
+      #tm-egg-stage{position:fixed;inset:0;pointer-events:none;z-index:46;overflow:hidden}
+      .tm-egg-actor{position:absolute;left:0;top:0;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;will-change:transform}
+      .tm-egg-actor::before{content:"";position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(closest-side,#ffc94a66,#ffc94a00);pointer-events:none}
+      .tm-egg-actor::after{content:"\u2726";position:absolute;right:-6px;top:-12px;color:#fff3c4;font-size:15px;text-shadow:0 0 8px #ffc94a;pointer-events:none;animation:tm-egg-glint 2.2s ease-in-out infinite}
+      .tm-egg-actor .espr{display:block;image-rendering:pixelated;background-repeat:no-repeat;filter:drop-shadow(0 0 10px rgba(255,207,112,.55)) drop-shadow(0 2px 6px rgba(2,10,20,.5));transition:transform .18s ease}
+      .tm-egg-actor.shiny .espr{animation:tm-egg-hop .68s cubic-bezier(.22,1.25,.36,1)}
+      @keyframes tm-egg-glint{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1.22)}}
+      @keyframes tm-egg-hop{0%{transform:scale(1) rotate(0deg)}32%{transform:scale(1.28) translateY(-10px) rotate(-12deg)}62%{transform:scale(1.18) translateY(-4px) rotate(10deg)}100%{transform:scale(1) translateY(0) rotate(0deg)}}
+      .tm-shiny-spark{position:fixed;left:0;top:0;width:7px;height:7px;margin:-3.5px;pointer-events:none;z-index:66;background:#fff5c2;box-shadow:0 0 10px #ffc94a;border-radius:1px;animation:tm-shiny-pop .72s cubic-bezier(.14,.84,.28,1) forwards}
+      .tm-shiny-spark.g{background:#ffc430}
+      @keyframes tm-shiny-pop{0%{opacity:1;transform:translate(var(--tx),var(--ty)) scale(1.15) rotate(0deg)}100%{opacity:0;transform:translate(calc(var(--tx) + var(--dx)),calc(var(--ty) + var(--dy))) scale(.2) rotate(135deg)}}
       #tm-secret-drawer .cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;padding:6px 4px;border-radius:10px;border:1px solid #a3d5e02e;background:#071f36;color:#9cc2cf;font:600 11px/1.1 "Segoe UI",system-ui,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
       #tm-secret-drawer .cell.got{border-color:#ffcf7066;color:#f5fbff}
       #tm-secret-drawer .cell.got:hover{border-color:#5bf4dc;background:#0b2c49}
@@ -120,7 +173,51 @@
       @keyframes tm-cue-pop{0%{opacity:.95;transform:translate(var(--tx),var(--ty)) scale(.6)}50%{opacity:1;transform:translate(var(--tx),var(--ty)) scale(1.5)}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.4)}}
       @media(max-width:800px){#tm-secret-badge{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 48px)}#tm-secret-drawer{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 92px)}#tm-secret-toast{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 92px)}#tm-secret-toast.low{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 48px)}}
       .tm-fb-speech{position:absolute;left:0;top:0;display:inline-flex;align-items:center;padding:6px 11px;border:2px solid #0b1220;border-radius:12px;background:#ffffff;color:#0b1220;font:700 13px/1.15 "Segoe UI",system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;box-shadow:0 5px 14px rgba(2,8,18,.44);pointer-events:none;opacity:0;will-change:transform,opacity;transition:opacity .18s ease}.tm-fb-speech svg{position:absolute;bottom:-10px;left:14px;width:15px;height:11px;overflow:visible;pointer-events:none}.tm-fb-speech.flip svg{left:auto;right:14px;transform:scaleX(-1)}@media(max-width:800px){.tm-fb-speech{font-size:11.5px;padding:5px 9px;border-radius:10px}}
-      @media print{#tm-secret-stage,#tm-secret-speech-layer,#tm-secret-toast,#tm-secret-badge,#tm-secret-drawer,.tm-tap-cue{display:none!important}}
+      #tm-secret-badge.pulse{animation:tm-badge-pop .75s ease-out}
+      @keyframes tm-badge-pop{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,207,112,.75);border-color:#ffcf70}45%{transform:scale(1.12);box-shadow:0 0 0 12px rgba(255,207,112,0);border-color:#fff3b8}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,207,112,0)}}
+      #tm-unlock-cine{position:fixed;inset:0;z-index:65;pointer-events:none;display:grid;place-items:center;opacity:0;transition:opacity .24s ease;overflow:hidden}
+      #tm-unlock-cine.on{opacity:1}
+      #tm-unlock-cine.out{opacity:0;transition:opacity .45s ease}
+      #tm-unlock-cine .vig{position:absolute;inset:0;background:radial-gradient(circle at 50% 48%,rgba(255,207,112,.1) 0%,rgba(3,18,36,.48) 36%,rgba(2,10,22,.74) 100%);transition:background .35s ease}
+      #tm-unlock-cine.revealed .vig{background:radial-gradient(circle at 50% 48%,rgba(255,207,112,.22) 0%,rgba(3,18,36,.42) 34%,rgba(2,10,22,.68) 100%)}
+      #tm-unlock-cine .flash{position:absolute;left:50%;top:46%;width:min(620px,120vw);height:min(620px,120vw);margin-left:calc(min(620px,120vw) / -2);margin-top:calc(min(620px,120vw) / -2);border-radius:50%;background:radial-gradient(circle,rgba(255,248,210,.85) 0%,rgba(255,207,112,.42) 32%,transparent 70%);opacity:0;pointer-events:none}
+      #tm-unlock-cine.revealed .flash{animation:tm-cine-flash .52s ease-out forwards}
+      #tm-unlock-cine .stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 32px}
+      #tm-unlock-cine .charge{position:absolute;left:50%;top:44%;width:156px;height:156px;margin:-78px 0 0 -78px;border-radius:50%;border:1.5px dashed rgba(255,207,112,.65);box-shadow:0 0 24px rgba(255,207,112,.25);animation:tm-cine-charge .85s ease-in forwards}
+      #tm-unlock-cine.revealed .charge{opacity:0;animation:none}
+      #tm-unlock-cine .rays{position:absolute;left:50%;top:44%;width:min(480px,94vw);height:min(480px,94vw);margin-left:calc(min(480px,94vw) / -2);margin-top:calc(min(480px,94vw) / -2);border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,207,112,.24) 0deg 10deg,transparent 10deg 24deg);-webkit-mask-image:radial-gradient(circle,rgba(0,0,0,1) 0%,rgba(0,0,0,.55) 38%,transparent 70%);mask-image:radial-gradient(circle,rgba(0,0,0,1) 0%,rgba(0,0,0,.55) 38%,transparent 70%);opacity:0;scale:.25}
+      #tm-unlock-cine.revealed .rays{opacity:1;scale:1;animation:tm-cine-rays 9s linear infinite,tm-cine-burst .5s cubic-bezier(.16,1,.3,1) both}
+      #tm-unlock-cine .ring{position:absolute;left:50%;top:44%;width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;border:2px solid #ffe799;box-shadow:0 0 26px rgba(255,207,112,.75),inset 0 0 18px rgba(255,207,112,.35);opacity:0}
+      #tm-unlock-cine.revealed .ring{animation:tm-cine-ring .95s cubic-bezier(.16,1,.3,1) forwards}
+      #tm-unlock-cine .ring.r2{border-width:1px;border-color:#5bf4dc99;box-shadow:0 0 16px rgba(91,244,220,.45)}
+      #tm-unlock-cine.revealed .ring.r2{animation-delay:.1s}
+      #tm-unlock-cine .sparks{position:absolute;left:50%;top:44%;width:0;height:0}
+      #tm-unlock-cine .sparks i{position:absolute;left:0;top:0;width:5px;height:5px;margin:-2.5px;background:#ffe9a3;box-shadow:0 0 8px #ffcf70;image-rendering:pixelated;opacity:0}
+      #tm-unlock-cine.revealed .sparks i{animation:tm-cine-spark .95s cubic-bezier(.12,.82,.25,1) var(--d,0s) forwards}
+      #tm-unlock-cine .sparks i.a{background:#5bf4dc;box-shadow:0 0 8px #5bf4dc}
+      #tm-unlock-cine .hero{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;min-height:104px;animation:tm-cine-wiggle .85s ease-in-out both}
+      #tm-unlock-cine .hero .spr{display:block;image-rendering:pixelated;background-repeat:no-repeat;filter:brightness(0) drop-shadow(0 0 2px #ffcf70) drop-shadow(0 0 14px rgba(255,207,112,.75));transition:filter .16s ease}
+      #tm-unlock-cine.revealed .hero{animation:tm-cine-reveal .52s cubic-bezier(.18,1.32,.32,1) both}
+      #tm-unlock-cine.revealed .hero .spr{filter:drop-shadow(0 0 22px rgba(255,207,112,.68)) drop-shadow(0 6px 16px rgba(2,10,22,.72))}
+      #tm-unlock-cine .meta{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+      #tm-unlock-cine .kicker{color:#ffcf70;font:700 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 2px 10px rgba(2,10,22,.85)}
+      #tm-unlock-cine .title{color:#f5fbff;font:700 clamp(22px,4.2vw,30px)/1.05 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 3px 16px rgba(2,10,22,.9)}
+      #tm-unlock-cine.revealed .meta{animation:tm-cine-text .42s cubic-bezier(.16,1,.3,1) both}
+      #tm-unlock-cine .rule{width:88px;height:1px;background:linear-gradient(90deg,transparent,#ffcf70,transparent);opacity:0;transform:scaleX(0)}
+      #tm-unlock-cine.revealed .rule{animation:tm-cine-rule .45s ease-out .06s both}
+      @keyframes tm-cine-charge{0%{opacity:.25;transform:scale(1.35) rotate(0deg)}85%{opacity:.95;transform:scale(.72) rotate(135deg)}100%{opacity:1;transform:scale(.58) rotate(165deg)}}
+      @keyframes tm-cine-wiggle{0%{opacity:0;transform:scale(.55)}22%{opacity:1;transform:scale(.94) rotate(-4deg)}42%{transform:scale(.98) rotate(4deg)}60%{transform:scale(1.03) rotate(-5deg)}76%{transform:scale(1.08) rotate(5deg)}90%{transform:scale(.92) rotate(-2deg)}100%{transform:scale(.86) rotate(0deg)}}
+      @keyframes tm-cine-reveal{0%{transform:scale(.76)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+      @keyframes tm-cine-flash{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(1.45)}}
+      @keyframes tm-cine-rays{to{transform:rotate(360deg)}}
+      @keyframes tm-cine-burst{0%{opacity:0;scale:.25}100%{opacity:1;scale:1}}
+      @keyframes tm-cine-ring{0%{opacity:.95;transform:scale(.4)}100%{opacity:0;transform:scale(3.6)}}
+      @keyframes tm-cine-text{0%{opacity:0;transform:translateY(8px) scale(.92)}100%{opacity:1;transform:none}}
+      @keyframes tm-cine-rule{0%{transform:scaleX(0);opacity:0}100%{transform:scaleX(1);opacity:1}}
+      @keyframes tm-cine-spark{0%{opacity:1;transform:translate(0,0) scale(1.2)}100%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.3)}}
+      #tm-unlock-cine.calm .charge,#tm-unlock-cine.calm .rays,#tm-unlock-cine.calm .ring,#tm-unlock-cine.calm .sparks,#tm-unlock-cine.calm .flash{display:none}
+      #tm-unlock-cine.calm .hero,#tm-unlock-cine.calm .meta,#tm-unlock-cine.calm .rule{animation:none}
+      @media print{#tm-secret-stage,#tm-secret-speech-layer,#tm-secret-toast,#tm-secret-badge,#tm-secret-drawer,#tm-unlock-cine,.tm-tap-cue{display:none!important}}
     `;
     document.head.appendChild(st);
   }
@@ -406,6 +503,55 @@
       }
       grid.appendChild(btn);
     });
+
+    // Easter Eggs section below Friends
+    const foundEggs = new Set(getFoundEggIds());
+    const secHd = document.createElement('div');
+    secHd.className = 'sec-hd';
+    secHd.innerHTML = `<span>Easter Eggs</span><span class="hd-cnt">${foundEggs.size} / ${EGGS.length}</span>`;
+    drawerEl.appendChild(secHd);
+
+    const eggGrid = document.createElement('div');
+    eggGrid.className = 'grid eggs';
+    EGGS.forEach((egg) => {
+      const got = foundEggs.has(egg.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cell egg-cell ' + (got ? 'got' : 'locked');
+      btn.dataset.egg = egg.id;
+      btn.disabled = !got;
+      btn.setAttribute('aria-label', got ? `Summon ${egg.label}` : 'Undiscovered easter egg');
+
+      const box = document.createElement('span');
+      box.className = 'spr-box';
+      const [row, w, h] = EGG_SHEET.rows[egg.id];
+      const scale = Math.min(46 / w, 32 / h);
+      const spr = document.createElement('span');
+      spr.className = 'spr';
+      spr.style.width = Math.round(w * scale) + 'px';
+      spr.style.height = Math.round(h * scale) + 'px';
+      spr.style.backgroundImage = `url(${EGG_SHEET.sheet})`;
+      spr.style.backgroundSize = `${Math.round(EGG_SHEET.size[0] * scale)}px ${Math.round(EGG_SHEET.size[1] * scale)}px`;
+      spr.style.backgroundPosition = `0px ${-Math.round(row * scale)}px`;
+      box.appendChild(spr);
+      btn.appendChild(box);
+
+      const lbl = document.createElement('span');
+      lbl.textContent = got ? egg.label : '???';
+      btn.appendChild(lbl);
+
+      if (got) {
+        btn.onclick = (ev) => {
+          const r = btn.getBoundingClientRect();
+          playShinySound();
+          spawnShinyBurst(r.left + r.width / 2, r.top + r.height / 2);
+          summonEgg(egg.id, { shinyOnSpawn: true });
+          closeDrawer();
+        };
+      }
+      eggGrid.appendChild(btn);
+    });
+    drawerEl.appendChild(eggGrid);
   }
 
   function syncBadge() {
@@ -441,8 +587,468 @@
         if (e.key === 'Escape') closeDrawer();
       });
     }
-    badgeEl.innerHTML = `<span class="dot"></span><span>${found.length} / ${ALL.length}</span>`;
+    const eggCount = getFoundEggIds().length;
+    badgeEl.innerHTML = `<span class="dot"></span><span>${found.length + eggCount} / ${ALL.length + EGGS.length}</span>`;
     if (drawerEl && !drawerEl.hidden) renderDrawer();
+  }
+
+  // ---- Original golden chest-opening Web Audio fanfare & Roblox-style unboxing cinematic ----
+  let sfxCtx = null;
+  function getSfxCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!sfxCtx) sfxCtx = new AC();
+    if (sfxCtx.state === 'suspended') {
+      try { sfxCtx.resume(); } catch {}
+    }
+    return sfxCtx;
+  }
+
+  function playUnlockSound(revealDelaySec) {
+    try {
+      const ctx = getSfxCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + 0.01;
+      const drop = now + (revealDelaySec || 0.85);
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.28, now);
+      master.connect(ctx.destination);
+
+      // Phase 1: Anticipation latch pop + rising golden shimmer swell up to the reveal drop
+      const latch = ctx.createOscillator();
+      const latchG = ctx.createGain();
+      latch.type = 'sine';
+      latch.frequency.setValueAtTime(145, now);
+      latch.frequency.exponentialRampToValueAtTime(55, now + 0.1);
+      latchG.gain.setValueAtTime(0.0001, now);
+      latchG.gain.linearRampToValueAtTime(0.45, now + 0.008);
+      latchG.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+      latch.connect(latchG);
+      latchG.connect(master);
+      latch.start(now);
+      latch.stop(now + 0.13);
+
+      const riser = ctx.createOscillator();
+      const riserG = ctx.createGain();
+      riser.type = 'triangle';
+      riser.frequency.setValueAtTime(293.66, now + 0.03);
+      riser.frequency.exponentialRampToValueAtTime(587.33, drop);
+      riserG.gain.setValueAtTime(0.0001, now + 0.03);
+      riserG.gain.linearRampToValueAtTime(0.18, drop - 0.04);
+      riserG.gain.exponentialRampToValueAtTime(0.0001, drop + 0.06);
+      riser.connect(riserG);
+      riserG.connect(master);
+      riser.start(now + 0.03);
+      riser.stop(drop + 0.08);
+
+      // Airy golden light whoosh sweeping up right into the reveal flash
+      const nLen = Math.floor(ctx.sampleRate * (revealDelaySec + 0.45));
+      const nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+      const ch = nBuf.getChannelData(0);
+      for (let i = 0; i < nLen; i++) ch[i] = (Math.random() * 2 - 1);
+      const noise = ctx.createBufferSource();
+      noise.buffer = nBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.setValueAtTime(2.8, now);
+      bp.frequency.setValueAtTime(380, now + 0.04);
+      bp.frequency.exponentialRampToValueAtTime(3800, drop + 0.18);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.0001, now);
+      nGain.gain.linearRampToValueAtTime(0.24, drop);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, drop + 0.42);
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(master);
+      noise.start(now);
+      noise.stop(drop + 0.44);
+
+      // Phase 2 (at the color reveal flash): Chest-opening golden chord bloom + crystalline loot arpeggio
+      const boom = ctx.createOscillator();
+      const boomG = ctx.createGain();
+      boom.type = 'sine';
+      boom.frequency.setValueAtTime(160, drop);
+      boom.frequency.exponentialRampToValueAtTime(48, drop + 0.16);
+      boomG.gain.setValueAtTime(0.0001, drop);
+      boomG.gain.linearRampToValueAtTime(0.5, drop + 0.01);
+      boomG.gain.exponentialRampToValueAtTime(0.0001, drop + 0.18);
+      boom.connect(boomG);
+      boomG.connect(master);
+      boom.start(drop);
+      boom.stop(drop + 0.2);
+
+      const padBus = ctx.createGain();
+      padBus.gain.setValueAtTime(0.0001, drop);
+      padBus.gain.linearRampToValueAtTime(0.38, drop + 0.16);
+      padBus.gain.exponentialRampToValueAtTime(0.0001, drop + 1.85);
+      const lfo = ctx.createOscillator();
+      const lfoG = ctx.createGain();
+      lfo.frequency.setValueAtTime(6.4, drop);
+      lfoG.gain.setValueAtTime(0.06, drop);
+      lfo.connect(lfoG);
+      lfoG.connect(padBus.gain);
+      lfo.start(drop);
+      lfo.stop(drop + 1.88);
+      padBus.connect(master);
+
+      const chord = [293.66, 440.0, 587.33, 739.99, 880.0, 1318.51];
+      chord.forEach((freq, idx) => {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc1.type = idx < 2 ? 'triangle' : 'sine';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, drop);
+        osc2.frequency.setValueAtTime(freq * 1.004, drop);
+        g.gain.setValueAtTime(idx < 2 ? 0.18 : 0.14, drop);
+        osc1.connect(g);
+        osc2.connect(g);
+        g.connect(padBus);
+        osc1.start(drop);
+        osc2.start(drop);
+        osc1.stop(drop + 1.88);
+        osc2.stop(drop + 1.88);
+      });
+
+      const arp = [587.33, 739.99, 880.0, 987.77, 1174.66, 1479.98, 1760.0];
+      arp.forEach((freq, idx) => {
+        const t0 = drop + 0.03 + idx * 0.06;
+        const osc = ctx.createOscillator();
+        const over = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        over.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t0);
+        over.frequency.setValueAtTime(freq * 2, t0);
+        const og = ctx.createGain();
+        og.gain.setValueAtTime(0.22, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.26, t0 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.52);
+        osc.connect(g);
+        over.connect(og);
+        og.connect(g);
+        g.connect(master);
+        osc.start(t0);
+        over.start(t0);
+        osc.stop(t0 + 0.55);
+        over.stop(t0 + 0.55);
+      });
+    } catch {}
+  }
+
+  let cineEl = null;
+  let cineTimers = [];
+  let cineAnimId = 0;
+  function clearCine() {
+    cineTimers.forEach((t) => clearTimeout(t));
+    cineTimers = [];
+    if (cineAnimId) {
+      clearInterval(cineAnimId);
+      cineAnimId = 0;
+    }
+    if (cineEl) {
+      cineEl.remove();
+      cineEl = null;
+    }
+  }
+
+  function playShinySound() {
+    try {
+      const ctx = getSfxCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + 0.01;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.24, now);
+      master.connect(ctx.destination);
+      // Crystalline shiny star sparkle cascade (B5 -> E6 -> G#6 -> B6 -> E7 -> G#7 -> B7)
+      const notes = [987.77, 1318.51, 1661.22, 1975.53, 2637.02, 3322.44, 3951.07];
+      notes.forEach((freq, i) => {
+        const t0 = now + i * 0.048;
+        const osc = ctx.createOscillator();
+        const over = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        over.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t0);
+        over.frequency.setValueAtTime(freq * 1.5, t0);
+        const og = ctx.createGain();
+        og.gain.setValueAtTime(0.18, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.32, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
+        osc.connect(g);
+        over.connect(og);
+        og.connect(g);
+        g.connect(master);
+        osc.start(t0);
+        over.start(t0);
+        osc.stop(t0 + 0.45);
+        over.stop(t0 + 0.45);
+      });
+    } catch {}
+  }
+
+  function spawnShinyBurst(x, y) {
+    if (isCalm()) return;
+    ensureStyles();
+    for (let i = 0; i < 10; i++) {
+      const ang = (Math.PI * 2 * i) / 10 + (i % 2 ? 0.14 : -0.1);
+      const dist = 28 + (i % 3) * 16;
+      const sp = document.createElement('span');
+      sp.className = 'tm-shiny-spark' + (i % 2 ? ' g' : '');
+      sp.setAttribute('aria-hidden', 'true');
+      sp.style.setProperty('--tx', Math.round(x) + 'px');
+      sp.style.setProperty('--ty', Math.round(y) + 'px');
+      sp.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+      sp.style.setProperty('--dy', Math.round(Math.sin(ang) * dist) + 'px');
+      document.body.appendChild(sp);
+      setTimeout(() => sp.remove(), 760);
+    }
+  }
+
+  let eggStage = null;
+  let eggRaf = 0;
+  let eggLast = 0;
+  const eggActors = [];
+
+  function stepEggs(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - eggLast) / 1000));
+    eggLast = now;
+    const still = isCalm();
+    for (let i = eggActors.length - 1; i >= 0; i--) {
+      const a = eggActors[i];
+      if (!still) a.t += dt;
+      else a.t += dt * 0.35;
+      const p = a.t / a.dur;
+      if (p >= 1 && !a.persistent) {
+        a.el.remove();
+        eggActors.splice(i, 1);
+        continue;
+      }
+      let x, y, flip;
+      if (a.persistent) {
+        // Gentle out-and-back patrol in open water (like the golden shrimp)
+        const cyc = (a.t / a.dur) % 1;
+        const u = cyc < 0.5 ? cyc * 2 : 2 - cyc * 2;
+        x = a.x0 + (a.x1 - a.x0) * u;
+        y = a.y0 + Math.sin(a.t * 1.9 + a.seed) * 7;
+        flip = cyc >= 0.5;
+      } else {
+        x = a.x0 + (a.x1 - a.x0) * p;
+        y = a.y0 + Math.sin(a.t * 2.4 + a.seed) * 8;
+        flip = a.dir < 0;
+      }
+      const frame = still ? 0 : Math.floor(a.t * 6.5) % a.frames;
+      a.spr.style.backgroundPosition = `${-frame * a.w * a.scale}px ${-a.row * a.scale}px`;
+      a.el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)${flip ? ' scaleX(-1)' : ''}`;
+      if (!a.persistent) {
+        const fade = p < 0.1 ? p / 0.1 : p > 0.88 ? (1 - p) / 0.12 : 1;
+        a.el.style.opacity = String(Math.max(0, Math.min(1, fade)));
+      }
+    }
+    if (eggActors.length) eggRaf = requestAnimationFrame(stepEggs);
+    else eggRaf = 0;
+  }
+
+  function summonEgg(id, opts = {}) {
+    const egg = EGG_BY_ID[id];
+    if (!egg) return null;
+    ensureStyles();
+    if (!eggStage) {
+      eggStage = document.createElement('div');
+      eggStage.id = 'tm-egg-stage';
+      document.body.appendChild(eggStage);
+    }
+    const [row, w, h, frames] = EGG_SHEET.rows[id];
+    const small = innerWidth <= 800;
+    const scale = id === 'captain' ? (small ? 2.2 : 2.8) : (small ? 1.55 : 2.1);
+    const sw = Math.round(w * scale);
+    const sh = Math.round(h * scale);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tm-egg-actor';
+    if (opts.elementId) btn.id = opts.elementId;
+    btn.setAttribute('aria-label', egg.label);
+    btn.style.width = sw + 'px';
+    btn.style.height = sh + 'px';
+
+    const spr = document.createElement('span');
+    spr.className = 'espr';
+    spr.style.width = sw + 'px';
+    spr.style.height = sh + 'px';
+    spr.style.backgroundImage = `url(${EGG_SHEET.sheet})`;
+    spr.style.backgroundSize = `${Math.round(EGG_SHEET.size[0] * scale)}px ${Math.round(EGG_SHEET.size[1] * scale)}px`;
+    spr.style.backgroundPosition = `0px ${-Math.round(row * scale)}px`;
+    btn.appendChild(spr);
+
+    const triggerShiny = () => {
+      const r = btn.getBoundingClientRect();
+      playShinySound();
+      spawnShinyBurst(r.left + r.width / 2, r.top + r.height / 2);
+      btn.classList.remove('shiny');
+      void btn.offsetWidth;
+      btn.classList.add('shiny');
+      if (opts.onClick) opts.onClick(btn);
+    };
+    btn.onclick = triggerShiny;
+
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    let x0, x1, y0, dur;
+    if (opts.persistent) {
+      x0 = small ? innerWidth * 0.14 : innerWidth * 0.52;
+      x1 = small ? Math.max(x0 + 40, innerWidth * 0.72 - sw) : Math.max(x0 + 80, innerWidth * 0.88 - sw);
+      y0 = small ? innerHeight * 0.68 : innerHeight * 0.72;
+      dur = small ? 18 : 24;
+    } else {
+      x0 = dir > 0 ? -sw - 14 : innerWidth + 14;
+      x1 = dir > 0 ? innerWidth + 14 : -sw - 14;
+      y0 = innerHeight * (0.24 + Math.random() * 0.44);
+      dur = small ? 8.5 : 11.5;
+    }
+
+    eggStage.appendChild(btn);
+    const actor = { id, el: btn, spr, row, w, h, frames, scale, x0, x1, y0, dir, t: 0, dur, seed: Math.random() * 6.28, persistent: !!opts.persistent };
+    eggActors.push(actor);
+    if (opts.shinyOnSpawn) {
+      setTimeout(() => {
+        if (!btn.isConnected) return;
+        btn.classList.add('shiny');
+      }, 120);
+    }
+    if (!eggRaf) {
+      eggLast = performance.now();
+      eggRaf = requestAnimationFrame(stepEggs);
+    }
+    return actor;
+  }
+
+  function recordEggFound(id) {
+    const data = readStore();
+    if (!data.eggs || typeof data.eggs !== 'object') data.eggs = {};
+    const isNew = !data.eggs[id];
+    if (isNew) {
+      data.eggs[id] = Date.now();
+      writeStore(data);
+    }
+    return isNew;
+  }
+
+  function unlockEgg(id, opts = {}) {
+    if (!EGG_BY_ID[id]) return false;
+    const preview = !!opts.preview || previewOnly;
+    const isNew = preview ? true : recordEggFound(id);
+    const foundEggs = getFoundEggIds();
+    if (!foundEggs.includes(id)) foundEggs.push(id);
+    playShinySound();
+    if (opts.x != null && opts.y != null) spawnShinyBurst(opts.x, opts.y);
+    if (isNew || opts.cinematic || preview) {
+      const revealMs = playUnlockCinematic(id, foundEggs.length, isNew, { isEgg: true });
+      playUnlockSound((revealMs || 850) / 1000);
+    }
+    if (UI_STYLE === 'badge' || forceAll) syncBadge();
+    return true;
+  }
+
+  function playUnlockCinematic(name, count, isNew, cineOpts = {}) {
+    const isEgg = !!cineOpts.isEgg;
+    const item = isEgg ? EGG_BY_ID[name] : BY_ID[name];
+    if (!item) return;
+    ensureStyles();
+    clearCine();
+
+    const calm = isCalm();
+    const revealMs = calm ? 520 : 850;
+    const el = document.createElement('div');
+    el.id = 'tm-unlock-cine';
+    if (calm) el.className = 'calm';
+    el.setAttribute('aria-hidden', 'true');
+
+    const sheet = isEgg ? EGG_SHEET : window.FRIEND_SHEET;
+    let sprHtml = '';
+    let animCfg = null;
+    if (sheet && sheet.rows && sheet.rows[name]) {
+      const [row, w, h, frames] = sheet.rows[name];
+      const small = innerWidth <= 800;
+      const scale = Math.max(2, Math.floor(Math.min((small ? 116 : 156) / w, (small ? 86 : 110) / h)));
+      sprHtml = `<span class="spr" style="width:${w * scale}px;height:${h * scale}px;background-image:url(${sheet.sheet});background-size:${sheet.size[0] * scale}px ${sheet.size[1] * scale}px;background-position:0px ${-row * scale}px"></span>`;
+      if (frames > 1 && !calm) {
+        animCfg = { row, w, scale, frames };
+      }
+    }
+
+    let sparksHtml = '';
+    if (!calm) {
+      const n = 16;
+      for (let i = 0; i < n; i++) {
+        const ang = (Math.PI * 2 * i) / n + (i % 2 ? 0.11 : -0.08);
+        const dist = (innerWidth <= 800 ? 82 : 118) + (i % 3) * 30;
+        const sx = Math.round(Math.cos(ang) * dist);
+        const sy = Math.round(Math.sin(ang) * dist);
+        const delay = ((i % 4) * 0.04).toFixed(3);
+        sparksHtml += `<i class="${i % 4 === 0 ? 'a' : ''}" style="--sx:${sx}px;--sy:${sy}px;--d:${delay}s"></i>`;
+      }
+    }
+
+    el.innerHTML =
+      `<div class="vig"></div>` +
+      `<div class="flash"></div>` +
+      `<div class="stage">` +
+      `<div class="charge"></div>` +
+      `<div class="rays"></div>` +
+      `<div class="ring"></div>` +
+      `<div class="ring r2"></div>` +
+      `<div class="sparks">${sparksHtml}</div>` +
+      `<div class="hero">${sprHtml}</div>` +
+      `<div class="meta">` +
+      `<span class="kicker">Unlocking...</span>` +
+      `<span class="title">???</span>` +
+      `<span class="rule"></span>` +
+      `</div></div>`;
+
+    document.body.appendChild(el);
+    cineEl = el;
+    void el.offsetWidth;
+    el.classList.add('on');
+
+    // Animate sprite frames continuously through both silhouette buildup and full-color reveal
+    if (animCfg) {
+      const sprEl = el.querySelector('.hero .spr');
+      let frame = 0;
+      cineAnimId = setInterval(() => {
+        if (!sprEl || !sprEl.isConnected) return;
+        frame = (frame + 1) % animCfg.frames;
+        sprEl.style.backgroundPosition = `${-frame * animCfg.w * animCfg.scale}px ${-animCfg.row * animCfg.scale}px`;
+      }, 115);
+    }
+
+    // Phase 2: Flash & snap from animated silhouette to animated full color
+    cineTimers.push(setTimeout(() => {
+      if (cineEl !== el) return;
+      el.classList.add('revealed');
+      const kicker = el.querySelector('.kicker');
+      const title = el.querySelector('.title');
+      const totalDen = isEgg ? EGGS.length : ALL.length;
+      const prefix = isEgg ? (isNew ? 'New easter egg' : 'Easter egg') : (isNew ? 'New friend' : 'Friend found');
+      if (kicker) kicker.innerHTML = `${prefix} &middot; ${count} / ${totalDen}`;
+      if (title) title.textContent = item.label;
+      if (badgeEl) {
+        badgeEl.classList.remove('pulse');
+        void badgeEl.offsetWidth;
+        badgeEl.classList.add('pulse');
+      }
+    }, revealMs));
+
+    cineTimers.push(setTimeout(() => {
+      if (cineEl === el) el.classList.add('out');
+    }, revealMs + (calm ? 1450 : 1750)));
+
+    cineTimers.push(setTimeout(() => {
+      if (cineEl === el) clearCine();
+    }, revealMs + (calm ? 1900 : 2250)));
+
+    return revealMs;
   }
 
   function recordFound(name) {
@@ -458,11 +1064,12 @@
   function unlock(name, opts = {}) {
     if (!BY_ID[name]) return false;
     const preview = !!opts.preview || previewOnly;
-    if (!preview) recordFound(name);
+    const isNew = preview ? true : recordFound(name);
     const found = getFoundIds();
     if (!found.includes(name)) found.push(name);
-    summonCreature(name);
-    if (UI_STYLE === 'toast' || UI_STYLE === 'badge') showToast(name, found.length);
+    const revealMs = playUnlockCinematic(name, found.length, isNew);
+    playUnlockSound((revealMs || 850) / 1000);
+    setTimeout(() => summonCreature(name), (revealMs || 850) + 180);
     if (UI_STYLE === 'badge' || forceAll) syncBadge();
     return true;
   }
@@ -529,12 +1136,12 @@
       }, { passive: true });
     }
 
-    // 4. Shark: complete the 3-round "You vs. the model" chain puzzle (index.html)
-    window.addEventListener('chainpuzzlewin', () => {
+    // 4. Shark: complete all 3 rounds of "You vs. the model" picking the wrong answer every time (index.html)
+    window.addEventListener('chainpuzzlewin', (e) => {
+      const d = e && e.detail;
+      if (!d || d.wrongs < (d.total || 3)) return;
       const dlg = document.getElementById('game');
       if (dlg && dlg.open) {
-        if (!previewOnly) recordFound('shark');
-        syncBadge();
         dlg.addEventListener('close', () => {
           setTimeout(() => unlock('shark'), 180);
         }, { once: true });
@@ -583,7 +1190,22 @@
           if (!data.slides || typeof data.slides !== 'object') data.slides = {};
           data.slides[key] = 1;
           if (!previewOnly) writeStore(data);
-          if (slideKeys.every((k) => data.slides[k])) unlock('turtle');
+          if (slideKeys.every((k) => data.slides[k])) {
+            const fireTurtle = () => unlock('turtle');
+            setTimeout(() => {
+              if (document.visibilityState === 'visible') {
+                fireTurtle();
+              } else {
+                const onVis = () => {
+                  if (document.visibilityState === 'visible') {
+                    document.removeEventListener('visibilitychange', onVis);
+                    setTimeout(fireTurtle, 140);
+                  }
+                };
+                document.addEventListener('visibilitychange', onVis);
+              }
+            }, 220);
+          }
         };
         slideLinks.forEach((a, idx) => {
           const key = slideKeys[idx];
@@ -696,6 +1318,36 @@
         }
       }, { passive: true });
     }
+
+    // ---- Rare Easter Eggs (Golden Shrimp 1/20, Pirate Captain 1/15, Golden Dolphin 1/100 or 100 visits) ----
+    window.addEventListener('shrimpcaught', () => {
+      const btn = document.getElementById('shrimp');
+      const r = btn ? btn.getBoundingClientRect() : null;
+      unlockEgg('shrimp', r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : {});
+    });
+
+    window.addEventListener('captaincaught', (e) => {
+      const d = (e && e.detail) || {};
+      unlockEgg('captain', { x: d.x, y: d.y });
+    });
+
+    // Golden Dolphin: 1 in 100 visits OR guaranteed at 100+ total site visits (or ?dolphin=1)
+    const visits = bumpVisits();
+    if (surface && document.getElementById('world')) {
+      const dolphinHit = forceDolphin || visits >= 100 || Math.random() < 0.01;
+      if (dolphinHit) {
+        setTimeout(() => {
+          summonEgg('dolphin', {
+            persistent: true,
+            elementId: 'dolphin',
+            onClick: (btn) => {
+              const r = btn.getBoundingClientRect();
+              unlockEgg('dolphin', { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+            }
+          });
+        }, 650);
+      }
+    }
   }
 
   function boot() {
@@ -713,6 +1365,10 @@
       previewOnly = true;
       setTimeout(() => unlock(forceSecret, { preview: true }), 550);
     }
+    if (EGG_BY_ID[forceEgg]) {
+      previewOnly = true;
+      setTimeout(() => unlockEgg(forceEgg, { preview: true }), 550);
+    }
   }
 
   if (document.readyState === 'loading') {
@@ -727,7 +1383,11 @@
     hit,
     resetCounter,
     has,
+    EGGS,
     list: getFoundIds,
+    listEggs: getFoundEggIds,
+    unlockEgg,
+    summonEgg,
     tryWord(w) { return tryWordFn(w); },
     reset() {
       try { localStorage.removeItem(STORE_KEY); } catch {}
