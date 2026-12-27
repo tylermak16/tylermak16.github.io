@@ -3225,7 +3225,7 @@ html:not(.dive) :is(#squat,#contact) .hold{position:relative}
   taps=[];e.preventDefault();const form=document.createElement('form');form.id='hush';
   form.innerHTML='<input aria-label="Secret word" maxlength="24" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">';
   const field=form.firstChild,shut=()=>form.isConnected&&form.remove();document.body.append(form);field.focus({preventScroll:true});
-  form.onsubmit=e=>{e.preventDefault();const f=known(plain(field.value));if(f){shut();setTimeout(visit,500,f)}else{field.value='';form.className='';form.offsetWidth;form.className='no'}};
+  form.onsubmit=e=>{e.preventDefault();const f=known(plain(field.value));if(f){shut();setTimeout(visit,500,f)}else if(window.SiteSecrets&&window.SiteSecrets.tryWord(field.value)){shut()}else{field.value='';form.className='';form.offsetWidth;form.className='no'}};
   field.onblur=()=>setTimeout(shut,0);field.onkeydown=e=>{if(e.key==='Escape')shut()}
  });
  // The longest stretch of open water: no words, buttons or, if it can be helped, drawing in the way.

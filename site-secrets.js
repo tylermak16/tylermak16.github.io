@@ -51,6 +51,7 @@
       const raw = JSON.parse(localStorage.getItem(STORE_KEY));
       if (raw && typeof raw === 'object' && raw.found && typeof raw.found === 'object') {
         if (!raw.counts || typeof raw.counts !== 'object') raw.counts = {};
+        if (!raw.slides || typeof raw.slides !== 'object') raw.slides = {};
         return raw;
       }
     } catch {}
@@ -65,6 +66,7 @@
   }
 
   let previewOnly = false;
+  let tryWordFn = () => false;
   const sessionCounts = Object.create(null);
 
   function getFoundIds() {
@@ -110,7 +112,8 @@
       #tm-secret-drawer .spr{display:block;image-rendering:pixelated;background-repeat:no-repeat;flex:none}
       #tm-secret-drawer .cell.locked .spr{filter:brightness(0) drop-shadow(0 0 1px rgba(163,213,224,.42));opacity:.92}
       .tm-tap-cue{position:fixed;left:0;top:0;pointer-events:none;z-index:55;border-radius:50%}
-      .tm-tap-cue.bubble{width:8px;height:8px;margin:-4px;border:1px solid #5bf4dcaa;background:rgba(91,244,220,.14);animation:tm-cue-up .55s ease-out forwards}
+      .tm-tap-cue.sun{width:28px;height:28px;margin:-14px;border:2px solid #fff3b8;box-shadow:0 0 14px #ffcf70cc;animation:tm-cue-sun .55s ease-out forwards}
+      @keyframes tm-cue-sun{0%{opacity:.95;transform:translate(var(--tx),var(--ty)) scale(.55)}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(2.1)}}
       .tm-tap-cue.star{width:6px;height:6px;margin:-3px;background:#ffcf70;box-shadow:0 0 8px #ffcf70cc;animation:tm-cue-pop .5s ease-out forwards}
       .tm-tap-cue.ember{width:6px;height:6px;margin:-3px;background:#ffae52;box-shadow:0 0 7px #ff7a1ebb;animation:tm-cue-up .55s ease-out forwards}
       @keyframes tm-cue-up{0%{opacity:.95;transform:translate(var(--tx),var(--ty)) scale(.7)}100%{opacity:0;transform:translate(var(--tx),calc(var(--ty) - 24px)) scale(1.25)}}
@@ -501,23 +504,27 @@
       hit('pineapple_pop', 10, 'crab', { persist: false, repeatable: true });
     });
 
-    // 2. Orca: click/tap the golden fish on the Nemotron whale 50 times (index.html, saved across visits)
+    // 2. Orca: click/tap the golden fish on the Nemotron whale 25 times (index.html, saved across visits)
     window.addEventListener('whalefishclick', () => {
-      hit('whale_fish', 50, 'orca', { persist: true });
+      hit('whale_fish', 25, 'orca', { persist: true });
     });
 
-    // 3. Mercat: tap/click open sunlit water at #surface 6 times (index.html) or catch the rare golden shrimp
-    window.addEventListener('shrimpcaught', () => {
-      unlock('mercat');
-    });
+    // 3. Mercat: click/tap the sun 10 times at #surface (index.html)
     const surface = document.getElementById('surface');
     if (surface && document.getElementById('world')) {
       document.addEventListener('pointerdown', (e) => {
         if (isInteractiveTarget(e.target)) return;
         const r = surface.getBoundingClientRect();
-        if (r.top < innerHeight * 0.7 && r.bottom > innerHeight * 0.3) {
-          spawnTapCue(e.clientX, e.clientY, 'bubble');
-          hit('surface_tap', 6, 'mercat', { persist: false, repeatable: true });
+        if (!(r.top < innerHeight * 0.7 && r.bottom > innerHeight * 0.3)) return;
+        const small = innerWidth <= 800;
+        const frameH = small ? Math.max(778, innerHeight) : innerHeight;
+        const topY = frameH * (small ? 0.794 : 0.621);
+        const sunX = innerWidth * (small ? 0.198 : 0.55);
+        const sunY = topY - frameH * (small ? 0.018 : 0.031);
+        const hitR = Math.max(54, frameH * (small ? 0.068 : 0.078));
+        if (Math.hypot(e.clientX - sunX, e.clientY - sunY) <= hitR) {
+          spawnTapCue(sunX, sunY, 'sun');
+          hit('sun_tap', 10, 'mercat', { persist: false, repeatable: true });
         }
       }, { passive: true });
     }
@@ -566,29 +573,27 @@
       });
     }
 
-    // 6. Turtle: visit every depth stop from #surface to #contact in one dive (index.html)
-    const gauge = document.getElementById('gauge');
-    if (gauge && surface) {
-      const stops = [...document.querySelectorAll('main > section[id]')];
-      const visited = new Set();
-      let turtleFired = false;
-      const checkStops = () => {
-        if (turtleFired || stops.length < 5) return;
-        const mid = innerHeight * 0.5;
-        for (const s of stops) {
-          const r = s.getBoundingClientRect();
-          if (r.top <= mid && r.bottom >= mid) visited.add(s.id);
-        }
-        if (visited.size >= stops.length) {
-          turtleFired = true;
-          unlock('turtle');
-        }
-      };
-      window.addEventListener('scroll', checkStops, { passive: true });
-      setTimeout(checkStops, 500);
+    // 6. Turtle: click every project Slides button (index.html, saved across visits)
+    if (surface) {
+      const slideLinks = [...document.querySelectorAll('main a')].filter((a) => a.querySelector('use[href="#i-slides"]'));
+      if (slideLinks.length) {
+        const slideKeys = slideLinks.map((a) => a.getAttribute('href') || a.getAttribute('aria-label') || a.textContent.trim());
+        const markSlide = (key) => {
+          const data = readStore();
+          if (!data.slides || typeof data.slides !== 'object') data.slides = {};
+          data.slides[key] = 1;
+          if (!previewOnly) writeStore(data);
+          if (slideKeys.every((k) => data.slides[k])) unlock('turtle');
+        };
+        slideLinks.forEach((a, idx) => {
+          const key = slideKeys[idx];
+          a.addEventListener('click', () => markSlide(key));
+          a.addEventListener('auxclick', (e) => { if (e.button === 1) markSlide(key); });
+        });
+      }
     }
 
-    // 7. Hamster: reach #astronaut on about.html and tap/click the starry sky 5 times
+    // 7. Hamster: reach #astronaut on about.html and click/tap the 3D astronaut 10 times
     if (document.getElementById('astronaut')) {
       document.addEventListener('pointerdown', (e) => {
         if (isInteractiveTarget(e.target)) return;
@@ -598,22 +603,96 @@
         const active = document.documentElement.classList.contains('lift')
           ? astro.classList.contains('on')
           : (r.top < innerHeight * 0.7 && r.bottom > innerHeight * 0.3);
-        if (active) {
+        if (!active) return;
+        const small = innerWidth <= 800;
+        let cx, cy, size;
+        if (small) {
+          cx = innerWidth * 0.5;
+          const hold = astro.querySelector('.hold');
+          const top = hold ? hold.getBoundingClientRect().top : innerHeight * 0.44;
+          const room = Math.max(108, top - 72);
+          cy = document.documentElement.classList.contains('lift') ? (62 + room / 2) : (innerHeight * 0.22);
+          size = Math.min(room / 2.1, innerWidth * 0.36);
+        } else {
+          cx = innerWidth * 0.714;
+          cy = innerHeight * 0.485;
+          size = Math.min(innerWidth * 0.176, innerHeight * 0.288);
+        }
+        const hitR = Math.max(60, size * 1.15);
+        if (Math.hypot(e.clientX - cx, e.clientY - cy) <= hitR) {
           spawnTapCue(e.clientX, e.clientY, 'star');
-          hit('space_tap', 5, 'hamster', { persist: false, repeatable: true });
+          hit('astronaut_tap', 10, 'hamster', { persist: false, repeatable: true });
         }
       }, { passive: true });
     }
 
-    // 8. Megalodon: reach #next on underground.html and tap/click the deep floor 5 times
+    // Typed friend names (hashed, works anywhere on the site; ignores inputs/dialogs)
+    const NAME_HASHES = {
+      'lo0cc4chjj': 'orca',
+      '1u4xbklu5jz': 'turtle',
+      'ms1318wfgl': 'hamster',
+      'djlgi5sir7': 'puffer',
+      '1gj6gg050yc': 'crab',
+      'p1pvi4lya3': 'megalodon',
+      's1y2pw1i23': 'mercat',
+      '2148wl2mqun': 'shark'
+    };
+    const hashWord = (s) => {
+      let a = 32282, b = 0x41c6ce57;
+      for (const q of s) {
+        const n = q.codePointAt(0);
+        a = Math.imul(a ^ n, 2654435761);
+        b = Math.imul(b ^ n, 1597334677);
+      }
+      a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909);
+      b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909);
+      return ((b & 2097151) * 4294967296 + (a >>> 0)).toString(36);
+    };
+    const cleanWord = (s) => String(s || '').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const matchWord = (raw) => NAME_HASHES[hashWord(cleanWord(raw))] || null;
+    tryWordFn = (raw) => {
+      const id = matchWord(raw);
+      if (!id) return false;
+      unlock(id);
+      return true;
+    };
+    let typed = '', typedAt = 0;
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat || e.key.length !== 1) return;
+      if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable],[role=application]')) return;
+      if (document.querySelector('dialog[open],#overview:is([open],:target)')) return;
+      if (e.timeStamp - typedAt > 8000) typed = '';
+      typedAt = e.timeStamp;
+      const ch = cleanWord(e.key);
+      if (!ch) return;
+      typed = (typed + ch).slice(-24);
+      for (let len = Math.min(8, typed.length); len >= 4; len--) {
+        const id = NAME_HASHES[hashWord(typed.slice(-len))];
+        if (id) {
+          typed = '';
+          unlock(id);
+          return;
+        }
+      }
+    }, { passive: true });
+
+    // 8. Megalodon: reach #next on underground.html and click/tap the Earth's glowing core 10 times
     if (document.getElementById('earth') && document.getElementById('next')) {
       document.addEventListener('pointerdown', (e) => {
         if (isInteractiveTarget(e.target)) return;
         const deep = document.getElementById('next');
         const r = deep.getBoundingClientRect();
-        if (r.top < innerHeight * 0.85 && r.bottom > 0) {
+        if (!(r.top < innerHeight * 0.85 && r.bottom > 0)) return;
+        const small = innerWidth <= 800;
+        const cx = innerWidth * (small ? 0.5 : 0.727);
+        const cy = r.top + innerHeight * (small ? 0.42 : 0.5);
+        const rx = Math.max(76, innerWidth * (small ? 0.38 : 0.22));
+        const ry = Math.max(76, innerHeight * (small ? 0.24 : 0.32));
+        const dx = (e.clientX - cx) / rx;
+        const dy = (e.clientY - cy) / ry;
+        if (dx * dx + dy * dy <= 1) {
           spawnTapCue(e.clientX, e.clientY, 'ember');
-          hit('deep_tap', 5, 'megalodon', { persist: false, repeatable: true });
+          hit('core_tap', 10, 'megalodon', { persist: false, repeatable: true });
         }
       }, { passive: true });
     }
@@ -649,6 +728,7 @@
     resetCounter,
     has,
     list: getFoundIds,
+    tryWord(w) { return tryWordFn(w); },
     reset() {
       try { localStorage.removeItem(STORE_KEY); } catch {}
       Object.keys(sessionCounts).forEach((k) => delete sessionCounts[k]);
