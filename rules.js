@@ -1,6 +1,6 @@
 'use strict';
 
-// Deepest Point v22: Leviathan Depths
+// Deepest Point v23: Living Abyss
 // Full simulation & generation engine (browser + Node testable).
 
 (function (global) {
@@ -15,16 +15,16 @@
     surgeMul: 1.65,
     overchargeMul: 1.35,
     apexMul: 1.15,
-    costBase: 4,
-    costSlope: 26,
+    costBase: 2.5,
+    costSlope: 17,
     costExp: 0.72,
-    minLaunchCost: 5,
-    sonarCost: 5,
-    surgeExtraCost: 6,
+    minLaunchCost: 3,
+    sonarCost: 3,
+    surgeExtraCost: 4,
     sonarHalfAng: 0.52,
     sonarRays: 27,
     ventDepthMin: 0.64,
-    targetRefill: 14,
+    targetRefill: 22,
     lightRadius: 0.22,
     corridorRadius: 0.10,
     wallDepth: 0.34,
@@ -35,7 +35,7 @@
 
   const metres = (d, f) => Math.round(d * (f && f.depthScale ? f.depthScale : SETTINGS.metres));
 
-  const UPGRADE_COSTS = [80, 190, 380, 720];
+  const UPGRADE_COSTS = [70, 160, 310, 560, 920];
   const overclockCost = lv => Math.round(520 * Math.pow(1.38, Math.max(0, lv)));
 
   const UPGRADES = {
@@ -47,18 +47,44 @@
         { maxStep: 0.255, desc: '0.26 reach' },
         { maxStep: 0.295, desc: '0.30 reach' },
         { maxStep: 0.335, desc: '0.34 reach' },
-        { maxStep: 0.365, desc: '0.37 + Apex Boost' }
+        { maxStep: 0.365, desc: '0.37 + Apex Boost' },
+        { maxStep: 0.40, desc: '0.40 + Apex Boost' }
       ]
     },
     battery: {
       id: 'battery', name: 'Battery Cell', short: 'Fuel tank',
-      capstone: 'Current Dynamo (+6% fuel riding currents)',
+      capstone: 'Current Dynamo (+8% fuel riding currents)',
       levels: [
-        { batteryMax: 75, desc: '75% tank' },
         { batteryMax: 95, desc: '95% tank' },
-        { batteryMax: 115, desc: '115% tank' },
-        { batteryMax: 135, desc: '135% tank' },
-        { batteryMax: 150, desc: '150% + Current Dynamo' }
+        { batteryMax: 120, desc: '120% tank' },
+        { batteryMax: 145, desc: '145% tank' },
+        { batteryMax: 170, desc: '170% tank' },
+        { batteryMax: 195, desc: '195% + Current Dynamo' },
+        { batteryMax: 220, desc: '220% + Current Dynamo' }
+      ]
+    },
+    efficiency: {
+      id: 'efficiency', name: 'Hydro-Propeller', short: 'Lower fuel burn',
+      capstone: 'Slipstream Glide (soft hops cost <= 4%)',
+      levels: [
+        { fuelMul: 1.00, desc: 'Base fuel burn' },
+        { fuelMul: 0.92, desc: '-8% launch fuel' },
+        { fuelMul: 0.85, desc: '-15% launch fuel' },
+        { fuelMul: 0.78, desc: '-22% launch fuel' },
+        { fuelMul: 0.72, desc: '-28% + Slipstream' },
+        { fuelMul: 0.66, desc: '-34% + Slipstream' }
+      ]
+    },
+    floodlight: {
+      id: 'floodlight', name: 'Abyssal Optics', short: 'Light & Sonar',
+      capstone: 'Deep Scanner (wider glow & ping)',
+      levels: [
+        { lightMul: 1.00, sonarMul: 1.00, desc: '1.0x beam' },
+        { lightMul: 1.12, sonarMul: 1.08, desc: '1.12x beam' },
+        { lightMul: 1.24, sonarMul: 1.16, desc: '1.24x beam' },
+        { lightMul: 1.36, sonarMul: 1.24, desc: '1.36x beam' },
+        { lightMul: 1.48, sonarMul: 1.32, desc: '1.48x + Scanner' },
+        { lightMul: 1.60, sonarMul: 1.40, desc: '1.60x + Scanner' }
       ]
     },
     hull: {
@@ -69,18 +95,20 @@
         { hullMax: 3, desc: '3 Hull' },
         { hullMax: 4, desc: '4 Hull' },
         { hullMax: 5, desc: '5 Hull' },
-        { hullMax: 5, desc: '5 Hull + Ramming Prow' }
+        { hullMax: 5, desc: '5 Hull + Ramming Prow' },
+        { hullMax: 6, desc: '6 Hull + Ramming Prow' }
       ]
     },
     siphon: {
       id: 'siphon', name: 'Vent Siphon', short: 'Vent fuel & bands',
       capstone: 'Double Overcharge (2 free hops/vent)',
       levels: [
-        { ventBonus: 18, bandHalfWidth: 0.23, desc: '+18% fuel' },
-        { ventBonus: 23, bandHalfWidth: 0.20, desc: '+23% fuel' },
-        { ventBonus: 28, bandHalfWidth: 0.17, desc: '+28% fuel' },
-        { ventBonus: 34, bandHalfWidth: 0.14, desc: '+34% fuel' },
-        { ventBonus: 38, bandHalfWidth: 0.12, desc: '+38% + 2x Overcharge' }
+        { ventBonus: 22, bandHalfWidth: 0.23, desc: '+22% fuel' },
+        { ventBonus: 28, bandHalfWidth: 0.20, desc: '+28% fuel' },
+        { ventBonus: 35, bandHalfWidth: 0.17, desc: '+35% fuel' },
+        { ventBonus: 42, bandHalfWidth: 0.14, desc: '+42% fuel' },
+        { ventBonus: 48, bandHalfWidth: 0.12, desc: '+48% + 2x Overcharge' },
+        { ventBonus: 54, bandHalfWidth: 0.10, desc: '+54% + 2x Overcharge' }
       ]
     },
     bay: {
@@ -91,11 +119,12 @@
         { sonarCharges: 3, surgeCharges: 1, desc: '3 Sonar / 1 Surge' },
         { sonarCharges: 4, surgeCharges: 2, desc: '4 Sonar / 2 Surge' },
         { sonarCharges: 5, surgeCharges: 2, desc: '5 Sonar / 2 Surge' },
-        { sonarCharges: 6, surgeCharges: 3, desc: '6 Sonar / 3 Surge + Rescue' }
+        { sonarCharges: 6, surgeCharges: 3, desc: '6 Sonar / 3 Surge + Rescue' },
+        { sonarCharges: 7, surgeCharges: 4, desc: '7 Sonar / 4 Surge + Rescue' }
       ]
     }
   };
-  const UPGRADE_IDS = ['thrusters', 'battery', 'hull', 'siphon', 'bay'];
+  const UPGRADE_IDS = ['thrusters', 'battery', 'efficiency', 'floodlight', 'hull', 'siphon', 'bay'];
 
   // 4 Swappable Sub Chassis
   const CHASSIS = {
@@ -186,6 +215,19 @@
   ];
 
   // 7 Permanent Mastery Feats (+5% permanent Salvage each!)
+  const BOUNTIES = [
+    { id: 'b_jellies', name: 'Bioluminescent Harvest', desc: 'Touch 2 Drift Jellies in one dive.', reward: 95 },
+    { id: 'b_chain3', name: 'Momentum Pilot', desc: 'Reach a x3 Chain in one dive.', reward: 110 },
+    { id: 'b_vents2', name: 'Thermal Runner', desc: 'Tap 2 Deep Vents in one dive.', reward: 105 },
+    { id: 'b_manta', name: 'Slipstream Rider', desc: 'Ride a Manta Glider wake.', reward: 120 },
+    { id: 'b_stalker', name: 'Abyssal Bounty', desc: 'Slay an Angler Stalker.', reward: 130 },
+    { id: 'b_stun', name: 'Acoustic Pulse', desc: 'Flash-stun a Stalker with Sonar.', reward: 100 },
+    { id: 'b_seam', name: 'Seam Breaker', desc: 'Shatter a Fractured Seam or bore a tunnel.', reward: 115 },
+    { id: 'b_clean', name: 'Full Reserve', desc: 'Surface intact with 50%+ fuel left.', reward: 90 },
+    { id: 'b_cache2', name: 'Salvage Diver', desc: 'Collect 2 Sunken Caches in one dive.', reward: 125 },
+    { id: 'b_levi', name: 'Scale Severer', desc: 'Sever an Abyssal Leviathan tail scale.', reward: 220 }
+  ];
+
   const FEATS = [
     { id: 'first_blood', name: 'First Blood', reward: 120, desc: 'Slay an Angler Stalker with Surge or Overcharge.' },
     { id: 'bank_shot', name: 'Ocean Billiards', reward: 160, desc: 'Clear any Zone using the Ricochet Hull.' },
@@ -237,16 +279,18 @@
   const ZONE_IDS = ['zone1', 'zone2', 'zone3', 'zone4', 'zone5'];
 
   function defaultUpgrades() {
-    return { thrusters: 0, battery: 0, hull: 0, siphon: 0, bay: 0 };
+    return { thrusters: 0, battery: 0, efficiency: 0, floodlight: 0, hull: 0, siphon: 0, bay: 0 };
   }
 
   function subSpec(upg, opts = {}) {
     const u = upg || defaultUpgrades();
-    const tl = clamp(u.thrusters || 0, 0, 4);
-    const bl = clamp(u.battery || 0, 0, 4);
-    const hl = clamp(u.hull || 0, 0, 4);
-    const sl = clamp(u.siphon || 0, 0, 4);
-    const yl = clamp(u.bay || 0, 0, 4);
+    const tl = clamp(u.thrusters || 0, 0, 5);
+    const bl = clamp(u.battery || 0, 0, 5);
+    const el = clamp(u.efficiency || 0, 0, 5);
+    const fl_ = clamp(u.floodlight || 0, 0, 5);
+    const hl = clamp(u.hull || 0, 0, 5);
+    const sl = clamp(u.siphon || 0, 0, 5);
+    const yl = clamp(u.bay || 0, 0, 5);
     const oc = Math.max(0, Number(opts.overclock) || 0);
     const ch = CHASSIS[opts.chassis] ? opts.chassis : 'explorer';
     const tool = TOOLS[opts.tool] ? opts.tool : 'anchor';
@@ -254,6 +298,7 @@
     const contract = MODS[opts.mod] ? opts.mod : 'standard';
     const augs = opts.augments || [];
     const featsCount = Math.max(0, Number(opts.featsCount) || 0);
+    const cores = Math.max(0, Number(opts.cores) || 0);
     const diveReachBonus = Number(opts.diveReachBonus) || 0;
     const chain = Math.max(0, Number(opts.chain) || 0);
     const lowHull = !!opts.lowHull || contract === 'glass';
@@ -262,12 +307,12 @@
     const chainReach = augs.includes('chain_bolt') ? Math.min(0.32, chain * 0.08) : 0;
     const twinJet = augs.includes('twin_jet') ? 0.20 : 0;
 
-    let maxStep = UPGRADES.thrusters.levels[tl].maxStep * (1 + oc * 0.025 + diveReachBonus + chainReach + twinJet);
+    let maxStep = UPGRADES.thrusters.levels[tl].maxStep * (1 + oc * 0.025 + cores * 0.04 + diveReachBonus + chainReach + twinJet);
     if (ch === 'hydrofoil') maxStep *= 0.90;
     if (contract === 'glass') maxStep *= 1.35;
     if (adrenalineActive) maxStep *= 1.30;
 
-    const batteryMax = Math.round(UPGRADES.battery.levels[bl].batteryMax + oc * 7);
+    const batteryMax = Math.round(UPGRADES.battery.levels[bl].batteryMax + oc * 7 + cores * 10);
     let hullMax = UPGRADES.hull.levels[hl].hullMax;
     if (contract === 'glass') hullMax = 1;
 
@@ -277,7 +322,7 @@
 
     const toolCharges = TOOLS[tool].charges;
     const featMul = 1 + featsCount * 0.05;
-    const salMul = MODS[contract].salMul * (1 + oc * 0.06) * featMul * (adrenalineActive ? 1.35 : 1.0);
+    const salMul = MODS[contract].salMul * (1 + oc * 0.06) * (1 + cores * 0.25) * featMul * (adrenalineActive ? 1.35 : 1.0);
 
     return {
       chassis: ch, tool, module: modCore, mod: contract, overclock: oc,
@@ -285,6 +330,11 @@
       apexBoost: tl >= 4,
       batteryMax,
       currentDynamo: bl >= 4,
+      fuelMul: UPGRADES.efficiency.levels[el].fuelMul,
+      slipstreamGlide: el >= 4,
+      lightMul: UPGRADES.floodlight.levels[fl_].lightMul,
+      sonarMul: UPGRADES.floodlight.levels[fl_].sonarMul,
+      deepScanner: fl_ >= 4,
       hullMax,
       ramCharges: (hl >= 4 && ch !== 'ricochet') ? 1 : 0,
       ventBonus: UPGRADES.siphon.levels[sl].ventBonus,
@@ -303,7 +353,7 @@
     };
   }
 
-  const DAILY_SPEC = subSpec({ thrusters: 2, battery: 2, hull: 1, siphon: 1, bay: 2 }, { chassis: 'explorer', tool: 'anchor', module: 'standard', mod: 'standard', overclock: 0 });
+  const DAILY_SPEC = subSpec({ thrusters: 2, battery: 2, efficiency: 2, floodlight: 2, hull: 1, siphon: 1, bay: 2 }, { chassis: 'explorer', tool: 'anchor', module: 'standard', mod: 'standard', overclock: 0 });
 
   function rng(seed) {
     let h = 2166136261 >>> 0;
@@ -459,14 +509,34 @@
         }
       }
     }
+    if (f.jellies && f.jellies.length) {
+      for (const jl of f.jellies) {
+        if (jl.cd > 0) jl.cd -= 1;
+        jl.ang += jl.spd;
+        jl.x = jl.cx + Math.cos(jl.ang) * jl.rx;
+        jl.y = jl.cy + Math.sin(jl.ang) * jl.ry;
+      }
+    }
+    if (f.mantas && f.mantas.length) {
+      for (const mn of f.mantas) {
+        if (mn.cd > 0) mn.cd -= 1;
+        mn.ang += mn.spd;
+        mn.x = mn.cx + Math.cos(mn.ang) * mn.rx;
+        mn.y = mn.cy + Math.sin(mn.ang) * mn.ry;
+        mn.dirAng = Math.atan2(Math.cos(mn.ang) * mn.ry * mn.spd, -Math.sin(mn.ang) * mn.rx * mn.spd);
+      }
+    }
   }
 
   function fuelCost(pullDist, surge, glideDiscount = 0, spec = null, overcharged = false, emergencySurge = false) {
     if (overcharged || emergencySurge) return 0;
     const maxS = spec ? spec.maxStep : SETTINGS.maxStep;
     const norm = clamp(pullDist / (surge ? maxS * SETTINGS.surgeMul : maxS), 0, 1);
-    const base = Math.round(SETTINGS.costBase + SETTINGS.costSlope * Math.pow(norm, SETTINGS.costExp));
-    return Math.max(SETTINGS.minLaunchCost, base + (surge ? SETTINGS.surgeExtraCost : 0) - glideDiscount);
+    const fMul = (spec && spec.fuelMul) ? spec.fuelMul : 1.0;
+    const raw = (SETTINGS.costBase + SETTINGS.costSlope * Math.pow(norm, SETTINGS.costExp) + (surge ? SETTINGS.surgeExtraCost : 0)) * fMul;
+    const base = Math.round(raw);
+    if (spec && spec.slipstreamGlide && !surge && norm <= 0.36) return Math.min(4, Math.max(2, base - glideDiscount));
+    return Math.max(SETTINGS.minLaunchCost, base - glideDiscount);
   }
 
   function maxReachForBattery(battery, surge, spec = null) {
@@ -579,7 +649,7 @@
     let wallHit = false, ramTriggered = false, bounced = false, boreCarved = null, boreStart = null;
     let chargeBlasted = false, shatteredFractures = [], maelstromSkim = false, maelstromTrapped = false;
     let collectedCaches = [], magmaErupted = false, magmaHit = false, plumeHit = false;
-    let stalkersSlain = [], stalkerBite = false, leviathanSevered = false, leviathanBite = false;
+    let stalkersSlain = [], stalkerBite = false, leviathanSevered = false, leviathanBite = false, jellyFuel = 0, jelliesTouched = [], mantaRidden = false, mantasRidden = [];
 
     const startD = rawDepth(f, a.x, a.y);
     const blockD = SETTINGS.wallDepth;
@@ -682,6 +752,31 @@
         }
       }
 
+      // Drift Jellies (Zone 1+, friendly bioluminescent fuel bloom)
+      if (f.jellies && f.jellies.length) {
+        for (let ji = 0; ji < f.jellies.length; ji++) {
+          const jl = f.jellies[ji];
+          if (jl.cd > 0 || jelliesTouched.includes(ji)) continue;
+          if (dist({ x: nx, y: ny }, jl) < 0.095) {
+            jelliesTouched.push(ji);
+            jellyFuel += spec && spec.currentDynamo ? 18 : 14;
+          }
+        }
+      }
+
+      // Manta Gliders (Zone 2+, slipstream boost + fuel + salvage)
+      if (f.mantas && f.mantas.length) {
+        for (let mi = 0; mi < f.mantas.length; mi++) {
+          const mn = f.mantas[mi];
+          if (mn.cd > 0 || mantasRidden.includes(mi)) continue;
+          if (dist({ x: nx, y: ny }, mn) < 0.115) {
+            mantasRidden.push(mi);
+            mantaRidden = true;
+            vx *= 1.18; vy *= 1.18;
+          }
+        }
+      }
+
       // Wall collision, Depth Charge crater, Fractured Seams, Drill Bore, Ricochet Bounce, Ramming Prow
       const sd = rawDepth(f, nx, ny);
       const inWall = !isBlink && usedDist > 0.04 && i >= 2 && sd < blockD && startD >= blockD - 0.04;
@@ -751,7 +846,7 @@
 
     let dynamoFuel = 0;
     if (rodeCurrent && !wallHit) {
-      if (spec.currentDynamo) dynamoFuel += 6;
+      if (spec.currentDynamo) dynamoFuel += 8;
       if (chassis === 'hydrofoil') dynamoFuel += 5;
       if (spec.harvester) dynamoFuel += 9;
     }
@@ -793,6 +888,8 @@
       }
       for (const ci of collectedCaches) if (f.caches[ci]) f.caches[ci].taken = true;
       for (const si of stalkersSlain) if (f.stalkers[si]) f.stalkers[si].alive = false;
+      for (const ji of jelliesTouched) if (f.jellies && f.jellies[ji]) f.jellies[ji].cd = 2;
+      for (const mi of mantasRidden) if (f.mantas && f.mantas[mi]) f.mantas[mi].cd = 2;
     }
 
     return {
@@ -800,7 +897,7 @@
       apexTriggered, ramTriggered, bounced, boreCarved: !!boreCarved, chargeBlasted,
       shatteredCount: shatteredFractures.length, maelstromSkim, maelstromTrapped,
       collectedCaches, magmaErupted, magmaHit, plumeHit, pressurePenalty,
-      stalkersSlainCount: stalkersSlain.length, stalkerBite, leviathanSevered, leviathanBite,
+      stalkersSlainCount: stalkersSlain.length, stalkerBite, leviathanSevered, leviathanBite, jellyFuel, jelliesCount: jelliesTouched.length, mantaRidden, mantaCount: mantasRidden.length,
       glideMul, glideDiscount, reefHit: wallHit, hullDamage, driftMag, tailwind, rodeCurrent, dynamoFuel, dir
     };
   }
@@ -814,7 +911,7 @@
     const half = SETTINGS.sonarHalfAng * (spec && spec.wideSonar ? 1.40 : 1.0);
     const nRays = SETTINGS.sonarRays;
     const step = 0.018;
-    const sLen = Math.max(0.68, W * 0.35);
+    const sLen = Math.max(0.68, W * 0.35) * (spec && spec.sonarMul ? spec.sonarMul : 1.0);
     const maxSteps = Math.ceil(sLen / step);
     const startD = rawDepth(f, origin.x, origin.y);
     const wallThresh = SETTINGS.wallDepth;
@@ -916,7 +1013,7 @@
     const f = {
       seed, zoneId, hadalTier: tier, terrain: terrainId, palette: Z.palette, worldSize: W, depthScale,
       base: 0.42, hills: [], currents: [], tunnels: [], maelstroms: [], caches: [], fractures: [], magmas: [], plumes: [],
-      stalkers: [], leviathans: [],
+      stalkers: [], leviathans: [], jellies: [], mantas: [],
       start: { x: W * 0.5, y: W * 0.5 }
     };
     const M = 0.22, spread = W - M * 2, cx = W * 0.5, cy = W * 0.5;
@@ -1154,6 +1251,34 @@
       f.leviathans.push({ cx: lcx, cy: lcy, rad: lrad, ang: lang, spd: lspd, segs, stun: 0, severed: false });
     }
 
+    // Friendly Drift Jellies (Zone 1+ bioluminescent fuel blooms)
+    const nJellies = Z.index === 1 ? 3 : Z.index === 2 ? 4 : Z.index === 3 ? 5 : Z.index === 4 ? 5 : Math.min(8, 4 + Math.floor(tier / 2));
+    for (let i = 0; i < nJellies; i++) {
+      for (let t = 0; t < 35; t++) {
+        const p = { x: 0.28 + r() * (W - 0.56), y: 0.28 + r() * (W - 0.56) };
+        if (dist(p, f.start) < 0.24) continue;
+        if (f.jellies.some(j => dist({ x: j.cx, y: j.cy }, p) < 0.42)) continue;
+        if (rawDepth(f, p.x, p.y) < 0.36) continue;
+        const rx = 0.08 + r() * 0.07, ry = 0.07 + r() * 0.07, ang = r() * TAU, spd = (r() < 0.5 ? 1 : -1) * (0.28 + r() * 0.16);
+        f.jellies.push({ cx: p.x, cy: p.y, rx, ry, ang, spd, x: p.x + Math.cos(ang) * rx, y: p.y + Math.sin(ang) * ry, cd: 0, phase: r() * TAU });
+        break;
+      }
+    }
+
+    // Manta Gliders (Zone 2+ slipstream current riders)
+    const nMantas = Z.index === 1 ? 0 : Z.index === 2 ? 2 : Z.index === 3 ? 2 : Z.index === 4 ? 3 : Math.min(5, 2 + Math.floor(tier / 2));
+    for (let i = 0; i < nMantas; i++) {
+      for (let t = 0; t < 35; t++) {
+        const p = { x: 0.34 + r() * (W - 0.68), y: 0.34 + r() * (W - 0.68) };
+        if (dist(p, f.start) < 0.36) continue;
+        if (f.mantas.some(m => dist({ x: m.cx, y: m.cy }, p) < 0.58)) continue;
+        const rx = 0.22 + r() * 0.10, ry = 0.12 + r() * 0.08, ang = r() * TAU, spd = (r() < 0.5 ? 1 : -1) * (0.36 + r() * 0.14);
+        const dirAng = Math.atan2(Math.cos(ang) * ry * spd, -Math.sin(ang) * rx * spd);
+        f.mantas.push({ cx: p.x, cy: p.y, rx, ry, ang, spd, dirAng, x: p.x + Math.cos(ang) * rx, y: p.y + Math.sin(ang) * ry, cd: 0, phase: r() * TAU });
+        break;
+      }
+    }
+
     return f;
   }
 
@@ -1238,7 +1363,7 @@
   const API = {
     SETTINGS, UPGRADE_COSTS, overclockCost, UPGRADES, UPGRADE_IDS,
     CHASSIS, CHASSIS_IDS, TOOLS, TOOL_IDS, MODULES, MODULE_IDS, MODS, MOD_IDS,
-    AUGMENTS, FEATS, ZONES, ZONE_IDS, DAILY_SPEC,
+    AUGMENTS, FEATS, BOUNTIES, ZONES, ZONE_IDS, DAILY_SPEC,
     defaultUpgrades, subSpec, rng, dayZone, clamp, dist, metres,
     rawDepth, rawSlope, depth, slope, currentAt, shiftCurrents, spawnSteamPlume, stepCreatures,
     fuelCost, maxReachForBattery, hydrophoneArcs, checkThermalVent, findGrapnelTarget,
@@ -1249,7 +1374,7 @@
   else if (typeof global !== 'undefined') global.DeepestRules = API;
 
   if (typeof require !== 'undefined' && require.main === module) {
-    console.log('=== V22 BIOME & ECOLOGY BENCHMARK ===');
+    console.log('=== V23 BIOME & ECOLOGY BENCHMARK ===');
     for (const [z, t] of [['zone1',1],['zone2',1],['zone3',1],['zone4',1],['zone5',1],['zone5',4],['zone5',7]]) {
       const fl = makeFloor('v22-check', z, t);
       stepCreatures(fl);
