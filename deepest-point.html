@@ -38,7 +38,7 @@
   #map.sonar{cursor:crosshair}
 
   #side{padding:6px 2px 2px;display:grid;gap:6px}
-  #playbar{display:grid;gap:7px}
+  #playbar{display:grid;gap:7px;align-content:start;grid-auto-rows:max-content}
   .hud-top{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
 
   .bat-wrap{display:grid;gap:3px}
@@ -71,7 +71,7 @@
   #surfaceBtn{margin-left:auto}
   .hint-line{font-size:11.5px;color:var(--muted);min-height:16px}
 
-  #end{display:none;gap:9px}
+  #endMini{display:none;align-self:start;align-content:start;gap:9px;padding:12px 13px;border-radius:12px;background:rgba(6,22,38,.86);border:1px solid rgba(240,250,255,.12)}
   .verdict{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
   .verdict.win{color:var(--gold)}
   .verdict.lose{color:var(--rose)}
@@ -90,7 +90,7 @@
 
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   dialog{margin:auto;width:min(450px,92vw);padding:20px;border-radius:16px;border:1px solid rgba(240,250,255,.14);background:#071f34;color:var(--ink);font:14px/1.55 var(--font)}
-  dialog::backdrop{background:rgba(3,12,24,.76);backdrop-filter:blur(6px)}
+  dialog::backdrop{background:rgba(3,12,24,.84)}
   .dlg-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
   dialog h2{font-size:17px;font-weight:800;letter-spacing:-.02em}
   .xbtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:18px;cursor:pointer;display:grid;place-items:center}
@@ -178,11 +178,27 @@
   .aug-card span { font-size:11.5px; color:var(--muted); }
   .tool-btn.tact { border-color:rgba(184,146,255,.42); }
   .tool-btn.tact[aria-pressed="true"] { background:rgba(184,146,255,.22); border-color:#b892ff; color:#efe4ff; }
-  #upgList{display:flex;flex-direction:column;gap:5px;max-height:230px;overflow-y:auto;padding-right:3px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(163,213,224,.28) transparent}
   #hangarDlgList{max-height:52vh;overflow-y:auto;padding-right:4px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(163,213,224,.28) transparent}
+  #hangarDlgList.can-scroll-more{-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 86%,transparent 100%)}
+  #lowHullGlow{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;will-change:opacity;transition:opacity .25s ease;box-shadow:inset 0 0 90px 18px rgba(232,76,76,.52),inset 0 0 28px 4px rgba(255,92,92,.36)}
+  #lowHullGlow.on{opacity:1;animation:hull-vignette 1.35s ease-in-out infinite}
+  @keyframes hull-vignette{0%,100%{opacity:.52}50%{opacity:.95}}
+  @keyframes hull-pulse{0%,100%{border-color:rgba(232,122,93,.55);box-shadow:0 0 0 rgba(232,90,76,0)}50%{border-color:rgba(255,112,96,.95);box-shadow:0 0 14px rgba(232,90,76,.48)}}
+  .hull-row.crit{animation:hull-pulse 1.2s ease-in-out infinite;background:rgba(68,20,26,.65)}
+  .hull-pip.crit{animation:hull-pulse 1.2s ease-in-out infinite}
+  dialog#endDlg{margin:auto;width:min(450px,94vw);max-height:90dvh;overflow-y:auto;padding:18px 20px;border-radius:18px;border:1px solid rgba(240,250,255,.18);background:#071f34;color:var(--ink);box-shadow:0 24px 64px rgba(1,8,20,.85);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(163,213,224,.28) transparent}
+  dialog#endDlg.lose{border-color:rgba(232,122,93,.52);box-shadow:0 24px 64px rgba(28,4,8,.88),0 0 42px rgba(232,80,76,.18)}
+  dialog#endDlg.win{border-color:rgba(246,197,92,.52);box-shadow:0 24px 64px rgba(2,10,20,.88),0 0 42px rgba(246,197,92,.14)}
+  #endBody{display:grid;gap:10px}
+  .opt-details{border-top:1px solid var(--line);padding-top:7px}
+  .opt-details summary{cursor:pointer;font-size:11.5px;font-weight:700;color:var(--muted);user-select:none;list-style-position:inside}
+  .opt-details summary:hover{color:var(--ink)}
+  .opt-details[open] #optList{margin-top:6px}
+  .hangar-badge{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;margin-left:4px;border-radius:999px;background:var(--gold);color:#04182b;font-size:10px;font-weight:800;line-height:1}
+  .status-banner.crit{background:rgba(232,76,76,.20);border-color:rgba(255,112,96,.72);color:#ffc4bc}
   .tab-note{font-size:11px;color:var(--muted);padding:2px 2px 4px;line-height:1.3}
   dialog#tutDlg{margin:auto;width:min(470px,94vw);padding:18px 20px 16px;border-radius:20px;border:1px solid rgba(92,238,224,.32);background:#071d33;color:var(--ink);box-shadow:0 24px 60px rgba(1,8,20,.82)}
-  dialog#tutDlg::backdrop{background:rgba(2,10,22,.80);backdrop-filter:blur(6px)}
+  dialog#tutDlg::backdrop{background:rgba(2,10,22,.86)}
   .tut-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
   .tut-head h2{font-size:19px;font-weight:800;letter-spacing:-.02em}
   .tut-head h2 span{color:var(--aqua)}
@@ -194,9 +210,25 @@
   .tut-dots{display:flex;align-items:center;gap:6px}
   .tut-dots button{width:9px;height:9px;border-radius:9px;background:rgba(163,213,224,.30);border:0;cursor:pointer;transition:width .16s,background .16s}
   .tut-dots button[aria-current="true"]{width:22px;background:var(--aqua)}
+  :focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+  .hkbd{font:700 9.5px var(--font);opacity:.65;padding:0 3px;border-radius:3px;border:1px solid rgba(240,250,255,.25);line-height:1.35}
+  .upg-prog{padding:7px 9px;border-radius:9px;background:rgba(74,230,200,.06);border:1px solid rgba(74,230,200,.22);margin-bottom:4px;font-size:11px;color:#d6eef8}
+  .upg-prog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .upg-prog-track{height:6px;border-radius:999px;background:rgba(240,250,255,.10);overflow:hidden}
+  .upg-prog-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--aqua),var(--gold));transition:width .25s ease}
+  .stats-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+  .stat-cell{padding:6px 8px;border-radius:8px;background:rgba(240,250,255,.04);border:1px solid rgba(240,250,255,.08);text-align:center}
+  .stat-cell b{display:block;font-size:13px;color:var(--aqua);font-variant-numeric:tabular-nums}
+  .stat-cell span{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .codex-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:4px}
+  .codex-card{padding:5px 7px;border-radius:7px;border:1px solid rgba(240,250,255,.07);background:rgba(240,250,255,.02);font-size:10.5px;color:var(--muted)}
+  .codex-card.found{border-color:rgba(74,230,200,.35);background:rgba(74,230,200,.06);color:#eafaff}
+  .codex-card b{display:block;font-size:11px;margin-bottom:1px}
+  .pill.extract{border-color:rgba(246,197,92,.78);color:var(--gold);background:rgba(246,197,92,.14);animation:hull-pulse 1.3s ease-in-out infinite}
 </style>
 </head>
 <body>
+<div id="lowHullGlow" aria-hidden="true"></div>
 <header>
   <nav class="gnav"><a class="back" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Games</a><button class="gbtn" id="hangarNavBtn" type="button" style="color:var(--gold);border-color:rgba(246,197,92,.45)">Hangar</button><button class="gbtn" id="helpBtn" type="button">Help</button></nav>
   <div class="title-row"><h1>Deepest Point<span>.</span></h1><span id="condTag" class="cond-tag">Zone 1: Ridges</span><span id="salTag" class="sal-tag">0 Salvage</span><span id="streakTag" class="streak-tag"></span></div>
@@ -231,9 +263,9 @@
     </div>
     <div id="statusBanner" class="status-banner"></div>
     <div class="action-row" style="grid-template-columns:1fr 1fr 1fr;gap:5px">
-      <button type="button" class="tool-btn" id="sonarBtn" aria-pressed="false">Sonar <span class="chg" id="sonarChg">2</span></button>
-      <button type="button" class="tool-btn" id="surgeBtn" aria-pressed="false">Surge <span class="chg" id="surgeChg">1</span></button>
-      <button type="button" class="tool-btn tact" id="toolBtn" aria-pressed="false"><span id="toolLbl">Anchor</span> <span class="chg" id="toolChg">2</span></button>
+      <button type="button" class="tool-btn" id="sonarBtn" aria-pressed="false"><kbd class="hkbd">1</kbd>Sonar <span class="chg" id="sonarChg">2</span></button>
+      <button type="button" class="tool-btn" id="surgeBtn" aria-pressed="false"><kbd class="hkbd">2</kbd>Surge <span class="chg" id="surgeChg">1</span></button>
+      <button type="button" class="tool-btn tact" id="toolBtn" aria-pressed="false"><kbd class="hkbd">3</kbd><span id="toolLbl">Anchor</span> <span class="chg" id="toolChg">2</span></button>
     </div>
     <button class="pill" id="surfaceBtn" type="button" disabled style="width:100%">Surface</button>
     <p class="hint-line" id="hintLine">Pull back to launch. Tap deep vents for fuel, Seismic Bands, and a free Overcharged launch.</p>
@@ -248,39 +280,50 @@
       <span class="leg-item"><span class="leg-ic" style="color:#6bf2e4">&#10148;</span>Manta (+boost)</span>
     </div>
   </div>
-  <div id="end">
-    <div id="verdict" class="verdict"></div>
+  <div id="endMini">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+      <div id="miniVerdict" class="verdict" style="font-size:18px"></div>
+      <span id="miniSal" style="font-size:12px;font-weight:800;color:var(--gold)"></span>
+    </div>
+    <div id="miniMeta" style="font-size:12px;color:var(--muted)"></div>
+    <div class="end-actions" style="gap:6px">
+      <button class="pill go" id="miniAgainBtn" type="button" style="flex:1">Next dive</button>
+      <button class="pill" id="miniResultsBtn" type="button">Results</button>
+      <button class="pill" id="miniHangarBtn" type="button" style="width:100%;border-color:rgba(246,197,92,.45);color:var(--gold)">Open Hangar</button>
+    </div>
+  </div>
+  <p class="sr" id="said" aria-live="polite"></p>
+</section>
+
+<dialog id="endDlg" tabindex="-1" aria-labelledby="verdict">
+  <div id="endBody">
+    <div class="dlg-top" style="margin-bottom:2px">
+      <div id="verdict" class="verdict"></div>
+      <button class="xbtn" id="endClose" type="button" aria-label="View map">&times;</button>
+    </div>
     <div id="unlockBanner" class="unlock-banner"></div>
     <div id="salBox" class="sal-box">
       <div class="sal-head"><span>Dive Salvage</span><span id="salEarned">+0</span></div>
       <div id="salGrid" class="sal-grid"></div>
     </div>
-    <div id="upgBay" class="upg-bay">
-      <div class="upg-top"><span>Sub Hangar</span><span id="upgBank" class="upg-bank">0 Salvage</span></div>
-      <div class="hangar-tabs" role="tablist">
-        <button type="button" class="htab" data-tab="upgrades" aria-pressed="true">Upgrades</button>
-        <button type="button" class="htab" data-tab="hulls" aria-pressed="false">Hulls</button>
-        <button type="button" class="htab" data-tab="tech" aria-pressed="false">Tech</button>
-        <button type="button" class="htab" data-tab="mods" aria-pressed="false">Feats</button>
-      </div>
-      <div id="hangarHelp" class="tab-note">Permanent sub stats: fuel tank, launch reach, fuel burn, optics, hull &amp; tools.</div>
-      <div id="upgList"></div>
-    </div>
-    <div class="end-actions">
-      <button class="pill go" id="againBtn" type="button">Next dive</button>
-      <button class="pill" id="copyBtn" type="button">Copy result</button>
-      <button class="pill" id="retryBtn" type="button">Retry</button>
-    </div>
     <dl id="scSub" class="receipt"></dl>
     <div class="spark-wrap">
       <span class="spark-lbl">Depth after each launch</span>
-      <canvas id="spark" width="336" height="54"></canvas>
+      <canvas id="spark" width="380" height="54"></canvas>
     </div>
     <p id="endWhy" class="why"></p>
-    <div id="optList"></div>
+    <details id="optDetails" class="opt-details">
+      <summary>Compare algorithms (Gradient / Momentum / Multi-Start)</summary>
+      <div id="optList"></div>
+    </details>
+    <div class="end-actions" style="margin-top:2px">
+      <button class="pill go" id="againBtn" type="button">Next dive</button>
+      <button class="pill" id="endHangarBtn" type="button" style="border-color:rgba(246,197,92,.45);color:var(--gold)">Hangar</button>
+      <button class="pill" id="copyBtn" type="button">Copy result</button>
+      <button class="pill" id="retryBtn" type="button">Retry</button>
+    </div>
   </div>
-  <p class="sr" id="said" aria-live="polite"></p>
-</section>
+</dialog>
 
 <dialog id="tutDlg" tabindex="-1" aria-labelledby="tutTitle">
   <div class="tut-head"><h2 id="tutTitle">Deepest Point<span>.</span></h2><button class="xbtn" id="tutSkip" type="button" aria-label="Skip tutorial">&times;</button></div>
@@ -364,7 +407,8 @@ function defaultExp() {
     tool: 'anchor', ownedTools: ['anchor'],
     module: 'standard', ownedModules: ['standard'],
     mod: 'standard',
-    feats: [], tunnelsCarved: 0, cores: 0, activeBounties: ['b_jellies', 'b_chain3', 'b_vents2'],
+    feats: [],
+    codex: [], tunnelsCarved: 0, cores: 0, activeBounties: ['b_jellies', 'b_chain3', 'b_vents2'],
     unlockedZone: 1, hadalTier: 1, bestHadalTier: 0, currentZone: 'zone1',
     dives: 0, clears: 0, bestDepthM: 0
   };
@@ -432,7 +476,7 @@ const params = new URLSearchParams(location.search);
 let mode = params.get('mode') === 'daily' ? 'daily' : 'expedition';
 let zoneId = R.ZONES[params.get('zone')] ? params.get('zone') : exp.currentZone;
 let terrainId = R.ZONES[zoneId].terrain;
-let diveAugments = [], augDrafted = false, augDraftCount = 0, augTimer = null, toolLeft = 2, toolArmed = false;
+let diveAugments = [], augDrafted = false, augDraftCount = 0, lastAugLaunch = -99, augTimer = null, toolLeft = 2, toolArmed = false;
 let diveJellies = 0, diveMantas = 0, diveStalkers = 0, diveStuns = 0, diveSeams = 0, diveCaches = 0, diveLevi = false;
 let diveReachBonus = 0, chain = 0, hull = 2;
 let spec = buildSpec();
@@ -487,68 +531,106 @@ function glowOn(ctx, x, y, r, c, a = 1) {
   ctx.drawImage(s, x - r, y - r, 2 * r, 2 * r); ctx.restore();
 }
 
+const FLOOR_LUT_CACHE = {};
+let _floorCanvas = null, _floorCtx = null, _floorIm = null, _floorN = 0, _floorD = null, _floorB = null;
 function paintFloorTo(fl, n) {
-  FLOOR_STOPS = FLOOR_PALETTES[(f && f.palette) || 'shelf'] || FLOOR_PALETTES.shelf;
-  const c = document.createElement('canvas'); c.width = c.height = n;
-  const q = c.getContext('2d'), im = q.createImageData(n, n), D = new Float32Array(n * n), B = new Float32Array(n * n);
-  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
-    const x = (i / n) * WS, y = (j / n) * WS;
-    D[k] = R.rawDepth(fl, x, y);
-    B[k] = D[k] + .014 * vnoise(x * 15, y * 15) + .0045 * vnoise(x * 47 + 9, y * 47);
+  const palKey = (f && f.palette) || 'shelf';
+  FLOOR_STOPS = FLOOR_PALETTES[palKey] || FLOOR_PALETTES.shelf;
+  if (!_floorCanvas) { _floorCanvas = document.createElement('canvas'); _floorCtx = _floorCanvas.getContext('2d'); }
+  if (_floorN !== n) {
+    _floorN = n; _floorCanvas.width = _floorCanvas.height = n;
+    _floorIm = _floorCtx.createImageData(n, n);
+    _floorD = new Float32Array(n * n);
+    _floorB = new Float32Array(n * n);
   }
-  const LUT = []; for (let i = 0; i <= 220; i++) LUT.push(ramp(FLOOR_STOPS, i / 200));
-  const ringHills = fl.hills.filter(h => h.ring);
-  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
-    const x = i / n, y = j / n, l = i ? k - 1 : k, rt = i < n - 1 ? k + 1 : k, up = j ? k - n : k, dn = j < n - 1 ? k + n : k;
-    const d = D[k], dx = (D[rt] - D[l]) / 2, dy = (D[dn] - D[up]) / 2, s = Math.hypot(dx, dy) + 1e-6;
-    const nx = (B[rt] - B[l]) * n * .21, ny = (B[dn] - B[up]) * n * .21;
-    let sh = clamp(.40 + 1.07 * (-.55 * nx - .62 * ny + .56) / Math.sqrt(nx * nx + ny * ny + 1), .56, 1.42);
-    const c3 = LUT[Math.round(clamp(d, 0, 1.1) * 200)];
-    const u = d * 20, lv = Math.round(u), big = lv % 4 === 0;
-    const ln = clamp(1.2 - Math.abs(u - lv) / (s * 20) * 1.25 / Math.max(1, n / 600), 0, 1) * (big ? .5 : .26);
-    const dk = ez(clamp((d - .5) / .14, 0, 1)), hr = lerp(92, 70, dk), hg = lerp(184, 44, dk), hb = lerp(196, 22, dk);
-    const ph = (x * .34 + y * .94) * 300 + vnoise(x * 7, y * 7) * 9 + vnoise(x * 19, y * 19) * 2.5;
-    const rip = (Math.sin(ph) + .35 * Math.sin(2 * ph)) * clamp(vnoise(x * 5 + 3, y * 5 + 8) * 1.9 - .45, 0, 1);
-    const grain = cell(i, j) - .5;
-    sh += rip * .095 + grain * .05;
-    let r0 = c3[0] * sh, g0 = c3[1] * sh, b0 = c3[2] * sh;
-    r0 += (hr - r0) * ln; g0 += (hg - g0) * ln; b0 += (hb - b0) * ln;
+  const c = _floorCanvas, q = _floorCtx, im = _floorIm, data = im.data, D = _floorD, B = _floorB;
+  const invN = 1 / n, stepW = WS * invN;
+  for (let j = 0, k = 0; j < n; j++) {
+    const y = j * stepW;
+    for (let i = 0; i < n; i++, k++) {
+      const x = i * stepW;
+      const d = R.rawDepth(fl, x, y);
+      D[k] = d;
+      B[k] = d + .014 * vnoise(x * 15, y * 15) + .0045 * vnoise(x * 47 + 9, y * 47);
+    }
+  }
+  let LUT = FLOOR_LUT_CACHE[palKey];
+  if (!LUT) {
+    LUT = FLOOR_LUT_CACHE[palKey] = [];
+    for (let i = 0; i <= 220; i++) LUT.push(ramp(FLOOR_STOPS, i / 200));
+  }
+  const ringHills = fl.terrain === 'atolls' ? fl.hills.filter(h => h.ring) : [];
+  const isCanyons = fl.terrain === 'canyons', isClear = fl.terrain === 'clear', isAtolls = ringHills.length > 0;
+  const nScale = n * .21, lnDen = 1.25 / Math.max(1, n / 600), wallDPlus = S.wallDepth + 0.02;
+  for (let j = 0, k = 0; j < n; j++) {
+    const y = j * invN, upOff = j ? -n : 0, dnOff = j < n - 1 ? n : 0;
+    for (let i = 0; i < n; i++, k++) {
+      const x = i * invN, l = i ? k - 1 : k, rt = i < n - 1 ? k + 1 : k, up = k + upOff, dn = k + dnOff;
+      const d = D[k], dx = (D[rt] - D[l]) * .5, dy = (D[dn] - D[up]) * .5, s = Math.sqrt(dx * dx + dy * dy) + 1e-6;
+      const nx = (B[rt] - B[l]) * nScale, ny = (B[dn] - B[up]) * nScale;
+      let sh = .40 + 1.07 * (-.55 * nx - .62 * ny + .56) / Math.sqrt(nx * nx + ny * ny + 1);
+      if (sh < .56) sh = .56; else if (sh > 1.42) sh = 1.42;
+      const di = d <= 0 ? 0 : (d >= 1.1 ? 220 : Math.round(d * 200));
+      const c3 = LUT[di];
+      const u = d * 20, lv = Math.round(u), big = (lv & 3) === 0;
+      let ln = 1.2 - Math.abs(u - lv) / (s * 20) * lnDen;
+      if (ln < 0) ln = 0; else if (ln > 1) ln = 1;
+      ln *= big ? .5 : .26;
+      let dt = (d - .5) / .14; if (dt < 0) dt = 0; else if (dt > 1) dt = 1;
+      const dk = dt * dt * (3 - 2 * dt), hr = 92 - 22 * dk, hg = 184 - 140 * dk, hb = 196 - 174 * dk;
+      const ph = (x * .34 + y * .94) * 300 + vnoise(x * 7, y * 7) * 9 + vnoise(x * 19, y * 19) * 2.5;
+      let rm = vnoise(x * 5 + 3, y * 5 + 8) * 1.9 - .45; if (rm < 0) rm = 0; else if (rm > 1) rm = 1;
+      const rip = (Math.sin(ph) + .35 * Math.sin(2 * ph)) * rm;
+      const grain = cell(i, j) - .5;
+      sh += rip * .095 + grain * .05;
+      let r0 = c3[0] * sh, g0 = c3[1] * sh, b0 = c3[2] * sh;
+      r0 += (hr - r0) * ln; g0 += (hg - g0) * ln; b0 += (hb - b0) * ln;
 
-    if (fl.terrain === 'canyons') {
-      const wall = clamp((s * n - 1.1) / 1.8, 0, 1);
-      if (wall > 0.05) {
-        const ridge = Math.abs(Math.sin(d * 165)) < .18 ? 1 : 0;
-        r0 += wall * (18 + ridge * 26); g0 += wall * (22 + ridge * 24); b0 += wall * (10 + ridge * 14);
-      }
-    } else if (fl.terrain === 'clear' && d < S.wallDepth + 0.02) {
-      const crest = clamp((S.wallDepth + 0.02 - d) / 0.14, 0, 1);
-      const tex = vnoise(x * 28, y * 28);
-      r0 += crest * (85 + tex * 38); g0 += crest * (42 + tex * 22); b0 += crest * (24 + tex * 14);
-    } else if (fl.terrain === 'atolls' && ringHills.length) {
-      const wx0 = x * WS, wy0 = y * WS;
-      for (const h of ringHills) {
-        const dxr = wx0 - h.x, dyr = wy0 - h.y;
-        const rr0 = Math.hypot(dxr, dyr);
-        const dr = Math.abs(rr0 - h.R);
-        if (dr < h.w * 1.45) {
-          let gapMask = 1;
-          if (h.gapAng !== undefined && rr0 > 1e-4) {
-            const a0 = Math.atan2(dyr, dxr);
-            const da1 = Math.atan2(Math.sin(a0 - h.gapAng), Math.cos(a0 - h.gapAng));
-            const da2 = Math.atan2(Math.sin(a0 - (h.gapAng + Math.PI)), Math.cos(a0 - (h.gapAng + Math.PI)));
-            const da = Math.min(Math.abs(da1), Math.abs(da2));
-            const gw = h.gapW || 0.42;
-            gapMask = 1 - Math.exp(-(da * da) / (2 * gw * gw));
-          }
-          const rim = clamp(1 - dr / (h.w * 1.45), 0, 1) * gapMask;
-          if (rim > 0.08) {
-            const reef = cell(i >> 1, j >> 1) > .56 ? 1 : 0;
-            r0 += rim * (68 + reef * 34); g0 += rim * (26 + reef * 16); b0 += rim * (12 - reef * 6);
+      if (isCanyons) {
+        let wall = (s * n - 1.1) / 1.8;
+        if (wall > 0.05) {
+          if (wall > 1) wall = 1;
+          const ridge = Math.abs(Math.sin(d * 165)) < .18 ? 1 : 0;
+          r0 += wall * (18 + ridge * 26); g0 += wall * (22 + ridge * 24); b0 += wall * (10 + ridge * 14);
+        }
+      } else if (isClear && d < wallDPlus) {
+        let crest = (wallDPlus - d) / 0.14; if (crest > 1) crest = 1;
+        const tex = vnoise(x * 28, y * 28);
+        r0 += crest * (85 + tex * 38); g0 += crest * (42 + tex * 22); b0 += crest * (24 + tex * 14);
+      } else if (isAtolls) {
+        const wx0 = x * WS, wy0 = y * WS;
+        for (let hi = 0; hi < ringHills.length; hi++) {
+          const h = ringHills[hi];
+          const dxr = wx0 - h.x, dyr = wy0 - h.y;
+          const rr0 = Math.sqrt(dxr * dxr + dyr * dyr);
+          const dr = Math.abs(rr0 - h.R);
+          const lim = h.w * 1.45;
+          if (dr < lim) {
+            let gapMask = 1;
+            if (h.gapAng !== undefined && rr0 > 1e-4) {
+              const a0 = Math.atan2(dyr, dxr);
+              let da1 = a0 - h.gapAng;
+              if (da1 > Math.PI) da1 -= 6.283185307179586; else if (da1 < -Math.PI) da1 += 6.283185307179586;
+              let da2 = da1 - Math.PI;
+              if (da2 > Math.PI) da2 -= 6.283185307179586; else if (da2 < -Math.PI) da2 += 6.283185307179586;
+              const da = Math.min(Math.abs(da1), Math.abs(da2));
+              const gw = h.gapW || 0.42;
+              gapMask = 1 - Math.exp(-(da * da) / (2 * gw * gw));
+            }
+            const rim = (1 - dr / lim) * gapMask;
+            if (rim > 0.08) {
+              const reef = cell(i >> 1, j >> 1) > .56 ? 1 : 0;
+              r0 += rim * (68 + reef * 34); g0 += rim * (26 + reef * 16); b0 += rim * (12 - reef * 6);
+            }
           }
         }
       }
+      const p4 = k << 2;
+      data[p4] = r0 < 0 ? 0 : (r0 > 255 ? 255 : r0);
+      data[p4 + 1] = g0 < 0 ? 0 : (g0 > 255 ? 255 : g0);
+      data[p4 + 2] = b0 < 0 ? 0 : (b0 > 255 ? 255 : b0);
+      data[p4 + 3] = 255;
     }
-    im.data[k * 4] = clamp(r0, 0, 255); im.data[k * 4 + 1] = clamp(g0, 0, 255); im.data[k * 4 + 2] = clamp(b0, 0, 255); im.data[k * 4 + 3] = 255;
   }
   q.putImageData(im, 0, 0);
 
@@ -698,20 +780,39 @@ function creatureOn(ctx, x, y, ang, c, kind, t, sc = .85) {
 function dotOn(ctx, x, y, r, col) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = col; ctx.fill(); }
 
 const L = document.createElement('canvas'), C = document.createElement('canvas'), F = document.createElement('canvas');
-let Lsz = 0, Lkey = '', floorImg = null, bgGrad = null, bgGradKey = '', rafPending = false, revCacheKey = '', revCache = new Map();
-function scheduleDraw() {
+const Lq = L.getContext('2d'), Cq = C.getContext('2d');
+let Lsz = 0, Lkey = '', floorImg = null, bgGrad = null, bgGradKey = '', railGrad = null, railGradKey = '';
+let rafPending = false, idleTimer = 0, revCacheKey = '', revCache = new Map();
+function scheduleDraw(immediate = true) {
+  if (immediate && idleTimer) { clearTimeout(idleTimer); idleTimer = 0; }
   if (rafPending) return;
   rafPending = true;
   requestAnimationFrame(() => { rafPending = false; draw(); });
 }
+function scheduleIdleDraw() {
+  if (rafPending || idleTimer || document.hidden) return;
+  idleTimer = setTimeout(() => { idleTimer = 0; scheduleDraw(true); }, 42);
+}
 
 // Sound effects
-let sfxOn = true, sfxCtx = null;
+let sfxOn = true, sfxCtx = null, lastStalkerRoarAt = 0, lastLeviRoarAt = 0;
+function ensureSfxCtx() {
+  if (!sfxOn) return null;
+  if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
+  return sfxCtx;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = 0; }
+    if (sfxCtx && sfxCtx.state === 'running') sfxCtx.suspend().catch(() => {});
+  } else if (f) {
+    scheduleDraw(true);
+  }
+});
 function beep(freq, dur, vol = .05, type = 'sine', endFreq = null) {
-  if (!sfxOn) return;
   try {
-    if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (sfxCtx.state === 'suspended') sfxCtx.resume();
+    if (!ensureSfxCtx()) return;
     const o = sfxCtx.createOscillator(), gn = sfxCtx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, sfxCtx.currentTime);
     if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, sfxCtx.currentTime + dur);
@@ -722,10 +823,11 @@ function beep(freq, dur, vol = .05, type = 'sine', endFreq = null) {
 }
 
 function playStalkerRoar(attack = false) {
-  if (!sfxOn) return;
+  const nowMs = performance.now();
+  if (!attack && nowMs - lastStalkerRoarAt < 900) return;
+  lastStalkerRoarAt = nowMs;
   try {
-    if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (sfxCtx.state === 'suspended') sfxCtx.resume();
+    if (!ensureSfxCtx()) return;
     const t = sfxCtx.currentTime;
     const o = sfxCtx.createOscillator(), f_ = sfxCtx.createBiquadFilter(), gn = sfxCtx.createGain();
     o.type = 'sawtooth';
@@ -748,10 +850,11 @@ function playStalkerRoar(attack = false) {
 }
 
 function playLeviathanRoar(attack = false) {
-  if (!sfxOn) return;
+  const nowMs = performance.now();
+  if (!attack && nowMs - lastLeviRoarAt < 1500) return;
+  lastLeviRoarAt = nowMs;
   try {
-    if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (sfxCtx.state === 'suspended') sfxCtx.resume();
+    if (!ensureSfxCtx()) return;
     const t = sfxCtx.currentTime;
     const dur = attack ? 0.85 : 1.05;
     const o1 = sfxCtx.createOscillator(), o2 = sfxCtx.createOscillator(), lfo = sfxCtx.createOscillator();
@@ -775,12 +878,13 @@ function playLeviathanRoar(attack = false) {
 
 function playSonarSfx(sw) {
   beep(1040, 0.12, 0.042, 'sine', 1200);
+  const seedSnap = currentSeed;
   if (sw.tier === 'abyssal') {
-    setTimeout(() => beep(740, 0.24, 0.055, 'triangle', 1040), 140);
+    setTimeout(() => { if (!over && sfxOn && currentSeed === seedSnap) beep(740, 0.24, 0.055, 'triangle', 1040); }, 140);
   } else if (sw.tier === 'deep') {
-    setTimeout(() => beep(820, 0.18, 0.04, 'sine', 740), 180);
+    setTimeout(() => { if (!over && sfxOn && currentSeed === seedSnap) beep(820, 0.18, 0.04, 'sine', 740); }, 180);
   } else if (sw.tier === 'blocked' || sw.wallHits >= 6) {
-    setTimeout(() => beep(420, 0.16, 0.045, 'triangle', 290), 140);
+    setTimeout(() => { if (!over && sfxOn && currentSeed === seedSnap) beep(420, 0.16, 0.045, 'triangle', 290); }, 140);
   }
 }
 
@@ -789,7 +893,7 @@ function playSurgeSfx() {
   beep(155, .28, .08, 'triangle', 48);
   beep(340, .22, .045, 'sawtooth', 760);
   try {
-    if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!ensureSfxCtx()) return;
     const dur = 0.28, sr = sfxCtx.sampleRate, len = Math.floor(sr * dur);
     const buf = sfxCtx.createBuffer(1, len, sr);
     const ch = buf.getChannelData(0);
@@ -848,6 +952,10 @@ function updateHUD(previewCost = 0, boostFlash = false) {
     hPips.setAttribute('aria-label', `Hull Integrity ${hull} of ${spec.hullMax}`);
     hVal.textContent = `${hull}/${spec.hullMax}`;
     hVal.style.color = hull === 1 ? CORAL : (hull === 2 && spec.hullMax >= 3) ? GOLD : '#eafaff';
+    const hRow = document.getElementById('hullRow');
+    if (hRow) hRow.classList.toggle('crit', !over && hull === 1);
+    const lhg = document.getElementById('lowHullGlow');
+    if (lhg) lhg.classList.toggle('on', !over && hull === 1);
   }
   if (ramBadge) ramBadge.style.display = ramLeft > 0 ? 'inline-block' : 'none';
   const chBadge = document.getElementById('chainBadge');
@@ -863,7 +971,11 @@ function updateHUD(previewCost = 0, boostFlash = false) {
   const stBan = document.getElementById('statusBanner');
   if (stBan) {
     const launches = Math.max(0, path.length - 1);
-    if (overchargeLeft > 0 && !surgeArmed) {
+    if (!over && hull === 1) {
+      stBan.style.display = 'block';
+      stBan.className = 'status-banner crit';
+      stBan.textContent = 'CRITICAL HULL: 1 hit left';
+    } else if (overchargeLeft > 0 && !surgeArmed) {
       stBan.style.display = 'block';
       stBan.className = 'status-banner';
       stBan.textContent = `Thermal Overcharge x${overchargeLeft}: +35% reach, 0% fuel`;
@@ -906,7 +1018,7 @@ function updateHUD(previewCost = 0, boostFlash = false) {
   const sBtn = document.getElementById('sonarBtn');
   const uBtn = document.getElementById('surgeBtn');
   const tBtn = document.getElementById('toolBtn');
-  sBtn.disabled = over || sonarLeft <= 0 || battery < S.sonarCost;
+  sBtn.disabled = over || sonarLeft <= 0 || battery < (spec.wideSonar ? 0 : S.sonarCost);
   uBtn.disabled = over || surgeLeft <= 0 || (!emerg && battery < S.costBase + S.surgeExtraCost);
   sBtn.setAttribute('aria-pressed', String(sonarArmed));
   uBtn.setAttribute('aria-pressed', String(surgeArmed));
@@ -926,9 +1038,11 @@ function updateHUD(previewCost = 0, boostFlash = false) {
     surf.className = 'pill win';
     surf.disabled = over;
   } else {
-    surf.textContent = mode === 'expedition' ? 'Surface (100%)' : 'Surface';
-    surf.className = 'pill';
-    surf.disabled = over || path.length < 2;
+    const dis = over || path.length < 2;
+    const urgentExt = !dis && mode === 'expedition' && hull === 1;
+    surf.disabled = dis;
+    surf.textContent = mode === 'expedition' ? (urgentExt ? 'Surface NOW (100% Sal)' : 'Surface (100%)') : 'Surface';
+    surf.className = urgentExt ? 'pill extract' : 'pill';
   }
 
   const hint = document.getElementById('hintLine');
@@ -1030,16 +1144,52 @@ function syncStreakBadge() {
   else el.style.display = 'none';
 }
 
+function countAffordableHangar() {
+  if (mode !== 'expedition') return 0;
+  let n = 0;
+  for (const id of R.UPGRADE_IDS) {
+    const lv = clamp(exp.upgrades[id] || 0, 0, 5);
+    if (lv < 5 && exp.salvage >= R.UPGRADE_COSTS[lv]) n++;
+  }
+  for (const id of R.CHASSIS_IDS) {
+    if (!exp.ownedChassis.includes(id) && exp.salvage >= R.CHASSIS[id].cost) n++;
+  }
+  for (const id of R.TOOL_IDS) {
+    if (!exp.ownedTools.includes(id) && exp.salvage >= R.TOOLS[id].cost) n++;
+  }
+  for (const id of R.MODULE_IDS) {
+    if (!exp.ownedModules.includes(id) && exp.salvage >= R.MODULES[id].cost) n++;
+  }
+  return n;
+}
+
+function syncHangarBadges() {
+  const n = countAffordableHangar();
+  const badgeHtml = n > 0 ? `<span class="hangar-badge">${n}</span>` : '';
+  const nav = document.getElementById('hangarNavBtn');
+  if (nav) nav.innerHTML = mode === 'expedition' ? `Hangar${badgeHtml}` : 'Hangar';
+  const eh = document.getElementById('endHangarBtn');
+  if (eh) eh.innerHTML = mode === 'expedition' ? `Hangar${badgeHtml}` : 'Hangar';
+  const mh = document.getElementById('miniHangarBtn');
+  if (mh) mh.innerHTML = mode === 'expedition' ? `Open Hangar (${exp.salvage} Sal)${badgeHtml}` : 'Open Hangar';
+}
+
+function syncHangarScrollFade() {
+  const dl = document.getElementById('hangarDlgList');
+  if (!dl) return;
+  const more = dl.scrollHeight - dl.clientHeight - dl.scrollTop > 10;
+  dl.classList.toggle('can-scroll-more', more);
+}
+
 function renderUpgradeBay() {
-  const bay = document.getElementById('upgBay');
-  const list = document.getElementById('upgList');
-  const bank = document.getElementById('upgBank');
-  if (!bay || !list) return;
-  if (mode !== 'expedition') { bay.style.display = 'none'; return; }
-  bay.style.display = 'flex';
-  if (bank) bank.textContent = `${exp.salvage} Salvage`;
   const salTag = document.getElementById('salTag');
   if (salTag) salTag.textContent = `${exp.salvage} Salvage`;
+  syncHangarBadges();
+  const dl = document.getElementById('hangarDlgList');
+  const db = document.getElementById('hangarDlgBank');
+  if (!dl) return;
+  if (db) db.textContent = `${exp.salvage} Salvage`;
+  const commit = html => { dl.innerHTML = html; requestAnimationFrame(syncHangarScrollFade); };
 
   document.querySelectorAll('.htab').forEach(tb => {
     tb.setAttribute('aria-pressed', String(tb.dataset.tab === hangarTab));
@@ -1049,7 +1199,7 @@ function renderUpgradeBay() {
     upgrades: 'Permanent sub stats: fuel tank, reach, fuel efficiency, optics, hull & tools.',
     hulls: 'Swap your submarine chassis to change how you handle walls and currents.',
     tech: 'Pick 1 Active Tool (Key 3) and 1 Passive Reactor Core for your build.',
-    mods: 'Arm risk/reward Contracts, track rotating Bounties, or Ascend for permanent Cores.'
+    mods: 'Track Discovery Codex (+25 Sal each), Contracts, Bounties, Feats & Ascension.'
   };
   const hn1 = document.getElementById('hangarHelp'), hn2 = document.getElementById('hangarDlgHelp');
   if (hn1) hn1.textContent = TAB_NOTES[hangarTab] || '';
@@ -1071,9 +1221,7 @@ function renderUpgradeBay() {
         <button type="button" class="upg-btn ${btnCls}" data-chassis="${id}" ${dis ? 'disabled' : ''}>${btnTxt}</button>
       </div>`;
     }).join('');
-    list.innerHTML = hRows;
-    const dl = document.getElementById('hangarDlgList'), db = document.getElementById('hangarDlgBank');
-    if (dl) dl.innerHTML = hRows; if (db) db.textContent = `${exp.salvage} Salvage`;
+    commit(hRows);
     return;
   }
 
@@ -1101,14 +1249,18 @@ function renderUpgradeBay() {
         <button type="button" class="upg-btn ${btnCls}" data-module="${id}" ${active || (!owned && !canBuy) ? 'disabled' : ''}>${active ? 'Equipped' : owned ? 'Equip' : md.cost + ' Sal'}</button>
       </div>`;
     }).join('');
-    list.innerHTML = tRows;
-    const dl = document.getElementById('hangarDlgList'), db = document.getElementById('hangarDlgBank');
-    if (dl) dl.innerHTML = tRows; if (db) db.textContent = `${exp.salvage} Salvage`;
+    commit(tRows);
     return;
   }
 
   if (hangarTab === 'mods') {
-    const mRows = '<div class="tech-sec">Pre-Dive Contracts</div>' + R.MOD_IDS.map(id => {
+    const statsStrip = mode === 'expedition' ? `<div class="stats-strip"><div class="stat-cell"><b>${exp.dives || 0}</b><span>Dives</span></div><div class="stat-cell"><b>${exp.clears || 0}</b><span>Clears</span></div><div class="stat-cell"><b>${exp.bestDepthM || 0} m</b><span>Best</span></div></div>` : '';
+    const codexList = Array.isArray(exp.codex) ? exp.codex : [];
+    const codexHtml = mode === 'expedition' ? `<div class="tech-sec">Discovery Codex (${codexList.length}/${CODEX_ITEMS.length} · +25 Sal each)</div><div class="codex-grid">` + CODEX_ITEMS.map(ci => {
+      const ok = codexList.includes(ci.id);
+      return `<div class="codex-card ${ok ? 'found' : ''}"><b style="color:${ok ? ci.col : 'var(--muted)'}">${ok ? '◆ ' + ci.name : '???'}</b><span>${ok ? ci.hint : 'Unexplored'}</span></div>`;
+    }).join('') + '</div>' : '';
+    const mRows = statsStrip + codexHtml + '<div class="tech-sec">Pre-Dive Contracts</div>' + R.MOD_IDS.map(id => {
       const md = R.MODS[id];
       const active = exp.mod === id;
       return `<div class="upg-row">
@@ -1121,9 +1273,10 @@ function renderUpgradeBay() {
     }).join('') + (() => {
       const bList = (Array.isArray(exp.activeBounties) && exp.activeBounties.length ? exp.activeBounties : ['b_jellies', 'b_chain3', 'b_vents2']).map(bid => R.BOUNTIES.find(b => b.id === bid)).filter(Boolean);
       let extra = `<div class="tech-sec">Active Bounties (Rotating Missions)</div>` + bList.map(bo => `<div class="upg-row" style="border-color:rgba(92,238,224,.30);background:rgba(92,238,224,.05)"><div class="upg-info"><div class="upg-name"><span style="color:#84fff0">${bo.name}</span><span style="font-size:10px;color:var(--gold)">+${bo.reward} Sal</span></div><div class="upg-desc">${bo.desc}</div></div></div>`).join('');
-      if ((exp.bestHadalTier || 0) >= 1 || exp.unlockedZone >= 5) {
+      if ((exp.bestHadalTier || 0) >= 1) {
         const nc = (exp.cores || 0) + 1;
-        extra += `<div class="tech-sec">Bathysphere Ascension (${exp.cores || 0} Cores)</div><div class="upg-row" style="border-color:rgba(255,158,242,.42);background:rgba(255,158,242,.07)"><div class="upg-info"><div class="upg-name"><span style="color:#ff9ef2">Ascend for Core #${nc}</span></div><div class="upg-desc">Resets Salvage, upgrades &amp; zones for perm +25% Salvage, +10% tank, +4% reach.</div></div><button type="button" class="upg-btn" data-ascend="1">Ascend</button></div>`;
+        const ascLbl = ascendArmed ? 'Confirm?' : 'Ascend';
+        extra += `<div class="tech-sec">Bathysphere Ascension (${exp.cores || 0} Cores)</div><div class="upg-row" style="border-color:rgba(255,158,242,.42);background:rgba(255,158,242,.07)"><div class="upg-info"><div class="upg-name"><span style="color:#ff9ef2">Ascend for Core #${nc}</span></div><div class="upg-desc">Resets Salvage, upgrades, hulls, tools, modules, Overclock &amp; zones (keeps Cores, Feats &amp; Best Hadal) for perm +25% Salvage, +10% tank, +4% reach.</div></div><button type="button" class="upg-btn" data-ascend="1" style="${ascendArmed ? 'background:rgba(232,122,93,.35);border-color:var(--coral);color:#fff' : ''}">${ascLbl}</button></div>`;
       }
       return extra + `<div class="tech-sec">Mastery Feats (${exp.feats.length}/${R.FEATS.length} · +${exp.feats.length * 5}% perm Sal)</div>`;
     })() + R.FEATS.map(ft => {
@@ -1133,14 +1286,20 @@ function renderUpgradeBay() {
         <span style="color:${done ? 'var(--aqua)' : 'var(--gold)'};font-weight:800;white-space:nowrap">${done ? '+5%' : '+' + ft.reward}</span>
       </div>`;
     }).join('');
-    list.innerHTML = mRows;
-    const dl = document.getElementById('hangarDlgList'), db = document.getElementById('hangarDlgBank');
-    if (dl) dl.innerHTML = mRows; if (db) db.textContent = `${exp.salvage} Salvage`;
+    commit(mRows);
     return;
   }
 
   const anyMax = R.UPGRADE_IDS.some(id => (exp.upgrades[id] || 0) >= 5) || exp.unlockedZone >= 5;
-  let rows = R.UPGRADE_IDS.map(id => {
+  const lockedCosts = R.UPGRADE_IDS.map(id => { const lv = clamp(exp.upgrades[id] || 0, 0, 5); return lv < 5 ? R.UPGRADE_COSTS[lv] : Infinity; }).filter(Number.isFinite);
+  const minCost = lockedCosts.length ? Math.min(...lockedCosts) : 0;
+  let progBar = '';
+  if (mode === 'expedition' && minCost > 0 && exp.salvage < minCost) {
+    const pct = clamp(Math.round((exp.salvage / minCost) * 100), 2, 99);
+    const rem = minCost - exp.salvage;
+    progBar = `<div class="upg-prog"><div class="upg-prog-top"><span>Next upgrade progress</span><b style="color:var(--gold)">${exp.salvage} / ${minCost} Sal (${rem} to go)</b></div><div class="upg-prog-track"><div class="upg-prog-fill" style="width:${pct}%"></div></div></div>`;
+  }
+  let rows = progBar + R.UPGRADE_IDS.map(id => {
     const u = R.UPGRADES[id];
     const lv = clamp(exp.upgrades[id] || 0, 0, 5);
     const maxed = lv >= 5;
@@ -1173,11 +1332,7 @@ function renderUpgradeBay() {
       <button type="button" class="upg-btn" data-oc="1" ${canOc ? '' : 'disabled'}>${ocCost} Sal</button>
     </div>`;
   }
-  list.innerHTML = rows;
-  const dlgList = document.getElementById('hangarDlgList');
-  const dlgBank = document.getElementById('hangarDlgBank');
-  if (dlgList) dlgList.innerHTML = rows;
-  if (dlgBank) dlgBank.textContent = `${exp.salvage} Salvage`;
+  commit(rows);
 }
 
 function buyUpgrade(id) {
@@ -1267,13 +1422,14 @@ function selectModule(id) {
 }
 
 function openAugmentDraft() {
-  const maxDrafts = zoneId === 'zone5' ? 3 : 2;
+  const maxDrafts = zoneId === 'zone5' ? 2 : 1;
   if (mode !== 'expedition' || augDraftCount >= maxDrafts || over) return;
   augDraftCount += 1;
+  lastAugLaunch = Math.max(0, path.length - 1);
   augDrafted = augDraftCount >= maxDrafts;
   const pool = R.AUGMENTS.filter(a => !diveAugments.includes(a.id));
   const picks = [];
-  const rr = R.rng(currentSeed + ':aug');
+  const rr = R.rng(currentSeed + ':aug:' + augDraftCount);
   while (picks.length < 3 && pool.length) {
     const idx = Math.floor(rr() * pool.length);
     picks.push(pool.splice(idx, 1)[0]);
@@ -1287,14 +1443,25 @@ function openAugmentDraft() {
     const id = b.dataset.aug;
     diveAugments.push(id);
     spec = buildSpec();
-    if (id === 'wide_sonar') sonarLeft += 2;
-    else if (id === 'nanobots') { hull = Math.min(spec.hullMax, hull + 1); ramLeft += 1; }
-    else if (id === 'hunter') toolLeft += 1;
-    else if (id === 'super_vent') { battery = Math.min(spec.batteryMax, battery + 25); overchargeLeft = Math.min(2, overchargeLeft + 1); }
+    if (id === 'wide_sonar') sonarLeft += 3;
+    else if (id === 'chain_bolt') surgeLeft += 2;
+    else if (id === 'nanobots') { hull = spec.hullMax; ramLeft += 2; }
+    else if (id === 'hunter') toolLeft += 2;
+    else if (id === 'super_vent') { battery = Math.min(spec.batteryMax, battery + 45); overchargeLeft = Math.min(3, overchargeLeft + 2); }
+    else if (id === 'deep_beam' && path.length) {
+      const cp = path.at(-1);
+      vfxRings.push({ x: cp.x, y: cp.y, r0: 10, r1: wScale() * 0.44, col: '#b892ff', t0: performance.now(), dur: 650, w: 2.8 });
+    }
+    const picked = R.AUGMENTS.find(a => a.id === id);
+    if (picked && path.length) {
+      const cp = path.at(-1);
+      vfxRings.push({ x: cp.x, y: cp.y, r0: 8, r1: 68, col: picked.col || GOLD, t0: performance.now(), dur: 560, w: 2.6 });
+      toast = { text: `Augment active: ${picked.name}!`, x: cp.x, y: cp.y, t0: performance.now(), col: picked.col || GOLD };
+    }
     syncHeader();
     Lkey = '';
     dlg.close();
-    beep(720, .16, .06, 'triangle', 1080);
+    beep(640, .16, .06, 'triangle', 1080);
     updateHUD(0, true);
     draw();
   };
@@ -1322,7 +1489,7 @@ function startDive(seedOverride = null) {
   f = R.makeFloor(currentSeed, zoneId, hTier);
   WS = f.worldSize;
 
-  const resPx = Math.round(Math.min(Math.max(M.s, 420) * Math.min(devicePixelRatio || 1, 1.5), 540));
+  const resPx = Math.round(Math.min(Math.max(M.s * 0.65, 320), 384));
   floorImg = paintFloorTo(f, resPx);
   initPlankton(currentSeed);
 
@@ -1339,7 +1506,7 @@ function startDive(seedOverride = null) {
   hull = spec.hullMax;
   hullFlashT0 = 0;
   sonarLeft = spec.sonarCharges; surgeLeft = spec.surgeCharges;
-  clearTimeout(augTimer); augTimer = null; { const _ad = document.getElementById('augDlg'); if (_ad && _ad.open) _ad.close(); } diveAugments = []; augDrafted = false; augDraftCount = 0; diveJellies = 0; diveMantas = 0; diveStalkers = 0; diveStuns = 0; diveSeams = 0; diveCaches = 0; diveLevi = false; diveReachBonus = 0; chain = 0; maxChain = 0; currentRides = 0; bonusSalvage = 0; divePerkLabel = '';
+  clearTimeout(augTimer); augTimer = null; { const _ad = document.getElementById('augDlg'); if (_ad && _ad.open) _ad.close(); } diveAugments = []; augDrafted = false; augDraftCount = 0; lastAugLaunch = -99; diveJellies = 0; diveMantas = 0; diveStalkers = 0; diveStuns = 0; diveSeams = 0; diveCaches = 0; diveLevi = false; diveReachBonus = 0; chain = 0; maxChain = 0; currentRides = 0; bonusSalvage = 0; divePerkLabel = '';
   spec = buildSpec();
   battery = spec.batteryMax; hull = spec.hullMax; sonarLeft = spec.sonarCharges; surgeLeft = spec.surgeCharges; toolLeft = spec.toolCharges;
   overchargeLeft = 0; ramLeft = spec.ramCharges; toolArmed = false;
@@ -1355,7 +1522,10 @@ function startDive(seedOverride = null) {
   subAng = Math.atan2(sl0.y, sl0.x);
 
   document.getElementById('playbar').style.display = 'grid';
-  document.getElementById('end').style.display = 'none';
+  const _em = document.getElementById('endMini'); if (_em) _em.style.display = 'none';
+  const _ed = document.getElementById('endDlg'); if (_ed && _ed.open) _ed.close();
+  const _lhg = document.getElementById('lowHullGlow'); if (_lhg) _lhg.classList.remove('on');
+  const _hr = document.getElementById('hullRow'); if (_hr) _hr.classList.remove('crit');
   cv.classList.remove('sonar', 'drag');
   syncHeader();
   updateHUD();
@@ -1365,6 +1535,7 @@ function startDive(seedOverride = null) {
 function checkRefills(pt) {
   let bonus = 0, label = '';
   const gotVent = R.checkThermalVent(f, pt, tappedVents, spec);
+  if (gotVent) discoverCodex('vent');
   if (gotVent) {
     bonus += spec.ventBonus;
     overchargeLeft = Math.min(2, overchargeLeft + spec.overchargeGrants);
@@ -1433,6 +1604,7 @@ function finish(reason) {
   const Z = R.ZONES[zoneId];
   newlyUnlockedZone = null;
   lastSalvage = null;
+  let completedBounties = [];
 
   if (mode === 'expedition') {
     lastSalvage = R.calcSalvage(f, {
@@ -1446,11 +1618,11 @@ function finish(reason) {
     }, spec);
     exp.salvage += lastSalvage.total;
     if (!Array.isArray(exp.activeBounties) || exp.activeBounties.length < 3) exp.activeBounties = ['b_jellies', 'b_chain3', 'b_vents2'];
-    const completedBounties = [];
+    completedBounties = [];
     const doneCheck = {
       b_jellies: diveJellies >= 2,
       b_chain3: maxChain >= 3,
-      b_vents2: Math.max(0, tappedVents.length - 1) >= 2,
+      b_vents2: ventsFound >= 2,
       b_manta: diveMantas >= 1,
       b_stalker: diveStalkers >= 1,
       b_stun: diveStuns >= 1,
@@ -1475,7 +1647,11 @@ function finish(reason) {
     }
     exp.activeBounties = nextB;
     if (completedBounties.length) {
-      toast = { text: `Bounty done: ${completedBounties[0].name} (+${completedBounties[0].reward} Sal)`, x: path.at(-1).x, y: path.at(-1).y, t0: performance.now(), col: GOLD };
+      const bSum = completedBounties.reduce((acc, b) => acc + b.reward, 0);
+      const bText = completedBounties.length === 1
+        ? `Bounty done: ${completedBounties[0].name} (+${bSum} Sal)`
+        : `${completedBounties.length} Bounties done! (+${bSum} Sal)`;
+      toast = { text: bText, x: path.at(-1).x, y: path.at(-1).y, t0: performance.now(), col: GOLD };
     }
     exp.dives += 1;
     exp.bestDepthM = Math.max(exp.bestDepthM, best ? m(best.d) : 0);
@@ -1496,12 +1672,10 @@ function finish(reason) {
     saveExp();
   }
 
-  optPaths.gd = R.optimizer(f, 'gd');
-  optPaths.mom = R.optimizer(f, 'momentum');
-  optPaths.ms = R.optimizer(f, 'multistart');
-
   document.getElementById('playbar').style.display = 'none';
-  document.getElementById('end').style.display = 'grid';
+  const _em = document.getElementById('endMini'); if (_em) _em.style.display = 'grid';
+  const _lhg = document.getElementById('lowHullGlow'); if (_lhg) _lhg.classList.remove('on');
+  const _hr = document.getElementById('hullRow'); if (_hr) _hr.classList.remove('crit');
 
   const vEl = document.getElementById('verdict');
   if (foundExact) { vEl.textContent = 'Abyss found!'; vEl.className = 'verdict win'; }
@@ -1523,15 +1697,17 @@ function finish(reason) {
     }
   }
 
+  const bTotal = completedBounties.reduce((a, b) => a + b.reward, 0);
   const salBox = document.getElementById('salBox');
   if (salBox && lastSalvage) {
     salBox.style.display = 'block';
-    document.getElementById('salEarned').textContent = `+${lastSalvage.total} Salvage`;
+    document.getElementById('salEarned').textContent = `+${lastSalvage.total + bTotal} Salvage`;
     document.getElementById('salGrid').innerHTML = `
-      <span>Depth (${m(best.d)} m)</span><b>+${lastSalvage.depthSal}</b>
+      <span>Depth (${best ? m(best.d) : 0} m)</span><b>+${lastSalvage.depthSal}</b>
       <span>Deep vents (${ventsFound})</span><b>+${lastSalvage.ventSal}</b>
       <span>Current rides (${currentRides})</span><b>+${lastSalvage.currentSal}</b>
       ${lastSalvage.bonusSal ? `<span>Caches / Stunts</span><b style="color:var(--gold)">+${lastSalvage.bonusSal}</b>` : ''}
+      ${bTotal ? `<span>Bounties (${completedBounties.length})</span><b style="color:#84fff0">+${bTotal}</b>` : ''}
       ${lastSalvage.clearBonus ? `<span>Zone clear bonus</span><b style="color:var(--aqua)">+${lastSalvage.clearBonus}</b>` : ''}
       ${lastSalvage.chainMul > 1.01 ? `<span>Peak chain bonus</span><b style="color:var(--gold)">x${lastSalvage.chainMul.toFixed(2)}</b>` : ''}
       ${lastSalvage.specMul > 1.01 ? `<span>Contract / Overclock</span><b style="color:var(--aqua)">x${lastSalvage.specMul.toFixed(2)}</b>` : ''}
@@ -1564,21 +1740,58 @@ function finish(reason) {
 
   drawSparkline();
 
-  const gap = Math.max(0, m(f.targetD) - m(best.d));
+  const bestM = best ? m(best.d) : 0;
+  const gap = Math.max(0, m(f.targetD) - bestM);
   document.getElementById('endWhy').textContent = won
     ? `Cleared target in ${launches} launches with ${hull}/${spec.hullMax} Hull and ${battery}% fuel left. ${Z.why}`
-    : (reason === 'hull' ? `Hull breached after ${launches} launches (${gap} m short of target). ` : `Stopped ${gap} m short of target. `) + Z.why;
+    : (reason === 'hull' ? `Hull breached after ${launches} launches (${gap} m short of target). `
+      : reason === 'surface' ? `Surfaced intact after ${launches} launches (${gap} m short of target) and banked 100% Salvage. `
+      : `Stopped ${gap} m short of target. `) + Z.why;
 
-  const gdLast = optPaths.gd.at(-1), momLast = optPaths.mom.at(-1), msLast = optPaths.ms.at(-1);
-  const gdBestM = Math.max(...optPaths.gd.map(p => m(p.d)));
-  const momBestM = Math.max(...optPaths.mom.map(p => m(p.d)));
-  const msBestM = Math.max(...optPaths.ms.map(p => m(p.d)));
-  const msSteps = optPaths.ms.filter((p, i) => i > 0 && !p.restart).length;
-  document.getElementById('optList').innerHTML = `
-    <div class="opt-row"><span class="opt-dot" style="background:${ROSE}"></span><span>Gradient</span><b style="color:${gdLast.cleared ? GOLD : ROSE}">${gdBestM} m (${gdLast.cleared ? 'cleared' : 'failed'})</b><span>${optPaths.gd.length - 1} steps</span></div>
-    <div class="opt-row"><span class="opt-dot" style="background:${LILAC}"></span><span>Momentum</span><b style="color:${momLast.cleared ? GOLD : LILAC}">${momBestM} m (${momLast.cleared ? 'cleared' : 'failed'})</b><span>${optPaths.mom.length - 1} steps</span></div>
-    <div class="opt-row"><span class="opt-dot" style="background:${AQUA}"></span><span>Multi-Start (4x)</span><b style="color:${msLast.cleared ? GOLD : AQUA}">${msBestM} m (${msLast.cleared ? 'cleared' : 'failed'})</b><span>${msSteps} steps</span></div>
-  `;
+  // Sync compact #endMini card in sidebar
+  const mv = document.getElementById('miniVerdict');
+  if (mv) { mv.textContent = vEl.textContent; mv.className = 'verdict ' + (won ? 'win' : (reason === 'hull' || reason === 'battery') ? 'lose' : ''); }
+  const ms_ = document.getElementById('miniSal');
+  if (ms_) ms_.textContent = lastSalvage ? `+${lastSalvage.total + bTotal} Sal` : '';
+  const mm = document.getElementById('miniMeta');
+  if (mm) mm.textContent = `${bestM} m / ${m(f.targetD)} m target · ${launches} launches`;
+  const ma = document.getElementById('miniAgainBtn');
+  if (ma && againBtn) ma.textContent = againBtn.textContent;
+  const ehBtn = document.getElementById('endHangarBtn');
+  if (ehBtn) ehBtn.style.display = mode === 'expedition' ? 'inline-flex' : 'none';
+  const mhBtn = document.getElementById('miniHangarBtn');
+  if (mhBtn) mhBtn.style.display = mode === 'expedition' ? 'inline-flex' : 'none';
+
+  // Open post-dive results popup immediately
+  const endDlg = document.getElementById('endDlg');
+  if (endDlg) {
+    endDlg.classList.toggle('win', won);
+    endDlg.classList.toggle('lose', !won && (reason === 'hull' || reason === 'battery'));
+    const od = document.getElementById('optDetails');
+    if (od) od.open = false;
+    document.getElementById('optList').innerHTML = '<div style="font-size:11.5px;color:var(--muted)">Computing solver paths...</div>';
+    if (!endDlg.open) endDlg.showModal();
+  }
+
+  // Defer algorithm solver comparison so modal opens instantaneously
+  const finSeed = currentSeed, finFloor = f;
+  setTimeout(() => {
+    if (!over || currentSeed !== finSeed) return;
+    optPaths.gd = R.optimizer(finFloor, 'gd');
+    optPaths.mom = R.optimizer(finFloor, 'momentum');
+    optPaths.ms = R.optimizer(finFloor, 'multistart');
+    const gdLast = optPaths.gd.at(-1), momLast = optPaths.mom.at(-1), msLast = optPaths.ms.at(-1);
+    const gdBestM = Math.max(...optPaths.gd.map(p => m(p.d)));
+    const momBestM = Math.max(...optPaths.mom.map(p => m(p.d)));
+    const msBestM = Math.max(...optPaths.ms.map(p => m(p.d)));
+    const msSteps = optPaths.ms.filter((p, i) => i > 0 && !p.restart).length;
+    document.getElementById('optList').innerHTML = `
+      <div class="opt-row"><span class="opt-dot" style="background:${ROSE}"></span><span>Gradient</span><b style="color:${gdLast.cleared ? GOLD : ROSE}">${gdBestM} m (${gdLast.cleared ? 'cleared' : 'failed'})</b><span>${optPaths.gd.length - 1} steps</span></div>
+      <div class="opt-row"><span class="opt-dot" style="background:${LILAC}"></span><span>Momentum</span><b style="color:${momLast.cleared ? GOLD : LILAC}">${momBestM} m (${momLast.cleared ? 'cleared' : 'failed'})</b><span>${optPaths.mom.length - 1} steps</span></div>
+      <div class="opt-row"><span class="opt-dot" style="background:${AQUA}"></span><span>Multi-Start (4x)</span><b style="color:${msLast.cleared ? GOLD : AQUA}">${msBestM} m (${msLast.cleared ? 'cleared' : 'failed'})</b><span>${msSteps} steps</span></div>
+    `;
+    draw();
+  }, 20);
 
   if (won) { if (mode === 'daily') { recordDailyWin(new Date().toISOString().slice(0, 10)); syncStreakBadge(); } beep(520, .18, .06, 'triangle', 780); }
   else beep(240, .24, .05, 'sawtooth', 140);
@@ -1602,7 +1815,8 @@ function land(fl) {
   if (rodeCurrent && !reefHit) { currentRides += 1; }
   if (dynamoFuel > 0) { battery = Math.min(spec.batteryMax, battery + dynamoFuel); }
   if (jellyFuel > 0) { battery = Math.min(spec.batteryMax, battery + jellyFuel); }
-  if (mantaRidden) { diveMantas += Math.max(1, mantaCount); battery = Math.min(spec.batteryMax, battery + 12); }
+  if (mantaRidden) {
+    discoverCodex('manta'); diveMantas += Math.max(1, mantaCount); battery = Math.min(spec.batteryMax, battery + 12); }
   if (hullDamage > 0) {
     hull = Math.max(0, hull - hullDamage);
     hullFlashT0 = performance.now();
@@ -1612,13 +1826,13 @@ function land(fl) {
 
   // Repaint floor immediately if Drill Hull bored a tunnel or a Fractured Seam shattered!
   if (boreCarved || chargeBlasted || shatteredCount > 0) {
-    const resPx = Math.round(Math.min(Math.max(M.s, 420) * Math.min(devicePixelRatio || 1, 1.5), 540));
+    const resPx = Math.round(Math.min(Math.max(M.s * 0.65, 320), 384));
     floorImg = paintFloorTo(f, resPx);
   }
 
   let stuntMsg = '';
   let stuntCol = GOLD;
-  if (shatteredCount > 0) { diveSeams += shatteredCount;
+  if (shatteredCount > 0) { discoverCodex('seam'); diveSeams += shatteredCount;
     bonusSalvage += shatteredCount * 18;
     chain += 1;
     stuntMsg = `Seam shattered! (+${shatteredCount * 18} Sal)`;
@@ -1653,13 +1867,14 @@ function land(fl) {
     stuntMsg = `Manta slipstream! (+12% fuel, +${mc} Sal)`; stuntCol = '#6bf2e4';
     spawnSparks(pt.x, pt.y, 14, '#6bf2e4', 0.08, 720);
     beep(620, .14, .05, 'sine', 960);
-  } else if (jelliesCount > 0) { diveJellies += jelliesCount;
+  } else if (jelliesCount > 0) { discoverCodex('jelly'); diveJellies += jelliesCount;
     chain += 1;
     stuntMsg = `Drift Jelly bloom! (+${jellyFuel}% fuel)`; stuntCol = '#84fff0';
     spawnSparks(pt.x, pt.y, 12, '#84fff0', 0.07, 680);
     beep(540, .12, .045, 'sine', 810);
   }
   if (maelstromSkim) {
+    discoverCodex('maelstrom');
     bonusSalvage += 10;
     chain += 1;
     if (!stuntMsg) { stuntMsg = 'Maelstrom Slingshot! (+10 Sal)'; stuntCol = LILAC; }
@@ -1673,11 +1888,12 @@ function land(fl) {
     stuntMsg = 'Steam Plume! (+1 Overcharge)';
   }
   if (collectedCaches.length) {
+    discoverCodex('cache');
     for (const ci of collectedCaches) {
       const ch = f.caches[ci];
       if (!ch) continue;
       bonusSalvage += Math.round(ch.sal * (spec.module === 'magnet' ? 1.3 : 1));
-      if (ch.perk === 'hull' && hull < spec.hullMax) { hull += 1; divePerkLabel = 'Hull Patch (+1 Hull)'; }
+      if (ch.perk === 'hull' && hull > 0 && hull < spec.hullMax) { hull += 1; divePerkLabel = 'Hull Patch (+1 Hull)'; }
       else if (ch.perk === 'fuel') { battery = Math.min(spec.batteryMax, battery + 22); divePerkLabel = 'Reserve Cell (+22% fuel)'; }
       else if (ch.perk === 'sonar') { sonarLeft += 1; divePerkLabel = 'Sonar Buoy (+1 Sonar)'; }
       else if (ch.perk === 'tool') { toolLeft += 1; divePerkLabel = 'Tool Cell (+1 Tool)'; }
@@ -1699,7 +1915,7 @@ function land(fl) {
     toast = { text: `${wName} (-${hullDamage} Hull, ${hull}/${spec.hullMax} left)`, x: p.x, y: p.y, t0: now, col: CORAL };
     spawnSparks(p.x, p.y, 16, CORAL, 0.12, 580);
     beep(145, .20, .07, 'sawtooth', 85);
-    setTimeout(() => beep(110, .15, .05, 'triangle', 70), 70);
+    { const _ss = currentSeed; setTimeout(() => { if (sfxOn && currentSeed === _ss) beep(110, .15, .05, 'triangle', 70); }, 70); }
   } else if (stuntMsg) {
     toast = { text: stuntMsg, x: p.x, y: p.y, t0: now, col: stuntCol };
     spawnSparks(p.x, p.y, 16, stuntCol, 0.11, 620);
@@ -1725,6 +1941,11 @@ function land(fl) {
 
   const boosted = hull > 0 ? checkRefills(p) : false;
   if (boosted) chain += 1;
+  if (chain >= 2 && stuntMsg) {
+    stuntMsg = `${stuntMsg} · CHAIN x${chain}!`;
+    const pitch = Math.min(1180, 520 + chain * 95);
+    beep(pitch, .12, .048, 'triangle', pitch * 1.25);
+  }
   if (chain > maxChain) maxChain = chain;
   if (chain >= 4) grantFeat('chain4');
   spec = buildSpec();
@@ -1743,9 +1964,10 @@ function land(fl) {
     if (!boosted && !stuntMsg) toast = { text: zoneId === 'zone5' ? 'Hadal tremor! Currents shifted!' : 'Caldera Steam Plume erupted!', x: p.x, y: p.y, t0: now, col: LILAC };
   }
 
-  // Trigger multi-milestone 1-of-3 Augment Drafts (Z1-Z4: 42% & 78%; Z5 Hadal: 32%, 62%, 88%)
-  const thresholds = zoneId === 'zone5' ? [0.32, 0.62, 0.88] : [0.42, 0.78];
-  if (mode === 'expedition' && augDraftCount < thresholds.length && hull > 0 && best && best.d >= f.targetD * thresholds[augDraftCount] && best.d < f.targetD) {
+  // Trigger paced Augment Draft (Z1-Z4: 1 at 65% & 3+ launches; Z5 Hadal: 55% & 85% with 3+ launch gap)
+  const thresholds = zoneId === 'zone5' ? [0.55, 0.85] : [0.65];
+  const minGapOk = augDraftCount === 0 ? launches >= 3 : (launches - lastAugLaunch) >= 3;
+  if (mode === 'expedition' && augDraftCount < thresholds.length && minGapOk && hull > 0 && best && best.d >= f.targetD * thresholds[augDraftCount] && best.d < f.targetD) {
     clearTimeout(augTimer); augTimer = setTimeout(() => { augTimer = null; openAugmentDraft(); }, 260);
   }
   Lkey = '';
@@ -1756,8 +1978,14 @@ function land(fl) {
     return;
   }
 
-  const hit = dist(p, f.best) < S.foundRadius;
+  const fRad = R.foundRadiusFor(f);
+  const segHit = Array.isArray(segPts) && segPts.some(sp => dist(sp, f.best) < fRad * 0.58);
+  const hit = dist(p, f.best) < fRad || segHit;
   if (hit) { foundExact = true; finish('found'); return; }
+  if (dist(p, f.best) < fRad * 2.8 && !toast) {
+    toast = { text: 'Abyssal Point right nearby! Land in the gold ring.', x: p.x, y: p.y, t0: now, col: GOLD };
+    beep(740, .14, .05, 'sine', 920);
+  }
   if (!reefHit) beep(280 + p.d * 360, .12, .05, 'triangle');
 
   if (battery < S.minLaunchCost && overchargeLeft <= 0) {
@@ -1769,19 +1997,21 @@ function land(fl) {
       return;
     }
   }
+  checkCreatureReveals();
   updateHUD(0, boosted || dynamoFuel > 0);
   draw();
 }
 
 function fireSonar(targetPt) {
-  if (over || !sonarArmed || sonarLeft <= 0 || battery < S.sonarCost) return;
+  const sCost = spec.wideSonar ? 0 : S.sonarCost;
+  if (over || !sonarArmed || sonarLeft <= 0 || battery < sCost) return;
   const cur = path.at(-1);
   const sw = R.sonarSweep(f, cur, targetPt, spec);
   if (!sw) return;
   sw.t0 = performance.now();
   sweeps.push(sw);
   Lkey = '';
-  battery = Math.max(0, battery - S.sonarCost);
+  battery = Math.max(0, battery - sCost);
   sonarLeft = Math.max(0, sonarLeft - 1);
   sonarArmed = false;
   hoverPt = null;
@@ -1798,8 +2028,9 @@ function fireSonar(targetPt) {
       return;
     }
   }
+  checkCreatureReveals();
   updateHUD();
-  requestAnimationFrame(draw);
+  scheduleDraw(true);
 }
 
 // Geometry & resize
@@ -1815,7 +2046,7 @@ function resize() {
   railX = M.x + M.s + (W < 440 ? 14 : 22);
   Lkey = '';
   if (f && (!floorImg || Math.abs(floorImg.width - Math.round(Math.min(M.s * dpr, 920))) > 160)) {
-    floorImg = paintFloorTo(f, Math.round(Math.min(Math.max(M.s, 420) * dpr, 540)));
+    floorImg = paintFloorTo(f, Math.round(Math.min(Math.max(M.s * 0.65, 320), 384)));
   }
   draw();
 }
@@ -1910,43 +2141,47 @@ function isPointRevealed(pt) {
 }
 
 function rebuildLightMask(now) {
-  const activeKey = over ? 'all' : (path.length + ':' + sweeps.length + ':' + (fly ? 'fly' : 'idle'));
-  const sz = Math.max(360, Math.min(760, Math.round(M.s * 1.15)));
+  const sz = Math.max(260, Math.min(384, Math.round(M.s * 0.65)));
   if (Lsz !== sz) { Lsz = sz; L.width = L.height = C.width = C.height = sz; Lkey = ''; }
-  if (fly || Lkey !== activeKey) {
-    Lkey = activeKey;
-    const q = L.getContext('2d');
-    q.clearRect(0, 0, Lsz, Lsz);
+  const baseKey = over ? 'all' : (path.length + ':' + sweeps.length + ':' + Lsz);
+  let dirty = false;
+  const lrScale = ((f && f.zoneId === 'zone5' && f.hadalTier >= 8) ? 0.82 : (f && f.zoneId === 'zone5' && f.hadalTier >= 5) ? 0.88 : 1.0) * (spec && spec.lightMul ? spec.lightMul : 1.0) * (spec && spec.deepBeam ? 1.60 : 1.0);
+  const rLand = ((S.lightRadius * lrScale) / WS) * Lsz;
+  const rCorr = (S.corridorRadius / WS) * Lsz;
+  if (Lkey !== baseKey) {
+    Lkey = baseKey;
+    dirty = true;
+    Lq.clearRect(0, 0, Lsz, Lsz);
     if (!over) {
-      const lrScale = ((f && f.zoneId === 'zone5' && f.hadalTier >= 8) ? 0.82 : (f && f.zoneId === 'zone5' && f.hadalTier >= 5) ? 0.88 : 1.0) * (spec && spec.lightMul ? spec.lightMul : 1.0) * (spec && spec.deepBeam ? 1.35 : 1.0);
-      const rLand = ((S.lightRadius * lrScale) / WS) * Lsz;
-      const rCorr = (S.corridorRadius / WS) * Lsz;
       for (let i = 0; i < path.length; i++) {
-        disc(q, (path[i].x / WS) * Lsz, (path[i].y / WS) * Lsz, rLand, 1);
-        if (i > 0) stampCorridor(q, path[i - 1], path[i], rCorr);
+        disc(Lq, (path[i].x / WS) * Lsz, (path[i].y / WS) * Lsz, rLand, 1);
+        if (i > 0) stampCorridor(Lq, path[i - 1], path[i], rCorr);
       }
-      // Sonar wall hits gently reveal hit ridges/coral reefs so open lagoon gaps become visually readable!
       const rWall = (0.046 / WS) * Lsz;
       for (const sw of sweeps) {
         for (const r of sw.rays) {
-          if (r.hitWall) disc(q, (r.hitWall.x / WS) * Lsz, (r.hitWall.y / WS) * Lsz, rWall, 0.80);
+          if (r.hitWall) disc(Lq, (r.hitWall.x / WS) * Lsz, (r.hitWall.y / WS) * Lsz, rWall, 0.80);
         }
       }
-      if (fly) {
-        const t = clamp((now - fly.t0) / 260, 0, 1);
-        const curFly = { x: lerp(fly.a.x, fly.b.x, ez(t)), y: lerp(fly.a.y, fly.b.y, ez(t)) };
-        stampCorridor(q, fly.a, curFly, rCorr);
-        disc(q, (curFly.x / WS) * Lsz, (curFly.y / WS) * Lsz, rLand * .85, 1);
-      }
     }
-    const cq = C.getContext('2d');
-    cq.clearRect(0, 0, Lsz, Lsz);
-    cq.globalCompositeOperation = 'source-over';
-    cq.drawImage(floorImg, 0, 0, Lsz, Lsz);
+  }
+  if (fly && !over) {
+    const t = clamp((now - fly.t0) / 260, 0, 1);
+    const curFly = { x: lerp(fly.a.x, fly.b.x, ez(t)), y: lerp(fly.a.y, fly.b.y, ez(t)) };
+    const prevPt = fly._prevMaskPt || fly.a;
+    stampCorridor(Lq, prevPt, curFly, rCorr);
+    disc(Lq, (curFly.x / WS) * Lsz, (curFly.y / WS) * Lsz, rLand * .85, 1);
+    fly._prevMaskPt = curFly;
+    dirty = true;
+  }
+  if (dirty) {
+    Cq.clearRect(0, 0, Lsz, Lsz);
+    Cq.globalCompositeOperation = 'source-over';
+    Cq.drawImage(floorImg, 0, 0, Lsz, Lsz);
     if (!over) {
-      cq.globalCompositeOperation = 'destination-in';
-      cq.drawImage(L, 0, 0, Lsz, Lsz);
-      cq.globalCompositeOperation = 'source-over';
+      Cq.globalCompositeOperation = 'destination-in';
+      Cq.drawImage(L, 0, 0, Lsz, Lsz);
+      Cq.globalCompositeOperation = 'source-over';
     }
   }
 }
@@ -2129,6 +2364,48 @@ function drawSonarSweeps(now) {
   g.restore();
 }
 
+const CODEX_ITEMS = [
+  { id: 'vent', name: 'Deep Vent', col: GOLD, hint: 'Fuel & Overcharge' },
+  { id: 'jelly', name: 'Drift Jelly', col: '#84fff0', hint: '+14% fuel bloom' },
+  { id: 'manta', name: 'Manta Glider', col: '#6bf2e4', hint: '+18% speed slipstream' },
+  { id: 'cache', name: 'Sunken Cache', col: GOLD, hint: 'Salvage + field perk' },
+  { id: 'maelstrom', name: 'Maelstrom', col: LILAC, hint: 'Rim slingshot' },
+  { id: 'seam', name: 'Fractured Seam', col: AQUA, hint: 'Shatters for Salvage' },
+  { id: 'stalker', name: 'Angler Stalker', col: '#ff6a7a', hint: 'Sonar stuns (2t)' },
+  { id: 'leviathan', name: 'Abyssal Leviathan', col: '#b892ff', hint: 'Strike glowing tail' }
+];
+function discoverCodex(id) {
+  if (mode !== 'expedition') return;
+  if (!Array.isArray(exp.codex)) exp.codex = [];
+  if (exp.codex.includes(id)) return;
+  const item = CODEX_ITEMS.find(c => c.id === id);
+  if (!item) return;
+  exp.codex.push(id);
+  exp.salvage += 25;
+  saveExp();
+  const cp = path.at(-1);
+  if (cp) toast = { text: `Codex: ${item.name}! (+25 Sal)`, x: cp.x, y: cp.y, t0: performance.now(), col: item.col };
+  beep(660, .14, .05, 'triangle', 990);
+}
+
+function checkCreatureReveals() {
+  if (over || !f) return;
+  if (f.stalkers) {
+    for (const st of f.stalkers) {
+      if (st.alive && !st.roared && (isPointRevealed(st) || st.stun > 0)) {
+        st.roared = true; playStalkerRoar(false); discoverCodex('stalker'); break;
+      }
+    }
+  }
+  if (f.leviathans) {
+    for (const lv of f.leviathans) {
+      if (lv.segs && lv.segs.length && !lv.roared && (lv.stun > 0 || lv.segs.some(sg => isPointRevealed(sg)))) {
+        lv.roared = true; playLeviathanRoar(false); discoverCodex('leviathan'); break;
+      }
+    }
+  }
+}
+
 function draw() {
   if (!f || !W) return;
   const now = performance.now();
@@ -2306,8 +2583,104 @@ function draw() {
         const midX = clamp(cx_ + Math.cos(angH) * lr, M.x + 60, M.x + M.s - 60);
         const midY = clamp(cy_ + Math.sin(angH) * lr, M.y + 18, M.y + M.s - 18);
         g.font = `700 11px ${FONT}`; g.fillStyle = AQUA; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(`Sonar (-${S.sonarCost}%)`, midX, midY);
+        g.fillText(spec.wideSonar ? 'Sonar (FREE)' : `Sonar (-${S.sonarCost}%)`, midX, midY);
         g.restore();
+      }
+
+      // Subtle directional proximity arcs for unrevealed predators within 0.48 units
+      if (!over && f) {
+        const _px = wx(cur.x), _py = wy(cur.y);
+        const _vr = Math.max(46, wScale() * S.lightRadius * (spec.lightMul || 1));
+        const _pulse = 0.45 + 0.55 * Math.sin(now * 0.0085);
+        const drawThreatArc = (pt, col) => {
+          const d_ = dist(cur, pt);
+          if (d_ > 0.48 || isPointRevealed(pt)) return;
+          const ang = Math.atan2(wy(pt.y) - _py, wx(pt.x) - _px);
+          const half = 0.24 + 0.10 * (1 - clamp(d_ / 0.48, 0, 1));
+          g.save();
+          g.strokeStyle = col; g.globalAlpha = (0.35 + 0.45 * (1 - clamp(d_ / 0.48, 0, 1))) * _pulse;
+          g.lineWidth = 3.2; g.lineCap = 'round';
+          g.beginPath(); g.arc(_px, _py, _vr + 5, ang - half, ang + half); g.stroke();
+          g.restore();
+          needAnim = true;
+        };
+        if (f.stalkers) for (const st of f.stalkers) if (st.alive && st.stun <= 0) drawThreatArc(st, '#ff6a7a');
+        if (f.leviathans) for (const lv of f.leviathans) if (lv.segs && lv.segs[0] && lv.stun <= 0) drawThreatArc(lv.segs[0], '#b892ff');
+        // Warm golden proximity arc if Abyssal Point is within 0.32 units but not yet revealed
+        if (f.best && !isPointRevealed(f.best) && dist(cur, f.best) >= S.lightRadius * (spec.lightMul || 1) * 1.15) {
+          const da = dist(cur, f.best);
+          if (da < 0.32) {
+            const angA = Math.atan2(wy(f.best.y) - _py, wx(f.best.x) - _px);
+            const halfA = 0.28 + 0.14 * (1 - clamp(da / 0.32, 0, 1));
+            g.save();
+            g.strokeStyle = GOLD; g.globalAlpha = (0.48 + 0.48 * _pulse);
+            g.lineWidth = 3.8; g.lineCap = 'round';
+            g.beginPath(); g.arc(_px, _py, _vr + 5, angA - halfA, angA + halfA); g.stroke();
+            g.restore();
+            needAnim = true;
+          }
+        }
+      }
+
+      // Live glowing Abyssal Point capture ring when revealed during active dive
+      const abyssVis = !over && f && f.best && (isPointRevealed(f.best) || dist(cur, f.best) < S.lightRadius * (spec.lightMul || 1) * 1.15);
+      if (abyssVis) {
+        const bx = wx(f.best.x), by = wy(f.best.y);
+        const capR = Math.max(18, wScale() * R.foundRadiusFor(f));
+        const pA = 0.5 + 0.5 * Math.sin(now * 0.0048);
+        g.save();
+        const ag = g.createRadialGradient(bx, by, 2, bx, by, capR);
+        ag.addColorStop(0, `rgba(255,244,200,${0.32 + 0.18 * pA})`);
+        ag.addColorStop(0.55, `rgba(246,197,92,${0.18 + 0.10 * pA})`);
+        ag.addColorStop(1, 'rgba(246,197,92,0)');
+        g.fillStyle = ag;
+        g.beginPath(); g.arc(bx, by, capR, 0, TAU); g.fill();
+        g.strokeStyle = `rgba(246,197,92,${0.65 + 0.30 * pA})`;
+        g.lineWidth = 2.2;
+        g.beginPath(); g.arc(bx, by, capR, 0, TAU); g.stroke();
+        g.save();
+        g.translate(bx, by); g.rotate(now * 0.0012);
+        g.strokeStyle = 'rgba(255,248,220,.78)'; g.lineWidth = 1.4; g.setLineDash([5, 5]);
+        g.beginPath(); g.arc(0, 0, capR * 0.52, 0, TAU); g.stroke();
+        g.restore();
+        dotOn(g, bx, by, 3.6 + 1.1 * pA, '#fff7d6');
+        const lbl = 'ABYSS';
+        g.font = `800 10px ${FONT}`;
+        const lw = g.measureText(lbl).width + 12;
+        const ly = clamp(by - capR - 12, M.y + 14, M.y + M.s - 14);
+        g.fillStyle = 'rgba(4,24,43,.88)';
+        g.strokeStyle = 'rgba(246,197,92,.72)'; g.lineWidth = 1;
+        g.beginPath(); g.roundRect(bx - lw / 2, ly - 8, lw, 16, 999); g.fill(); g.stroke();
+        g.fillStyle = GOLD; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(lbl, bx, ly);
+        g.restore();
+        needAnim = true;
+      }
+
+      // First-launch subtle contextual cue (before Launch 1)
+      if (path.length === 1 && !drag && !fly && !sonarArmed) {
+        const _cx = wx(cur.x), _cy = wy(cur.y);
+        const pulse = 0.5 + 0.5 * Math.sin(now * 0.004);
+        const dxHint = (M.x + M.s * 0.5 - _cx), dyHint = (M.y + M.s * 0.5 - _cy);
+        const hl = Math.hypot(dxHint, dyHint) || 1;
+        const ux = dxHint / hl, uy = dyHint / hl;
+        const pStartX = _cx - ux * 18, pStartY = _cy - uy * 18;
+        const pEndX = _cx - ux * (40 + 12 * pulse), pEndY = _cy - uy * (40 + 12 * pulse);
+        g.save();
+        g.globalAlpha = 0.50 + 0.45 * pulse;
+        g.strokeStyle = AQUA; g.lineWidth = 2; g.setLineDash([4, 4]);
+        g.beginPath(); g.moveTo(pStartX, pStartY); g.lineTo(pEndX, pEndY); g.stroke();
+        g.setLineDash([]);
+        g.fillStyle = AQUA; g.beginPath(); g.arc(pEndX, pEndY, 4.2, 0, TAU); g.fill();
+        g.font = `700 10.5px ${FONT}`; g.textAlign = 'center';
+        const lblX = clamp(pEndX, M.x + 52, M.x + M.s - 52);
+        const lblY = clamp(pEndY + (uy > 0 ? -16 : 20), M.y + 18, M.y + M.s - 12);
+        g.fillStyle = 'rgba(4,24,43,.88)';
+        g.beginPath(); g.roundRect(lblX - 46, lblY - 9, 92, 18, 999); g.fill();
+        g.fillStyle = AQUA; g.textBaseline = 'middle';
+        g.fillText('Pull to launch', lblX, lblY);
+        g.restore();
+        needAnim = true;
       }
 
       if (drag) {
@@ -2624,7 +2997,7 @@ function draw() {
       const rev = over || isPointRevealed(st) || st.stun > 0;
       const lureGlint = !rev && curPt && dist(curPt, st) < 0.56;
       if (!rev && !lureGlint) continue;
-      if (rev && !over && !st.roared) { st.roared = true; playStalkerRoar(false); }
+      /* roar triggered in checkCreatureReveals() */
       const sx_ = wx(st.x), sy_ = wy(st.y);
       const breathe = 0.94 + 0.06 * Math.sin(bioT * 1.8 + st.ang);
       g.save();
@@ -2704,7 +3077,7 @@ function draw() {
       if (!lv.segs || !lv.segs.length) continue;
       const anyRev = over || lv.stun > 0 || lv.segs.some(sg => isPointRevealed(sg));
       if (!anyRev) continue;
-      if (!over && !lv.roared) { lv.roared = true; playLeviathanRoar(false); }
+      /* roar triggered in checkCreatureReveals() */
       const isStun = lv.stun > 0;
       g.save();
       const pts = lv.segs.map(sg => ({ x: wx(sg.x), y: wy(sg.y) }));
@@ -2891,6 +3264,15 @@ function draw() {
     g.restore();
   }
 
+  if (!over && hull === 1) {
+    const pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.0052));
+    g.save();
+    g.strokeStyle = `rgba(232,76,76,${0.48 * pulse})`;
+    g.lineWidth = 8 + 4 * pulse;
+    g.beginPath(); g.roundRect(M.x + 2, M.y + 2, M.s - 4, M.s - 4, 14); g.stroke();
+    g.restore();
+    needAnim = true;
+  }
   if (hullFlashT0 && (now - hullFlashT0) < 420) {
     const hk = 1 - (now - hullFlashT0) / 420;
     g.save();
@@ -2911,10 +3293,14 @@ function draw() {
   const rTop = M.y + 18, rBot = M.y + M.s - 18, rH = rBot - rTop;
   const maxRailD = Math.max(f.best.d, 1.05);
   const dyOf = d => rTop + clamp(d / maxRailD, 0, 1) * rH;
-  const railGrad = g.createLinearGradient(0, rTop, 0, rBot);
-  railGrad.addColorStop(0, 'rgba(74,230,200,.25)');
-  railGrad.addColorStop(.65, 'rgba(74,230,200,.45)');
-  railGrad.addColorStop(1, 'rgba(246,197,92,.75)');
+  const rKey = rTop + ':' + rBot;
+  if (!railGrad || railGradKey !== rKey) {
+    railGradKey = rKey;
+    railGrad = g.createLinearGradient(0, rTop, 0, rBot);
+    railGrad.addColorStop(0, 'rgba(74,230,200,.25)');
+    railGrad.addColorStop(.65, 'rgba(74,230,200,.45)');
+    railGrad.addColorStop(1, 'rgba(246,197,92,.75)');
+  }
   g.strokeStyle = railGrad; g.lineWidth = 2;
   g.beginPath(); g.moveTo(railX, rTop); g.lineTo(railX, rBot); g.stroke();
 
@@ -2938,7 +3324,7 @@ function draw() {
   let tyLbl = ty;
   if (Math.abs(by - ty) < 16) tyLbl = by >= ty ? ty - 14 : ty + 14;
   g.font = `700 10.5px ${FONT}`; g.fillStyle = GOLD; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillText(W < 440 ? 'Target' : `Target ${m(f.targetD)} m`, railX + 13, tyLbl);
+  if (W < 440) { g.textAlign = 'right'; g.fillText('Tgt', railX - 8, tyLbl); g.textAlign = 'left'; } else { g.fillText(`Target ${m(f.targetD)} m`, railX + 13, tyLbl); }
   g.restore();
 
   // On reveal, show Abyss tick on rail (nudge below Target if close)
@@ -2962,7 +3348,11 @@ function draw() {
     g.restore();
   }
 
-  if (needAnim) requestAnimationFrame(draw);
+  if (needAnim && !document.hidden) {
+    const highFreq = !!(fly || drag || rip || toast || bubbles.length || vfxRings.length || vfxSparks.length || (shakeT0 && (now - shakeT0) < 190) || (hullFlashT0 && (now - hullFlashT0) < 420) || sweeps.some(sw => (now - sw.t0) < 320));
+    if (highFreq) scheduleDraw(true);
+    else scheduleIdleDraw();
+  }
 }
 
 // Pointer controls (mouse + touch)
@@ -3017,9 +3407,10 @@ function endDrag(e) {
   const cur = path.at(-1);
   const useOver = overchargeLeft > 0 && !surgeArmed;
   const useEmerg = surgeArmed && isEmergencyReady();
-  const res = R.resolveLaunch(f, cur, d0.pull, { surge: surgeArmed, overcharged: useOver, emergencySurge: useEmerg, ramReady: ramLeft > 0, toolActive: toolArmed ? spec.tool : null, spec, prevDir: lastDir });
-  const prevCost = (res.reefHit && isPointRevealed(res.pt)) ? res.cost : R.fuelCost(res.usedDist, surgeArmed, res.glideDiscount, spec, useOver, useEmerg);
+  const prevRes = R.resolveLaunch(f, cur, d0.pull, { surge: surgeArmed, overcharged: useOver, emergencySurge: useEmerg, ramReady: ramLeft > 0, toolActive: toolArmed ? spec.tool : null, spec, prevDir: lastDir, previewOnly: true });
+  const prevCost = (prevRes.reefHit && isPointRevealed(prevRes.pt)) ? prevRes.cost : R.fuelCost(prevRes.usedDist, surgeArmed, prevRes.glideDiscount, spec, useOver, useEmerg);
   if (prevCost > battery) { beep(180, .12, .04, 'sawtooth'); draw(); return; }
+  const res = R.resolveLaunch(f, cur, d0.pull, { surge: surgeArmed, overcharged: useOver, emergencySurge: useEmerg, ramReady: ramLeft > 0, toolActive: toolArmed ? spec.tool : null, spec, prevDir: lastDir });
   const nowLaunch = performance.now();
   if (res.surge || res.overcharged) {
     shakeT0 = nowLaunch;
@@ -3044,7 +3435,7 @@ function endDrag(e) {
     dir: res.dir, reefHit: res.reefHit, hullDamage: res.hullDamage,
     driftMag: res.driftMag, glideMul: res.glideMul, t0: nowLaunch
   };
-  requestAnimationFrame(draw);
+  scheduleDraw(true);
 }
 cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', endDrag);
@@ -3057,7 +3448,7 @@ document.getElementById('sonarBtn').onclick = () => {
   cv.classList.toggle('sonar', sonarArmed);
   hoverPt = null;
   updateHUD(sonarArmed ? S.sonarCost : 0);
-  requestAnimationFrame(draw);
+  scheduleDraw(true);
 };
 
 document.getElementById('surgeBtn').onclick = () => {
@@ -3066,7 +3457,7 @@ document.getElementById('surgeBtn').onclick = () => {
   surgeArmed = !surgeArmed;
   if (surgeArmed) { sonarArmed = false; toolArmed = false; cv.classList.remove('sonar'); beep(280, .14, .05, 'triangle', 540); }
   updateHUD(0);
-  requestAnimationFrame(draw);
+  scheduleDraw(true);
 };
 
 document.getElementById('toolBtn').onclick = () => {
@@ -3088,13 +3479,13 @@ document.getElementById('toolBtn').onclick = () => {
       collectedCaches: cachesHit, dir: null, reefHit: false, hullDamage: 0, driftMag: 0, glideMul: 1, t0: nowL
     };
     updateHUD(0);
-    requestAnimationFrame(draw);
+    scheduleDraw(true);
     return;
   }
   toolArmed = !toolArmed;
   if (toolArmed) { sonarArmed = false; surgeArmed = false; cv.classList.remove('sonar'); beep(540, .12, .045, 'triangle', 760); }
   updateHUD(0);
-  requestAnimationFrame(draw);
+  scheduleDraw(true);
 };
 
 document.getElementById('surfaceBtn').onclick = () => {
@@ -3126,17 +3517,15 @@ document.getElementById('copyBtn').onclick = () => {
 document.querySelectorAll('.htab').forEach(tb => {
   tb.onclick = () => { hangarTab = tb.dataset.tab; renderUpgradeBay(); resetViewportScroll(); };
 });
-document.getElementById('upgList').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b || b.disabled) return;
-  if (b.dataset.upg) buyUpgrade(b.dataset.upg);
-  else if (b.dataset.oc) buyOverclock();
-  else if (b.dataset.chassis) selectChassis(b.dataset.chassis);
-  else if (b.dataset.mod) selectMod(b.dataset.mod);
-  else if (b.dataset.tool) selectTool(b.dataset.tool);
-  else if (b.dataset.module) selectModule(b.dataset.module);
-  else if (b.dataset.ascend) ascendExpedition();
-});
+// Wire #endDlg and #endMini buttons
+const _endDlg = document.getElementById('endDlg');
+if (document.getElementById('endClose')) document.getElementById('endClose').onclick = () => _endDlg.close();
+if (document.getElementById('miniResultsBtn')) document.getElementById('miniResultsBtn').onclick = () => { if (_endDlg && !_endDlg.open) _endDlg.showModal(); };
+if (document.getElementById('miniAgainBtn')) document.getElementById('miniAgainBtn').onclick = () => document.getElementById('againBtn').click();
+if (document.getElementById('endHangarBtn')) document.getElementById('endHangarBtn').onclick = () => { if (_endDlg.open) _endDlg.close(); openHangarModal(); };
+if (document.getElementById('miniHangarBtn')) document.getElementById('miniHangarBtn').onclick = () => openHangarModal();
+const _hdl = document.getElementById('hangarDlgList');
+if (_hdl) _hdl.addEventListener('scroll', syncHangarScrollFade, { passive: true });
 
 document.getElementById('segExp').onclick = () => { mode = 'expedition'; startDive(); };
 document.getElementById('segDaily').onclick = () => { mode = 'daily'; startDive(); };
@@ -3171,10 +3560,19 @@ if (resetBtn) {
 }
 
 const hangarDlg = document.getElementById('hangarDlg');
-let hangarDirty = false;
+let hangarDirty = false, ascendArmed = false, ascendTimer = null;
 function ascendExpedition() {
   if (mode !== 'expedition') return;
-  if ((exp.bestHadalTier || 0) < 1 && exp.unlockedZone < 5) return;
+  if ((exp.bestHadalTier || 0) < 1) return;
+  if (!ascendArmed) {
+    ascendArmed = true;
+    clearTimeout(ascendTimer);
+    ascendTimer = setTimeout(() => { ascendArmed = false; renderUpgradeBay(); }, 4000);
+    renderUpgradeBay();
+    return;
+  }
+  ascendArmed = false;
+  clearTimeout(ascendTimer);
   const keepCores = (exp.cores || 0) + 1;
   const keepFeats = Array.isArray(exp.feats) ? exp.feats.slice() : [];
   const keepBest = exp.bestHadalTier || 0;
@@ -3396,6 +3794,7 @@ function openTutorial() {
   if (!tutDlg) return;
   setTutSlide(0);
   if (!tutDlg.open) tutDlg.showModal();
+  if (tutNext) tutNext.focus({ preventScroll: true });
   if (!tutRaf) tutRaf = requestAnimationFrame(drawTutSlide);
 }
 function closeTutorial() {

@@ -28,7 +28,7 @@
     lightRadius: 0.22,
     corridorRadius: 0.10,
     wallDepth: 0.34,
-    foundRadius: 0.068,
+    foundRadius: 0.095,
     gd: { rate: 0.14 },
     momentum: { rate: 0.11, keep: 0.62 }
   };
@@ -67,10 +67,10 @@
       id: 'efficiency', name: 'Hydro-Propeller', short: 'Lower fuel burn',
       capstone: 'Slipstream Glide (soft hops cost <= 4%)',
       levels: [
-        { fuelMul: 1.00, desc: 'Base fuel burn' },
-        { fuelMul: 0.92, desc: '-8% launch fuel' },
-        { fuelMul: 0.85, desc: '-15% launch fuel' },
-        { fuelMul: 0.78, desc: '-22% launch fuel' },
+        { fuelMul: 1.00, desc: 'Standard fuel burn' },
+        { fuelMul: 0.92, desc: '-8% fuel per launch' },
+        { fuelMul: 0.85, desc: '-15% fuel per launch' },
+        { fuelMul: 0.78, desc: '-22% fuel per launch' },
         { fuelMul: 0.72, desc: '-28% + Slipstream' },
         { fuelMul: 0.66, desc: '-34% + Slipstream' }
       ]
@@ -204,14 +204,14 @@
 
   // 10 Mid-Dive Roguelike Augments (draft 1 of 3 at 50% Target Depth!)
   const AUGMENTS = [
-    { id: 'twin_jet', name: 'Twin-Jet Nozzles', desc: '+20% launch reach for the rest of this dive.', col: '#4ae6c8' },
-    { id: 'wide_sonar', name: 'Acoustic Overdrive', desc: '+2 Sonar charges & 40% wider Sonar cone.', col: '#7cd8ff' },
-    { id: 'chain_bolt', name: 'Chain Lightning', desc: 'Each Momentum Chain stack adds +8% launch reach.', col: '#f6c55c' },
-    { id: 'nanobots', name: 'Hull Nanobots', desc: 'Restore +1 Hull & gain 1 Ramming Shield.', col: '#4ae6c8' },
-    { id: 'harvester', name: 'Current Harvester', desc: 'Riding currents or Maelstroms restores +9% fuel.', col: '#7cd8ff' },
-    { id: 'hunter', name: 'Predator Bounty', desc: '+1 Tactical Tool charge & 2x Salvage from creatures.', col: '#e87a5d' },
-    { id: 'super_vent', name: 'Thermal Surge', desc: 'Gain +25% fuel & +1 Overcharge immediately.', col: '#f6c55c' },
-    { id: 'deep_beam', name: 'Abyssal Floodlight', desc: '+35% headlamp radius through fog and Blackout.', col: '#b892ff' }
+    { id: 'twin_jet', name: 'Turbo Thrusters', desc: '+35% launch reach & -25% fuel burn for this dive.', col: '#4ae6c8' },
+    { id: 'wide_sonar', name: 'Echo Array', desc: '+3 Sonar charges, +65% wider cone & 0% fuel Sonar.', col: '#7cd8ff' },
+    { id: 'chain_bolt', name: 'Surge Overdrive', desc: '+2 Surge charges now & +15% reach per Chain stack.', col: '#f6c55c' },
+    { id: 'nanobots', name: 'Hull Nanobots', desc: 'Full Hull repair + 2 Ramming Shields (smash walls free).', col: '#4ae6c8' },
+    { id: 'harvester', name: 'Slipstream Reactor', desc: 'Currents & Maelstroms restore +18% fuel & boost 35% further.', col: '#7cd8ff' },
+    { id: 'hunter', name: 'Salvage Magnet', desc: '+2 Tool charges, +35% Salvage this dive & 2x creature bounties.', col: '#e87a5d' },
+    { id: 'super_vent', name: 'Thermal Surge', desc: '+45% fuel & +2 free Overcharged launches immediately.', col: '#f6c55c' },
+    { id: 'deep_beam', name: 'Abyssal Floodlight', desc: '+60% headlamp vision radius & instant wide scan pulse.', col: '#b892ff' }
   ];
 
   // 7 Permanent Mastery Feats (+5% permanent Salvage each!)
@@ -304,8 +304,8 @@
     const lowHull = !!opts.lowHull || contract === 'glass';
 
     const adrenalineActive = modCore === 'adrenaline' && lowHull;
-    const chainReach = augs.includes('chain_bolt') ? Math.min(0.32, chain * 0.08) : 0;
-    const twinJet = augs.includes('twin_jet') ? 0.20 : 0;
+    const chainReach = augs.includes('chain_bolt') ? Math.min(0.60, chain * 0.15) : 0;
+    const twinJet = augs.includes('twin_jet') ? 0.35 : 0;
 
     let maxStep = UPGRADES.thrusters.levels[tl].maxStep * (1 + oc * 0.025 + cores * 0.04 + diveReachBonus + chainReach + twinJet);
     if (ch === 'hydrofoil') maxStep *= 0.90;
@@ -330,7 +330,7 @@
       apexBoost: tl >= 4,
       batteryMax,
       currentDynamo: bl >= 4,
-      fuelMul: UPGRADES.efficiency.levels[el].fuelMul,
+      fuelMul: UPGRADES.efficiency.levels[el].fuelMul * (augs.includes('twin_jet') ? 0.75 : 1.0),
       slipstreamGlide: el >= 4,
       lightMul: UPGRADES.floodlight.levels[fl_].lightMul,
       sonarMul: UPGRADES.floodlight.levels[fl_].sonarMul,
@@ -344,12 +344,12 @@
       surgeCharges,
       toolCharges,
       emergencySurge: yl >= 4,
-      currentMul: (ch === 'hydrofoil' ? 2.1 : 1.0) * (contract === 'riptide' ? 1.8 : 1.0),
+      currentMul: (ch === 'hydrofoil' ? 2.1 : 1.0) * (contract === 'riptide' ? 1.8 : 1.0) * (augs.includes('harvester') ? 1.35 : 1.0),
       wideSonar: augs.includes('wide_sonar'),
       deepBeam: augs.includes('deep_beam'),
       harvester: augs.includes('harvester'),
       hunter: augs.includes('hunter'),
-      salMul
+      salMul: salMul * (augs.includes('hunter') ? 1.35 : 1.0)
     };
   }
 
@@ -383,34 +383,66 @@
 
   function rawDepth(f, x, y) {
     let d = f.base;
-    for (const h of f.hills) {
+    const hills = f.hills;
+    for (let hi = 0, hl = hills.length; hi < hl; hi++) {
+      const h = hills[hi];
+      if (h._inv2s2 === undefined) {
+        h._inv2s2 = 1 / (2 * h.s * h.s);
+        if (h.ring) {
+          h._inv2rw2 = 1 / (2 * h.rw * h.rw);
+          const gw = h.gapW || 0.42;
+          h._inv2gw2 = 1 / (2 * gw * gw);
+        } else if (h.ridge) {
+          h._ca = Math.cos(h.ang);
+          h._sa = Math.sin(h.ang);
+          h._inv2su2 = 1 / (2 * h.su * h.su);
+          h._inv2sv2 = 1 / (2 * h.sv * h.sv);
+        }
+      }
       const dx = x - h.x, dy = y - h.y;
       if (h.ring) {
-        const r = Math.hypot(dx, dy);
-        d += h.a * Math.exp(-(dx * dx + dy * dy) / (2 * h.s * h.s));
+        const d2 = dx * dx + dy * dy;
+        const e0 = d2 * h._inv2s2;
+        if (e0 < 11) d += h.a * Math.exp(-e0);
+        const r = Math.sqrt(d2);
         const dr = r - h.R;
-        let gapMask = 1;
-        if (h.gapAng !== undefined && r > 1e-4) {
-          const a0 = Math.atan2(dy, dx);
-          const da1 = Math.atan2(Math.sin(a0 - h.gapAng), Math.cos(a0 - h.gapAng));
-          const gw = h.gapW || 0.42;
-          gapMask *= 1 - Math.exp(-(da1 * da1) / (2 * gw * gw));
-          if (h.gapAng2 !== undefined) {
-            const da2 = Math.atan2(Math.sin(a0 - h.gapAng2), Math.cos(a0 - h.gapAng2));
-            gapMask *= 1 - Math.exp(-(da2 * da2) / (2 * gw * gw));
+        const er = dr * dr * h._inv2rw2;
+        if (er < 11) {
+          let gapMask = 1;
+          if (h.gapAng !== undefined && r > 1e-4) {
+            const a0 = Math.atan2(dy, dx);
+            let da1 = a0 - h.gapAng;
+            if (da1 > Math.PI) da1 -= 6.283185307179586;
+            else if (da1 < -Math.PI) da1 += 6.283185307179586;
+            if (da1 > Math.PI) da1 -= 6.283185307179586;
+            else if (da1 < -Math.PI) da1 += 6.283185307179586;
+            const eg1 = da1 * da1 * h._inv2gw2;
+            if (eg1 < 11) gapMask *= 1 - Math.exp(-eg1);
+            if (h.gapAng2 !== undefined) {
+              let da2 = a0 - h.gapAng2;
+              if (da2 > Math.PI) da2 -= 6.283185307179586;
+              else if (da2 < -Math.PI) da2 += 6.283185307179586;
+              if (da2 > Math.PI) da2 -= 6.283185307179586;
+              else if (da2 < -Math.PI) da2 += 6.283185307179586;
+              const eg2 = da2 * da2 * h._inv2gw2;
+              if (eg2 < 11) gapMask *= 1 - Math.exp(-eg2);
+            }
           }
+          d -= h.w * Math.exp(-er) * gapMask;
         }
-        d -= h.w * Math.exp(-(dr * dr) / (2 * h.rw * h.rw)) * gapMask;
       } else if (h.ridge) {
-        const ca = Math.cos(h.ang), sa = Math.sin(h.ang);
-        const u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
-        d += h.a * Math.exp(-(u * u) / (2 * h.su * h.su) - (v * v) / (2 * h.sv * h.sv));
+        const u = dx * h._ca + dy * h._sa, v = -dx * h._sa + dy * h._ca;
+        const e = u * u * h._inv2su2 + v * v * h._inv2sv2;
+        if (e < 11) d += h.a * Math.exp(-e);
       } else {
-        d += h.a * Math.exp(-(dx * dx + dy * dy) / (2 * h.s * h.s));
+        const e = (dx * dx + dy * dy) * h._inv2s2;
+        if (e < 11) d += h.a * Math.exp(-e);
       }
     }
     if (f.tunnels && f.tunnels.length) {
-      for (const tn of f.tunnels) {
+      const tunnels = f.tunnels;
+      for (let ti = 0, tl = tunnels.length; ti < tl; ti++) {
+        const tn = tunnels[ti];
         const d2 = segDistSq(x, y, tn.ax, tn.ay, tn.bx, tn.by);
         const rad = tn.r || 0.085;
         if (d2 < rad * rad * 4.5) {
@@ -419,7 +451,7 @@
         }
       }
     }
-    return clamp(d, 0.04, 1.35);
+    return d < 0.04 ? 0.04 : (d > 1.35 ? 1.35 : d);
   }
 
   function rawSlope(f, x, y) {
@@ -437,14 +469,24 @@
   function currentAt(f, x, y) {
     let vx = 0, vy = 0;
     if (f.currents && f.currents.length) {
-      for (const c of f.currents) {
+      const curs = f.currents;
+      for (let ci = 0, cl = curs.length; ci < cl; ci++) {
+        const c = curs[ci];
+        if (c._inv2rx2 === undefined) {
+          if (c.ca === undefined) c.ca = Math.cos(c.ang);
+          if (c.sa === undefined) c.sa = Math.sin(c.ang);
+          c._inv2rx2 = 1 / (2 * c.rx * c.rx);
+          c._inv2ry2 = 1 / (2 * c.ry * c.ry);
+        }
         const dx = x - c.x, dy = y - c.y;
-        const ca = Math.cos(c.ang), sa = Math.sin(c.ang);
-        const u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
-        const w = Math.exp(-(u * u) / (2 * c.rx * c.rx) - (v * v) / (2 * c.ry * c.ry));
-        if (w > 0.02) {
-          vx += Math.cos(c.ang) * c.speed * w;
-          vy += Math.sin(c.ang) * c.speed * w;
+        const u = dx * c.ca + dy * c.sa, v = -dx * c.sa + dy * c.ca;
+        const e = u * u * c._inv2rx2 + v * v * c._inv2ry2;
+        if (e < 4.0) {
+          const w = Math.exp(-e);
+          if (w > 0.02) {
+            vx += c.ca * c.speed * w;
+            vy += c.sa * c.speed * w;
+          }
         }
       }
     }
@@ -848,7 +890,7 @@
     if (rodeCurrent && !wallHit) {
       if (spec.currentDynamo) dynamoFuel += 8;
       if (chassis === 'hydrofoil') dynamoFuel += 5;
-      if (spec.harvester) dynamoFuel += 9;
+      if (spec.harvester) dynamoFuel += 18;
     }
     if (spec.module === 'vampire' && (stalkersSlain.length > 0 || shatteredFractures.length > 0 || maelstromSkim || leviathanSevered)) {
       dynamoFuel += 10;
@@ -908,7 +950,7 @@
     const l = Math.hypot(dx, dy);
     if (l < 1e-4) return null;
     const baseAng = Math.atan2(dy, dx);
-    const half = SETTINGS.sonarHalfAng * (spec && spec.wideSonar ? 1.40 : 1.0);
+    const half = SETTINGS.sonarHalfAng * (spec && spec.wideSonar ? 1.65 : 1.0);
     const nRays = SETTINGS.sonarRays;
     const step = 0.018;
     const sLen = Math.max(0.68, W * 0.35) * (spec && spec.sonarMul ? spec.sonarMul : 1.0);
@@ -1360,10 +1402,15 @@
     return path;
   }
 
+  function foundRadiusFor(f) {
+    const ws = (f && f.worldSize) ? f.worldSize : 1;
+    return SETTINGS.foundRadius * Math.max(1, Math.min(1.6, ws * 0.85));
+  }
+
   const API = {
     SETTINGS, UPGRADE_COSTS, overclockCost, UPGRADES, UPGRADE_IDS,
     CHASSIS, CHASSIS_IDS, TOOLS, TOOL_IDS, MODULES, MODULE_IDS, MODS, MOD_IDS,
-    AUGMENTS, FEATS, BOUNTIES, ZONES, ZONE_IDS, DAILY_SPEC,
+    AUGMENTS, FEATS, BOUNTIES, ZONES, ZONE_IDS, DAILY_SPEC, foundRadiusFor,
     defaultUpgrades, subSpec, rng, dayZone, clamp, dist, metres,
     rawDepth, rawSlope, depth, slope, currentAt, shiftCurrents, spawnSteamPlume, stepCreatures,
     fuelCost, maxReachForBattery, hydrophoneArcs, checkThermalVent, findGrapnelTarget,
