@@ -689,6 +689,7 @@
   if(hit){
    hit.poke=true;
    hit.speech.say(hit.t,2.8);
+   dispatchEvent(new CustomEvent('friendclicked',{detail:{name:hit.name}}));
   }
  });
 

@@ -848,8 +848,12 @@
       } else if (name === 'dive_find') { hit('pad', root, 0, 2.0, 0.3, 0); [0, 4, 7, 11, 14].forEach(function (k, i2) { hit('kalimba', root + k, i2 * 0.09, 1.2, 0.42, (i2 - 2) * 0.18); });
       } else if (name === 'dive_pearl') { hit('kalimba', sd(5 + (st.prl = ((st.prl || 0) + 1) % 5)) + 12, 0, 0.35, 0.36, panJ);
       } else if (name === 'dive_air') { hit('pluck', ct(1) + 12, 0, 0.12, 0.3, -0.1); hit('pluck', ct(3) + 12, 0.06, 0.2, 0.32, 0.1);
+      } else if (name === 'dive_low') { hit('epiano', root + 12, 0, 0.16, 0.34, 0); hit('epiano', root + 11, 0.2, 0.3, 0.34, 0);
       } else if (name === 'dive_ouch') { hit('kick', 44, 0, 0.3, 0.55, 0); hit('epiano', root - 1, 0, 0.3, 0.36, 0); hit('epiano', root, 0.01, 0.3, 0.3, 0);
       } else if (name === 'dive_out') { for (var c7 = 0; c7 < 8; c7++) hit('kalimba', root - 2 + c7 * 3, c7 * 0.05, 0.3, 0.28, (c7 % 2 ? 1 : -1) * 0.2);
+      } else if (name === 'event_in') { hit('bass', root - 24, 0, 2.6, 0.5, 0); for (var e1 = 0; e1 < 9; e1++) hit('kalimba', sd([0, 2, 4, 7, 9, 11, 14, 16, 18][e1]), e1 * 0.055, 0.9, 0.3 + e1 * 0.015, (e1 - 4) * 0.16); hit('pad', root, 0.35, 3, 0.32, -0.3); hit('pad', root + 7, 0.35, 3, 0.3, 0.3); for (var e2 = 0; e2 < 14; e2++) hit('brush', 60, 0.45 + rng() * 0.9, 0.05, 0.16, rng() * 1.4 - 0.7);
+      } else if (name === 'event_out') { for (var e3 = 0; e3 < 6; e3++) hit('kalimba', sd(14 - e3 * 2), e3 * 0.09, 0.7, 0.3 - e3 * 0.03, (e3 - 2) * 0.16); hit('pad', root - 12, 0.1, 2, 0.2, 0);
+      } else if (name === 'event_grab') { hit('kalimba', sd(7 + (st.evg = ((st.evg || 0) + 1) % 7)) + 12, 0, 0.45, 0.4, panJ); hit('pluck', ct(2) + 12, 0.03, 0.1, 0.22, panJ);
       } else if (name === 'lab_done') { hit('epiano', ct(0), 0, 0.6, 0.36, -0.2); hit('epiano', ct(1), 0.1, 0.6, 0.36, 0); hit('epiano', ct(2), 0.2, 0.7, 0.38, 0.2); hit('kalimba', ct(0) + 24, 0.34, 1.1, 0.34, 0);
       } else if (name === 'mail') { hit('wood', 70, 0, 0.05, 0.3, 0); hit('kalimba', ct(2) + 12, 0.05, 0.5, 0.34, -0.1); hit('kalimba', ct(1) + 12, 0.15, 0.7, 0.32, 0.1);
       } else if (name === 'medal') { hit('kalimba', root + 12, 0, 0.4, 0.4, -0.1); hit('kalimba', root + 19, 0.08, 0.4, 0.4, 0); hit('kalimba', root + 24, 0.16, 1.2, 0.44, 0.1);
@@ -898,14 +902,14 @@
     dp_pull: 180, dp_launch: 180, dp_flight: 200, dp_throw: 200, dp_land: 120, dp_record: 200,
     dp_found: 800, dp_finish: 500, dp_race: 500, dp_race_step: 115,
     bm_buy: 75, bm_cant: 140, bm_unlock: 350, bm_right: 1300, bm_release: 800, bm_finish: 800, bm_gen: 800,
-    show_in: 900, show_ask: 200, show_right: 200, show_wrong: 200, show_trick: 400, show_win: 900, show_lose: 900, show_knock: 65, show_beat: 120, dive_in: 900, dive_out: 600, dive_find: 600, dive_pearl: 65, dive_air: 120, dive_ouch: 300, dive_scan: 500, dive_deep: 2000, lab_done: 800, mail: 800, medal: 500
+    show_in: 900, show_ask: 200, show_right: 200, show_wrong: 200, show_trick: 400, show_win: 900, show_lose: 900, show_knock: 65, show_beat: 120, dive_in: 900, dive_out: 600, dive_find: 600, dive_pearl: 65, dive_air: 120, dive_ouch: 300, dive_low: 500, dive_scan: 500, dive_deep: 2000, event_in: 900, event_out: 900, event_grab: 60, lab_done: 800, mail: 800, medal: 500
   };
   var PRIORITY = {
     dp_found: 100, bm_release: 100, bm_finish: 100, bm_gen: 100, pond_all: 95,
     pond_result: 90, dp_record: 85, bm_unlock: 82, dp_finish: 80, pond_swim: 75,
     dp_launch: 70, dp_land: 68, pond_bend: 65, pond_sorted: 60, bm_buy: 58,
     pond_lost: 55, dp_race: 52, pond_grab: 48, pond_release: 46, dp_flight: 44, dp_throw: 72,
-    show_in: 99, show_win: 99, show_lose: 99, dive_find: 97, dive_in: 96, show_right: 94, show_wrong: 94, show_trick: 93, show_knock: 92, show_ask: 91, dive_out: 90, dive_ouch: 88, dive_pearl: 86, dive_air: 86, medal: 84, lab_done: 83, mail: 70, dive_scan: 20, show_beat: 15, dive_deep: 12,
+    show_in: 99, show_win: 99, show_lose: 99, dive_find: 97, dive_in: 96, show_right: 94, show_wrong: 94, show_trick: 93, show_knock: 92, show_ask: 91, dive_out: 90, dive_ouch: 88, dive_low: 87, dive_pearl: 86, dive_air: 86, medal: 84, event_in: 98, event_out: 87, event_grab: 86, lab_done: 83, mail: 70, dive_scan: 20, show_beat: 15, dive_deep: 12,
     bm_cant: 40, pond_arrive: 35, dp_pull: 30, pond_drag: 25, dp_race_step: 22, bm_right: 10
   };
   var lastPlayed = {}, batch = [], batchTimer = null;
