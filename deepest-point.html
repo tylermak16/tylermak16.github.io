@@ -390,7 +390,7 @@ const params = new URLSearchParams(location.search);
 let mode = params.get('mode') === 'daily' ? 'daily' : 'expedition';
 let zoneId = R.ZONES[params.get('zone')] ? params.get('zone') : exp.currentZone;
 let terrainId = R.ZONES[zoneId].terrain;
-let diveAugments = [], augDrafted = false, toolLeft = 2, toolArmed = false;
+let diveAugments = [], augDrafted = false, augTimer = null, toolLeft = 2, toolArmed = false;
 let diveReachBonus = 0, chain = 0, hull = 2;
 let spec = buildSpec();
 let f, path = [], sweeps = [], battery = spec.batteryMax, hullFlashT0 = 0, best = null;
@@ -1165,12 +1165,13 @@ function openAugmentDraft() {
     const b = e.target.closest('button[data-aug]');
     if (!b) return;
     const id = b.dataset.aug;
-    diveAugments.push(id); renderHeader();
+    diveAugments.push(id);
+    spec = buildSpec();
     if (id === 'wide_sonar') sonarLeft += 2;
     else if (id === 'nanobots') { hull = Math.min(spec.hullMax, hull + 1); ramLeft += 1; }
     else if (id === 'hunter') toolLeft += 1;
     else if (id === 'super_vent') { battery = Math.min(spec.batteryMax, battery + 25); overchargeLeft = Math.min(2, overchargeLeft + 1); }
-    spec = buildSpec();
+    syncHeader();
     Lkey = '';
     dlg.close();
     beep(720, .16, .06, 'triangle', 1080);
@@ -1217,7 +1218,7 @@ function startDive(seedOverride = null) {
   hull = spec.hullMax;
   hullFlashT0 = 0;
   sonarLeft = spec.sonarCharges; surgeLeft = spec.surgeCharges;
-  diveAugments = []; augDrafted = false; diveReachBonus = 0; chain = 0; maxChain = 0; currentRides = 0; bonusSalvage = 0; divePerkLabel = '';
+  clearTimeout(augTimer); augTimer = null; { const _ad = document.getElementById('augDlg'); if (_ad && _ad.open) _ad.close(); } diveAugments = []; augDrafted = false; diveReachBonus = 0; chain = 0; maxChain = 0; currentRides = 0; bonusSalvage = 0; divePerkLabel = '';
   spec = buildSpec();
   battery = spec.batteryMax; hull = spec.hullMax; sonarLeft = spec.sonarCharges; surgeLeft = spec.surgeCharges; toolLeft = spec.toolCharges;
   overchargeLeft = 0; ramLeft = spec.ramCharges; toolArmed = false;
@@ -1296,6 +1297,7 @@ function drawSparkline() {
 }
 
 function finish(reason) {
+  clearTimeout(augTimer); augTimer = null; { const _ad = document.getElementById('augDlg'); if (_ad && _ad.open) _ad.close(); }
   if (over) return;
   over = true;
   sonarArmed = false; surgeArmed = false; drag = null; fly = null; toast = null;
@@ -1572,7 +1574,7 @@ function land(fl) {
 
   // Trigger 1-of-3 Mid-Dive Augment Draft once per dive at 50% Target Depth!
   if (mode === 'expedition' && !augDrafted && hull > 0 && best && best.d >= f.targetD * 0.52 && best.d < f.targetD) {
-    setTimeout(() => openAugmentDraft(), 260);
+    clearTimeout(augTimer); augTimer = setTimeout(() => { augTimer = null; openAugmentDraft(); }, 260);
   }
   Lkey = '';
 
