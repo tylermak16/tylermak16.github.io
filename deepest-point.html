@@ -123,16 +123,71 @@
   .legend-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px 10px; padding:7px 9px; border-radius:9px; background:rgba(7,26,44,.55); border:1px solid rgba(240,250,255,.07); font-size:11px; color:var(--muted); }
   .leg-item { display:flex; align-items:center; gap:6px; white-space:nowrap; }
   .leg-ic { display:inline-flex; align-items:center; justify-content:center; width:14px; font-weight:800; font-size:12px; }
+
+  .sal-tag { margin-left:auto; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:800; color:var(--gold); background:rgba(246,197,92,.14); border:1px solid rgba(246,197,92,.45); white-space:nowrap; }
+  .pick-row button.locked { opacity:.42; cursor:not-allowed; }
+  .status-banner { display:none; padding:6px 10px; border-radius:9px; font-size:11.5px; font-weight:700; text-align:center; background:rgba(246,197,92,.14); border:1px solid rgba(246,197,92,.55); color:var(--gold); }
+  .status-banner.shift { background:rgba(184,146,255,.14); border-color:rgba(184,146,255,.5); color:#d8c4ff; }
+  .status-banner.rescue { background:rgba(232,122,93,.16); border-color:rgba(232,122,93,.58); color:#ffb3a1; }
+  .ram-badge { padding:1px 6px; border-radius:999px; font-size:10px; font-weight:800; color:var(--gold); background:rgba(246,197,92,.14); border:1px solid rgba(246,197,92,.45); }
+
+  .unlock-banner { display:none; padding:7px 10px; border-radius:10px; background:rgba(74,230,200,.14); border:1px solid rgba(74,230,200,.52); color:var(--aqua); font-size:12px; font-weight:800; text-align:center; }
+  .sal-box { display:none; padding:9px 11px; border-radius:11px; background:rgba(7,26,44,.78); border:1px solid rgba(246,197,92,.32); font-size:11.5px; }
+  .sal-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:5px; font-weight:800; color:var(--gold); font-size:12.5px; }
+  .sal-grid { display:grid; grid-template-columns:1fr auto; gap:2px 8px; color:var(--muted); }
+  .sal-grid b { color:#eafaff; font-weight:700; }
+  .sal-grid .pen { color:var(--coral); }
+
+  .upg-bay { display:none; flex-direction:column; gap:6px; padding:9px 10px; border-radius:11px; background:rgba(6,22,38,.86); border:1px solid rgba(240,250,255,.11); }
+  .upg-top { display:flex; align-items:center; justify-content:space-between; font-size:11.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .upg-bank { color:var(--gold); font-size:12px; text-transform:none; letter-spacing:0; }
+  .upg-row { display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; background:rgba(240,250,255,.04); border:1px solid rgba(240,250,255,.07); }
+  .upg-info { min-width:0; }
+  .upg-name { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#eafaff; }
+  .upg-pips { display:inline-flex; gap:3px; }
+  .upg-pip { width:7px; height:7px; border-radius:50%; background:rgba(240,250,255,.16); }
+  .upg-pip.on { background:var(--aqua); box-shadow:0 0 5px rgba(74,230,200,.5); }
+  .upg-pip.cap { background:var(--gold); box-shadow:0 0 6px rgba(246,197,92,.65); }
+  .upg-desc { font-size:10.5px; color:var(--muted); margin-top:2px; line-height:1.25; }
+  .upg-btn { padding:5px 9px; border-radius:8px; font-size:11px; font-weight:800; border:1px solid rgba(246,197,92,.45); background:rgba(246,197,92,.14); color:var(--gold); cursor:pointer; white-space:nowrap; transition:background .15s, transform .1s; }
+  .upg-btn:hover:not(:disabled) { background:rgba(246,197,92,.26); transform:translateY(-1px); }
+  .upg-btn:disabled { opacity:.42; cursor:not-allowed; border-color:rgba(240,250,255,.14); background:rgba(240,250,255,.04); color:var(--muted); }
+  .upg-btn.maxed { opacity:.85; border-color:rgba(74,230,200,.4); background:rgba(74,230,200,.12); color:var(--aqua); cursor:default; }
+  .help-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:6px; }
+  .reset-btn { padding:6px 11px; border-radius:999px; font-size:11.5px; font-weight:700; border:1px solid rgba(232,122,93,.45); background:rgba(232,122,93,.12); color:#ffb3a1; cursor:pointer; }
+  .reset-btn:hover { background:rgba(232,122,93,.22); }
+  .chain-badge { padding:1px 6px; border-radius:999px; font-size:10px; font-weight:800; color:#fff; background:linear-gradient(90deg, rgba(74,230,200,.28), rgba(246,197,92,.32)); border:1px solid rgba(246,197,92,.55); }
+  .loadout-line { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px; font-size:11px; }
+  .lo-chip { padding:2px 8px; border-radius:999px; font-weight:700; background:rgba(240,250,255,.06); border:1px solid rgba(240,250,255,.14); color:#d8eefc; }
+  .lo-chip.mod { color:var(--coral); border-color:rgba(232,122,93,.45); background:rgba(232,122,93,.12); }
+  .hangar-tabs { display:flex; gap:4px; margin-bottom:2px; }
+  .htab { flex:1; padding:4px 6px; border-radius:7px; border:1px solid rgba(240,250,255,.11); background:rgba(240,250,255,.04); color:var(--muted); font-size:11px; font-weight:800; cursor:pointer; }
+  .htab[aria-pressed="true"] { background:rgba(74,230,200,.16); border-color:rgba(74,230,200,.52); color:var(--aqua); }
+  .upg-btn.equip { border-color:rgba(74,230,200,.52); background:rgba(74,230,200,.14); color:var(--aqua); }
+  .upg-btn.equipped { border-color:rgba(74,230,200,.65); background:rgba(74,230,200,.24); color:#eafaff; cursor:default; }
+  .pick-row { gap:4px; }
+  .pick-row button { padding:4px 7px; font-size:11px; }
+  .tech-sec { font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--aqua); margin:4px 0 1px; }
+  .feat-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 8px; border-radius:7px; background:rgba(240,250,255,.03); border:1px solid rgba(240,250,255,.07); font-size:11px; }
+  .feat-row.done { border-color:rgba(246,197,92,.45); background:rgba(246,197,92,.09); }
+  .aug-grid { display:grid; grid-template-columns:1fr; gap:8px; margin-top:8px; }
+  .aug-card { text-align:left; padding:10px 12px; border-radius:11px; background:rgba(7,26,44,.9); border:1px solid rgba(74,230,200,.35); color:#eafaff; cursor:pointer; transition:transform .12s, border-color .15s, background .15s; }
+  .aug-card:hover { transform:translateY(-2px); border-color:var(--gold); background:rgba(12,38,64,.96); }
+  .aug-card b { display:block; font-size:13px; margin-bottom:2px; }
+  .aug-card span { font-size:11.5px; color:var(--muted); }
+  .tool-btn.tact { border-color:rgba(184,146,255,.42); }
+  .tool-btn.tact[aria-pressed="true"] { background:rgba(184,146,255,.22); border-color:#b892ff; color:#efe4ff; }
 </style>
 </head>
 <body>
 <header>
-  <nav class="gnav"><a class="back" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Games</a><button class="gbtn" id="helpBtn" type="button">Help</button></nav>
-  <div class="title-row"><h1>Deepest Point<span>.</span></h1><span id="condTag" class="cond-tag">Basins</span><span id="streakTag" class="streak-tag"></span></div>
+  <nav class="gnav"><a class="back" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Games</a><button class="gbtn" id="hangarNavBtn" type="button" style="color:var(--gold);border-color:rgba(246,197,92,.45)">Hangar</button><button class="gbtn" id="helpBtn" type="button">Help</button></nav>
+  <div class="title-row"><h1>Deepest Point<span>.</span></h1><span id="condTag" class="cond-tag">Zone 1: Ridges</span><span id="salTag" class="sal-tag">0 Salvage</span><span id="streakTag" class="streak-tag"></span></div>
   <p id="condNote" class="cond-note"></p>
+  <div id="loadoutLine" class="loadout-line"></div>
   <div class="mode-row">
-    <div class="seg" role="group" aria-label="Mode"><button type="button" id="segToday" aria-pressed="true">Today</button><button type="button" id="segPrac" aria-pressed="false">Practice</button></div>
-    <div id="floorPick" class="pick-row" role="group" aria-label="Floor"></div>
+    <div class="seg" role="group" aria-label="Mode"><button type="button" id="segExp" aria-pressed="true">Expedition</button><button type="button" id="segDaily" aria-pressed="false">Daily</button></div>
+    <div id="floorPick" class="pick-row" role="group" aria-label="Depth Zone"></div>
   </div>
 </header>
 <canvas id="map" tabindex="0" role="application" aria-label="Dark sea floor map. Pull back and release to launch."></canvas>
@@ -149,27 +204,53 @@
       </div>
     </div>
     <div class="hull-row" id="hullRow">
-      <span>Hull Integrity</span>
-      <div class="hull-pips" id="hullPips" aria-label="Hull Integrity 3 of 3">
-        <span class="hull-pip"></span><span class="hull-pip"></span><span class="hull-pip"></span>
+      <span>Hull</span>
+      <div class="hull-pips" id="hullPips" aria-label="Hull Integrity 2 of 2">
+        <span class="hull-pip"></span><span class="hull-pip"></span>
       </div>
-      <b id="hullVal" style="color:#eafaff">3/3</b>
+      <span id="chainBadge" class="chain-badge" style="display:none">Chain x1</span>
+      <span id="ramBadge" class="ram-badge" style="display:none">Ram</span>
+      <b id="hullVal" style="color:#eafaff">2/2</b>
     </div>
-    <div class="action-row">
-      <button type="button" class="tool-btn" id="sonarBtn" aria-pressed="false">Sonar <span class="chg" id="sonarChg">5</span></button>
-      <button type="button" class="tool-btn" id="surgeBtn" aria-pressed="false">Surge <span class="chg" id="surgeChg">2</span></button>
-      <button class="pill" id="surfaceBtn" type="button" disabled>Surface</button>
+    <div id="statusBanner" class="status-banner"></div>
+    <div class="action-row" style="grid-template-columns:1fr 1fr 1fr;gap:5px">
+      <button type="button" class="tool-btn" id="sonarBtn" aria-pressed="false">Sonar <span class="chg" id="sonarChg">2</span></button>
+      <button type="button" class="tool-btn" id="surgeBtn" aria-pressed="false">Surge <span class="chg" id="surgeChg">1</span></button>
+      <button type="button" class="tool-btn tact" id="toolBtn" aria-pressed="false"><span id="toolLbl">Anchor</span> <span class="chg" id="toolChg">2</span></button>
     </div>
-    <p class="hint-line" id="hintLine">Pull back to launch. Tap deep vents (640m+) for fuel &amp; Seismic Bands; scout walls with Sonar.</p>
+    <button class="pill" id="surfaceBtn" type="button" disabled style="width:100%">Surface</button>
+    <p class="hint-line" id="hintLine">Pull back to launch. Tap deep vents for fuel, Seismic Bands, and a free Overcharged launch.</p>
     <div class="legend-grid" aria-label="Chart legend">
       <span class="leg-item"><span class="leg-ic" style="color:#eafaff">&#8594;</span>Steeper slope</span>
-      <span class="leg-item"><span class="leg-ic" style="color:var(--gold)">&#9697;</span>Deep vent bearing</span>
-      <span class="leg-item"><span class="leg-ic" style="color:#5ceee0">&raquo;</span>Ocean current</span>
+      <span class="leg-item"><span class="leg-ic" style="color:var(--gold)">&#9697;</span>Deep vent</span>
+      <span class="leg-item"><span class="leg-ic" style="color:#5ceee0">&raquo;</span>Current</span>
       <span class="leg-item"><span class="leg-ic" style="color:var(--coral)">&#9679;</span>Wall (-1 Hull)</span>
+      <span class="leg-item"><span class="leg-ic" style="color:#b892ff">&#9678;</span>Maelstrom</span>
+      <span class="leg-item"><span class="leg-ic" style="color:var(--gold)">&#9670;</span>Sunken cache</span>
     </div>
   </div>
   <div id="end">
     <div id="verdict" class="verdict"></div>
+    <div id="unlockBanner" class="unlock-banner"></div>
+    <div id="salBox" class="sal-box">
+      <div class="sal-head"><span>Dive Salvage</span><span id="salEarned">+0</span></div>
+      <div id="salGrid" class="sal-grid"></div>
+    </div>
+    <div id="upgBay" class="upg-bay">
+      <div class="upg-top"><span>Sub Hangar</span><span id="upgBank" class="upg-bank">0 Salvage</span></div>
+      <div class="hangar-tabs" role="tablist">
+        <button type="button" class="htab" data-tab="upgrades" aria-pressed="true">Upgrades</button>
+        <button type="button" class="htab" data-tab="hulls" aria-pressed="false">Hulls</button>
+        <button type="button" class="htab" data-tab="tech" aria-pressed="false">Tech</button>
+        <button type="button" class="htab" data-tab="mods" aria-pressed="false">Feats</button>
+      </div>
+      <div id="upgList"></div>
+    </div>
+    <div class="end-actions">
+      <button class="pill go" id="againBtn" type="button">Next dive</button>
+      <button class="pill" id="copyBtn" type="button">Copy result</button>
+      <button class="pill" id="retryBtn" type="button">Retry</button>
+    </div>
     <dl id="scSub" class="receipt"></dl>
     <div class="spark-wrap">
       <span class="spark-lbl">Depth after each launch</span>
@@ -177,25 +258,44 @@
     </div>
     <p id="endWhy" class="why"></p>
     <div id="optList"></div>
-    <div class="end-actions">
-      <button class="pill go" id="againBtn" type="button">New dive</button>
-      <button class="pill" id="copyBtn" type="button">Copy result</button>
-      <button class="pill" id="retryBtn" type="button">Retry</button>
-    </div>
   </div>
   <p class="sr" id="said" aria-live="polite"></p>
 </section>
 
+<dialog id="augDlg" tabindex="-1" aria-labelledby="augTitle" style="max-width:400px;width:92vw">
+  <div class="dlg-top"><h2 id="augTitle" style="color:var(--gold)">Depth Milestone Augment</h2></div>
+  <p style="font-size:12px;color:var(--muted);margin:0 0 6px">Choose 1 experimental mod for the rest of this dive:</p>
+  <div id="augGrid" class="aug-grid"></div>
+</dialog>
+
+<dialog id="hangarDlg" tabindex="-1" aria-labelledby="hangarDlgTitle" style="max-width:420px;width:92vw">
+  <div class="dlg-top"><h2 id="hangarDlgTitle">Sub Hangar</h2><span id="hangarDlgBank" class="upg-bank" style="margin-left:auto;margin-right:10px">0 Salvage</span><button class="xbtn" id="hangarClose" type="button" aria-label="Close">&times;</button></div>
+  <div class="hangar-tabs" role="tablist" style="margin-bottom:8px">
+    <button type="button" class="htab" data-tab="upgrades" aria-pressed="true">Upgrades</button>
+    <button type="button" class="htab" data-tab="hulls" aria-pressed="false">Hulls</button>
+    <button type="button" class="htab" data-tab="tech" aria-pressed="false">Tech</button>
+    <button type="button" class="htab" data-tab="mods" aria-pressed="false">Feats</button>
+  </div>
+  <div id="hangarDlgList" style="display:flex;flex-direction:column;gap:6px"></div>
+  <div class="help-foot" style="justify-content:flex-end;margin-top:12px">
+    <button class="pill go" id="hangarOk" type="button">Ready to dive</button>
+  </div>
+</dialog>
+
 <dialog id="helpDlg" tabindex="-1" aria-labelledby="helpTitle">
   <div class="dlg-top"><h2 id="helpTitle">How to dive</h2><button class="xbtn" id="helpClose" type="button" aria-label="Close">&times;</button></div>
   <ul class="help-list">
-    <li><b>2x Expedition Ocean (2.3x2.3) &amp; Concave Fuel:</b> Twice the ocean area on a single crisp chart with 110% expedition fuel. Bold full launches are 29% more fuel-efficient per distance than short hops.</li>
-    <li><b>Approximate Seismic Bands:</b> Diving into any deep basin (640 m+) grants +24% fuel and draws a gold <b>Seismic Distance Band</b> around that vent. Tap two vents and their glowing overlap zone narrows where the Abyss hides without handing you a GPS pin.</li>
-    <li><b>3 Hull Lives &amp; Wall Hazards:</b> Slamming into a volcanic ridge, canyon wall, or coral reef without Surge costs <b>1 Hull</b>. Lose all 3 Hull pips and your sub suffers a Hull Breach. Use <b>Surge (2 charges, key 2)</b> to vault walls cleanly with 0 Hull damage, or scout ahead with <b>Sonar (5 charges, key 1)</b>.</li>
-    <li><b>Ocean Currents:</b> Flowing turquoise stream bands physically boost or bend your slingshot trajectory. Ride downstream currents to save fuel, lead your angle across cross-currents to avoid crashing into walls, or use Surge to cut current drift by 75%.</li>
-    <li><b>Hydrophone, Surge (key 2) &amp; Terrains:</b> Gold hydrophone arcs point toward untapped deep vents (with a soft dashed distant shimmer so you never hit a dead zone). Your single Surge (+6% fuel) boosts reach 1.65x and vaults volcanic ridges or coral reefs. On Canyons, aligned pulls build +34% free glide down the trunk and into the winning Y-branch arm.</li>
+    <li><b>Expedition &amp; 4 Depth Zones:</b> Start on Zone 1 (Sunlight Shelf) with a stock sub. Every dive earns <b>Salvage</b> from depth, tapped vents, current rides, and zone clears. Spend Salvage in the Upgrade Bay to unlock bigger reach, fuel, hull, siphon bands, and tools across 4 escalating zones (including endless Hadal Trench tiers).</li>
+    <li><b>Thermal Overcharge &amp; Seismic Bands:</b> Landing in any deep vent grants fuel, draws a gold <b>Seismic Distance Band</b>, and charges a free <b>Overcharged launch</b> (+35% reach, 0% fuel). Overlap two bands to narrow where the Abyss hides.</li>
+    <li><b>Hull Lives &amp; Push-Your-Luck:</b> Crashing into a ridge, canyon wall, or coral reef without Surge costs <b>1 Hull</b>. Surface intact to bank <b>100%</b> of your Salvage; a Hull Breach drops your payout to <b>70%</b>.</li>
+    <li><b>Swappable Hulls &amp; Contracts:</b> Unlock <b>Ricochet</b> (bank-shot off walls at +18% speed), <b>Bore Drill</b> (carve permanent tunnels through walls), and <b>Hydrofoil</b> (2.1x current &amp; Maelstrom boost). Arm risk/reward <b>Contracts</b> (Glass Cannon, Blind Descent, Riptide) for 1.5x to 1.75x Salvage.</li>
+    <li><b>Ocean Toys &amp; Endless Hadal Escalation:</b> Skim <b>Maelstrom</b> rims to slingshot forward, grab <b>Sunken Caches</b> for Salvage + 1-dive Field Perks, and shatter glowing <b>Fractured Seams</b> with heavy shots. Deeper Hadal Tiers grow larger and add Crush Pressure (T2), Steam Plumes (T3), Magma Fissures (T4), Blackout Storms (T5+), and uncapped <b>Overclock</b> upgrades.</li>
+    <li><b>Daily Mode:</b> Switch to <b>Daily</b> for a fair, fixed-spec (Lv 2) one-shot chart shared for today's date, with optimizer benchmarks and streak tracking.</li>
   </ul>
-  <button class="pill go" id="helpOk" type="button">Dive</button>
+  <div class="help-foot">
+    <button class="reset-btn" id="resetExpBtn" type="button">Reset expedition</button>
+    <button class="pill go" id="helpOk" type="button">Dive</button>
+  </div>
 </dialog>
 
 <script src="rules.js"></script>
@@ -207,29 +307,117 @@
 const R = window.DeepestRules;
 const S = R.SETTINGS;
 const TAU = Math.PI * 2;
-const m = R.metres, clamp = R.clamp, dist = R.dist, ez = t => t * t * (3 - 2 * t), lerp = (a, b, k) => a + (b - a) * k;
+const m = d => R.metres(d, f);
+const clamp = R.clamp, dist = R.dist, ez = t => t * t * (3 - 2 * t), lerp = (a, b, k) => a + (b - a) * k;
 
 const cv = document.getElementById('map'), g = cv.getContext('2d');
 const AQUA = '#4ae6c8', GOLD = '#f6c55c', CORAL = '#e87a5d', ROSE = '#f4889a', LILAC = '#b49af7';
 const FONT = "'Plus Jakarta Sans',system-ui,sans-serif";
 
+const EXP_KEY = 'deepest_v22_exp';
+function defaultExp() {
+  return {
+    salvage: 0,
+    upgrades: R.defaultUpgrades(),
+    overclock: 0,
+    chassis: 'explorer', ownedChassis: ['explorer'],
+    tool: 'anchor', ownedTools: ['anchor'],
+    module: 'standard', ownedModules: ['standard'],
+    mod: 'standard',
+    feats: [], tunnelsCarved: 0,
+    unlockedZone: 1, hadalTier: 1, bestHadalTier: 0, currentZone: 'zone1',
+    dives: 0, clears: 0, bestDepthM: 0
+  };
+}
+function loadExp() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(EXP_KEY) || 'null');
+    if (!raw || typeof raw !== 'object') return defaultExp();
+    const oCh = Array.isArray(raw.ownedChassis) ? raw.ownedChassis.filter(id => R.CHASSIS[id]) : ['explorer'];
+    if (!oCh.includes('explorer')) oCh.unshift('explorer');
+    const oTl = Array.isArray(raw.ownedTools) ? raw.ownedTools.filter(id => R.TOOLS[id]) : ['anchor'];
+    if (!oTl.includes('anchor')) oTl.unshift('anchor');
+    const oMd = Array.isArray(raw.ownedModules) ? raw.ownedModules.filter(id => R.MODULES[id]) : ['standard'];
+    if (!oMd.includes('standard')) oMd.unshift('standard');
+    const feats = Array.isArray(raw.feats) ? raw.feats.filter(id => R.FEATS.some(ft => ft.id === id)) : [];
+    return {
+      salvage: Math.max(0, Number(raw.salvage) || 0),
+      upgrades: Object.assign(R.defaultUpgrades(), raw.upgrades || {}),
+      overclock: Math.max(0, Number(raw.overclock) || 0),
+      chassis: R.CHASSIS[raw.chassis] && oCh.includes(raw.chassis) ? raw.chassis : 'explorer', ownedChassis: oCh,
+      tool: R.TOOLS[raw.tool] && oTl.includes(raw.tool) ? raw.tool : 'anchor', ownedTools: oTl,
+      module: R.MODULES[raw.module] && oMd.includes(raw.module) ? raw.module : 'standard', ownedModules: oMd,
+      mod: R.MODS[raw.mod] ? raw.mod : 'standard',
+      feats, tunnelsCarved: Math.max(0, Number(raw.tunnelsCarved) || 0),
+      unlockedZone: clamp(Number(raw.unlockedZone) || 1, 1, 5),
+      hadalTier: Math.max(1, Number(raw.hadalTier) || 1),
+      bestHadalTier: Math.max(0, Number(raw.bestHadalTier) || 0),
+      currentZone: R.ZONES[raw.currentZone] ? raw.currentZone : 'zone1',
+      dives: Math.max(0, Number(raw.dives) || 0),
+      clears: Math.max(0, Number(raw.clears) || 0),
+      bestDepthM: Math.max(0, Number(raw.bestDepthM) || 0)
+    };
+  } catch (_) { return defaultExp(); }
+}
+
+function buildSpec() {
+  if (mode === 'daily') return R.DAILY_SPEC;
+  return R.subSpec(exp.upgrades, {
+    chassis: exp.chassis, tool: exp.tool, module: exp.module, mod: exp.mod,
+    overclock: exp.overclock, augments: diveAugments, featsCount: exp.feats.length,
+    diveReachBonus, chain, lowHull: hull <= 1
+  });
+}
+
+function grantFeat(id) {
+  if (mode !== 'expedition' || exp.feats.includes(id)) return;
+  const ft = R.FEATS.find(x => x.id === id);
+  if (!ft) return;
+  exp.feats.push(id);
+  exp.salvage += ft.reward;
+  saveExp();
+  const cur = path.at(-1) || { x: WS * 0.5, y: WS * 0.5 };
+  toast = { text: `Feat: ${ft.name}! (+${ft.reward} Sal, +5% perm)`, x: cur.x, y: cur.y, t0: performance.now(), col: GOLD };
+  beep(660, .14, .06, 'triangle', 990);
+  setTimeout(() => beep(990, .18, .05, 'sine', 1320), 100);
+}
+function saveExp() {
+  try { localStorage.setItem(EXP_KEY, JSON.stringify(exp)); } catch (_) {}
+}
+
+let exp = loadExp();
 const params = new URLSearchParams(location.search);
-let mode = params.get('terrain') ? 'practice' : 'today';
-let terrainId = R.TERRAINS[params.get('terrain')] ? params.get('terrain') : R.dayTerrain(new Date().toISOString().slice(0, 10));
-let f, path = [], sweeps = [], battery = S.batteryMax, hull = S.hullMax, hullFlashT0 = 0, best = null;
+let mode = params.get('mode') === 'daily' ? 'daily' : 'expedition';
+let zoneId = R.ZONES[params.get('zone')] ? params.get('zone') : exp.currentZone;
+let terrainId = R.ZONES[zoneId].terrain;
+let diveAugments = [], augDrafted = false, toolLeft = 2, toolArmed = false;
+let diveReachBonus = 0, chain = 0, hull = 2;
+let spec = buildSpec();
+let f, path = [], sweeps = [], battery = spec.batteryMax, hullFlashT0 = 0, best = null;
+hull = spec.hullMax;
 let lastDir = null, tappedVents = [], targetRefilled = false;
-let sonarLeft = S.sonarCharges, surgeLeft = S.surgeCharges;
+let sonarLeft = spec.sonarCharges, surgeLeft = spec.surgeCharges;
+let overchargeLeft = 0, ramLeft = 0, currentRides = 0, bonusSalvage = 0, maxChain = 0, divePerkLabel = '';
+let hangarTab = 'upgrades';
 let sonarArmed = false, surgeArmed = false;
 let over = false, won = false, foundExact = false, endReason = '', pracN = 0, currentSeed = '';
+let lastSalvage = null, newlyUnlockedZone = null;
 let optPaths = { gd: null, mom: null, ms: null };
 let drag = null, fly = null, rip = null, toast = null, hoverPt = null;
 let bubbles = [], plankton = [], vfxRings = [], vfxSparks = [], shakeT0 = 0;
-const WS = S.worldSize;
+let WS = R.ZONES[zoneId].worldSize;
 let W = 0, H = 0, M = { x: 0, y: 0, s: 1 }, railX = 0, subAng = 0;
 
 
 // ---- High-craft procedural floor renderer ----
-const FLOOR_STOPS = [[0,8,29,52],[.18,10,44,71],[.32,13,66,92],[.45,21,93,108],[.57,62,114,104],[.68,140,112,64],[.82,212,146,54],[1.05,255,194,98]];
+const FLOOR_PALETTES = {
+  shelf:   [[0,8,29,52],[.18,10,44,71],[.32,13,66,92],[.45,21,93,108],[.57,62,114,104],[.68,140,112,64],[.82,212,146,54],[1.05,255,194,98]],
+  rift:    [[0,10,22,48],[.18,16,32,68],[.32,26,48,88],[.45,42,74,104],[.57,86,98,96],[.68,158,112,58],[.82,222,144,54],[1.05,255,198,102]],
+  atoll:   [[0,7,25,46],[.18,11,42,74],[.32,16,66,102],[.45,26,96,116],[.57,64,122,110],[.68,148,108,74],[.82,226,136,78],[1.05,255,194,112]],
+  caldera: [[0,18,12,24],[.18,32,18,34],[.32,54,26,42],[.45,86,38,48],[.57,132,56,46],[.68,186,86,44],[.82,238,126,52],[1.05,255,192,94]],
+  hadal:   [[0,9,10,30],[.18,18,16,48],[.32,32,26,72],[.45,52,42,96],[.57,86,62,112],[.68,148,86,108],[.82,216,126,88],[1.05,255,194,116]]
+};
+let FLOOR_STOPS = FLOOR_PALETTES.shelf;
 const INK_STOPS = [[0,128,204,236],[.3,106,238,226],[.46,170,246,204],[.57,238,238,164],[.68,255,207,112],[1,255,188,84]];
 const ramp = (R0, v) => { v = clamp(v, 0, R0[R0.length - 1][0]); let i = 1; while (R0[i][0] < v) i++; const a = R0[i - 1], b = R0[i], k = (v - a[0]) / (b[0] - a[0]); return [1, 2, 3].map(j => a[j] + (b[j] - a[j]) * k); };
 const inkCache = [], ink = d => { const k = Math.round(clamp(d, 0, 1) * 40); return inkCache[k] || (inkCache[k] = '#' + ramp(INK_STOPS, k / 40).map(v => Math.round(v).toString(16).padStart(2, '0')).join('')); };
@@ -257,6 +445,7 @@ function glowOn(ctx, x, y, r, c, a = 1) {
 }
 
 function paintFloorTo(fl, n) {
+  FLOOR_STOPS = FLOOR_PALETTES[(f && f.palette) || 'shelf'] || FLOOR_PALETTES.shelf;
   const c = document.createElement('canvas'); c.width = c.height = n;
   const q = c.getContext('2d'), im = q.createImageData(n, n), D = new Float32Array(n * n), B = new Float32Array(n * n);
   for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
@@ -414,7 +603,29 @@ function subOn(ctx, x, y, ang, sc = .72, lift = 0, t = 0) {
   ctx.drawImage(shadowImg, -w, -w * .68, w * 2, w * 1.36); ctx.restore();
   ctx.rotate(ang); ctx.scale(sc * (1 + lift * .28), sc * (1 + lift * .28));
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(beam, 13, -21, 46, 42); ctx.restore();
+  const chId = (spec && spec.chassis) || 'explorer';
+  if (chId === 'hydrofoil') {
+    // Swept cyan hydrofoil wings
+    ctx.fillStyle = '#4ad2f5'; ctx.strokeStyle = '#052035'; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(4, -7); ctx.lineTo(-9, -18); ctx.lineTo(-14, -15); ctx.lineTo(-6, -6); ctx.closePath();
+    ctx.moveTo(4, 7); ctx.lineTo(-9, 18); ctx.lineTo(-14, 15); ctx.lineTo(-6, 6); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
   ctx.drawImage(subImg, -25, -18, 50, 36);
+  if (chId === 'ricochet') {
+    // Golden armored nose bumper arc
+    ctx.strokeStyle = '#f6c55c'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(4, 0, 15.5, -1.05, 1.05); ctx.stroke();
+  } else if (chId === 'drill') {
+    // Coral-tipped rotating bore drill cone on nose
+    const wob = Math.sin(t * 0.025) * 1.4;
+    ctx.fillStyle = '#e87a5d'; ctx.strokeStyle = '#052035'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(15, -5.5); ctx.lineTo(25.5, wob * 0.35); ctx.lineTo(15, 5.5); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#ffd5c4'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(17.5, -3.5 + wob * 0.4); ctx.lineTo(20.5, 2.5 - wob * 0.4); ctx.stroke();
+  }
   const blade = 1.6 + 4.6 * Math.abs(Math.sin(t * (lift ? .03 : .006)));
   ctx.fillStyle = '#dff9ff'; ctx.strokeStyle = '#052035'; ctx.lineWidth = .9;
   ctx.beginPath(); ctx.ellipse(-18.6, 0, 1.7, blade, 0, 0, TAU); ctx.fill(); ctx.stroke();
@@ -504,30 +715,81 @@ function spawnSparks(x, y, count, col, speed, life = 680, dirAng = null, spread 
   }
 }
 
+function isEmergencyReady() {
+  return !over && overchargeLeft <= 0 && battery < S.minLaunchCost && spec.emergencySurge && surgeLeft > 0;
+}
+
+function sonarRange() {
+  return Math.max(0.68, WS * 0.35);
+}
+
 function updateHUD(previewCost = 0, boostFlash = false) {
   const bVal = document.getElementById('batVal');
   const bFill = document.getElementById('batFill');
   const bPrev = document.getElementById('batPrev');
   const low = battery < 24;
-  const pct = clamp((battery / S.batteryMax) * 100, 0, 100);
+  const pct = clamp((battery / spec.batteryMax) * 100, 0, 100);
   bVal.textContent = battery + '%';
   bVal.className = boostFlash ? 'boost' : low ? 'low' : '';
   bFill.style.width = pct + '%';
   bFill.className = 'bat-fill' + (boostFlash ? ' boost' : low ? ' low' : '');
-  const pW = previewCost > 0 ? clamp((Math.min(previewCost, battery) / S.batteryMax) * 100, 0, pct) : 0;
+  const pW = previewCost > 0 ? clamp((Math.min(previewCost, battery) / spec.batteryMax) * 100, 0, pct) : 0;
   bPrev.style.width = pW + '%';
   bPrev.style.right = (100 - pct) + '%';
 
   const hPips = document.getElementById('hullPips');
   const hVal = document.getElementById('hullVal');
+  const ramBadge = document.getElementById('ramBadge');
   if (hPips && hVal) {
-    const cls = hull === 1 ? 'crit' : hull === 2 ? 'warn' : '';
-    hPips.innerHTML = Array.from({ length: S.hullMax }, (_, i) =>
+    const cls = hull === 1 ? 'crit' : hull === 2 && spec.hullMax >= 3 ? 'warn' : '';
+    hPips.innerHTML = Array.from({ length: spec.hullMax }, (_, i) =>
       `<span class="hull-pip ${i < hull ? cls : 'lost'}"></span>`
     ).join('');
-    hPips.setAttribute('aria-label', `Hull Integrity ${hull} of ${S.hullMax}`);
-    hVal.textContent = `${hull}/${S.hullMax}`;
-    hVal.style.color = hull === 1 ? CORAL : hull === 2 ? GOLD : '#eafaff';
+    hPips.setAttribute('aria-label', `Hull Integrity ${hull} of ${spec.hullMax}`);
+    hVal.textContent = `${hull}/${spec.hullMax}`;
+    hVal.style.color = hull === 1 ? CORAL : (hull === 2 && spec.hullMax >= 3) ? GOLD : '#eafaff';
+  }
+  if (ramBadge) ramBadge.style.display = ramLeft > 0 ? 'inline-block' : 'none';
+  const chBadge = document.getElementById('chainBadge');
+  if (chBadge) {
+    if (chain >= 1) {
+      chBadge.style.display = 'inline-block';
+      chBadge.textContent = `Chain x${chain} (+${Math.min(40, chain * 10)}%)`;
+    } else {
+      chBadge.style.display = 'none';
+    }
+  }
+
+  const stBan = document.getElementById('statusBanner');
+  if (stBan) {
+    const launches = Math.max(0, path.length - 1);
+    if (overchargeLeft > 0 && !surgeArmed) {
+      stBan.style.display = 'block';
+      stBan.className = 'status-banner';
+      stBan.textContent = `Thermal Overcharge x${overchargeLeft}: +35% reach, 0% fuel`;
+    } else if (isEmergencyReady()) {
+      stBan.style.display = 'block';
+      stBan.className = 'status-banner rescue';
+      stBan.textContent = 'Emergency Surge armed: 0%-fuel rescue launch ready';
+    } else if (zoneId === 'zone5' && f) {
+      const rem = 3 - (launches % 3);
+      const threats = [];
+      if (f.hadalTier >= 2) threats.push('Pressure');
+      if (f.hadalTier >= 3) threats.push('Plumes');
+      if (f.hadalTier >= 4) threats.push('Magma');
+      if (f.hadalTier >= 5) threats.push(f.hadalTier >= 8 ? 'Blackout+' : 'Blackout');
+      if (f.hadalTier >= 6) threats.push('Leech');
+      if (f.hadalTier >= 7) threats.push('2x Lev');
+      stBan.style.display = 'block';
+      stBan.className = 'status-banner shift';
+      stBan.textContent = `Hadal T${f.hadalTier} (${WS.toFixed(1)}x)${threats.length ? ' · ' + threats.join('/') : ''} · Shift in ${rem}`;
+    } else if (divePerkLabel) {
+      stBan.style.display = 'block';
+      stBan.className = 'status-banner';
+      stBan.textContent = `Cache Perk active: ${divePerkLabel}`;
+    } else {
+      stBan.style.display = 'none';
+    }
   }
 
   const bestM = best ? m(best.d) : 0;
@@ -540,49 +802,97 @@ function updateHUD(previewCost = 0, boostFlash = false) {
   document.getElementById('sonarChg').textContent = sonarLeft;
   document.getElementById('surgeChg').textContent = surgeLeft;
 
+  const emerg = isEmergencyReady();
   const sBtn = document.getElementById('sonarBtn');
   const uBtn = document.getElementById('surgeBtn');
+  const tBtn = document.getElementById('toolBtn');
   sBtn.disabled = over || sonarLeft <= 0 || battery < S.sonarCost;
-  uBtn.disabled = over || surgeLeft <= 0 || battery < S.costBase + S.surgeExtraCost;
+  uBtn.disabled = over || surgeLeft <= 0 || (!emerg && battery < S.costBase + S.surgeExtraCost);
   sBtn.setAttribute('aria-pressed', String(sonarArmed));
-
   uBtn.setAttribute('aria-pressed', String(surgeArmed));
+  if (tBtn) {
+    const tDef = R.TOOLS[spec.tool] || R.TOOLS.anchor;
+    const shortT = { anchor: 'Anchor', charge: 'Charge', blink: 'Blink', grapnel: 'Grapnel' }[tDef.id] || 'Tool';
+    document.getElementById('toolLbl').textContent = shortT;
+    document.getElementById('toolChg').textContent = toolLeft;
+    const grapnelOk = tDef.id !== 'grapnel' || (f && path.length && !!R.findGrapnelTarget(f, path.at(-1), tappedVents));
+    tBtn.disabled = over || toolLeft <= 0 || !grapnelOk;
+    tBtn.setAttribute('aria-pressed', String(toolArmed));
+  }
 
   const surf = document.getElementById('surfaceBtn');
   if (cleared) {
-    surf.textContent = 'Surface & Win';
+    surf.textContent = 'Surface & Bank';
     surf.className = 'pill win';
     surf.disabled = over;
   } else {
-    surf.textContent = 'Surface';
+    surf.textContent = mode === 'expedition' ? 'Surface (100%)' : 'Surface';
     surf.className = 'pill';
     surf.disabled = over || path.length < 2;
   }
 
   const hint = document.getElementById('hintLine');
-  if (sonarArmed) hint.textContent = `Click to ping 60-deg Tiered Sonar (-${S.sonarCost}%). Walls block rays; unblocked water reports Shallow / Deep / Abyssal.`;
-  else if (surgeArmed) hint.textContent = `Surge armed: 1.65x boost, vaults walls with 0 Hull damage, and cuts current drift 75% (+${S.surgeExtraCost}%).`;
-  else if (cleared) hint.textContent = 'Target cleared! Surface & Win or dial in the exact abyss.';
-  else hint.textContent = 'Tap deep vents (640m+) for +24% fuel & Seismic Bands. Scout walls with Sonar to protect your 3 Hull lives; ride or lead around currents.';
+  if (toolArmed) hint.textContent = `${R.TOOLS[spec.tool].name} armed (Key 3): ${R.TOOLS[spec.tool].perk}`;
+  else if (sonarArmed) hint.textContent = `Click to ping Sonar (-${S.sonarCost}%). Reveals terrain & flash-stuns Stalkers for 2 turns.`;
+  else if (surgeArmed) hint.textContent = emerg ? 'Emergency Surge ready: 1.65x boost, vaults walls, 0% fuel.' : `Surge armed: 1.65x boost, vaults walls with 0 Hull damage, cuts drift 75% (+${S.surgeExtraCost}%).`;
+  else if (overchargeLeft > 0) hint.textContent = `Overcharged launch ready (+35% reach, 0% fuel). Chain vents or dive into the overlap zone.`;
+  else if (cleared) hint.textContent = 'Target cleared! Surface & Bank or hunt the exact abyss.';
+  else hint.textContent = `Tap deep vents for +${spec.ventBonus}% fuel, Seismic Bands, and a free Overcharged launch.`;
 }
 
 function syncHeader() {
-  const T = R.TERRAINS[terrainId];
+  const Z = R.ZONES[zoneId];
   const tag = document.getElementById('condTag');
-  tag.textContent = T.name;
-  tag.style.color = T.accent;
-  tag.style.borderColor = T.accent + '66';
-  tag.style.background = T.accent + '16';
-  document.getElementById('condNote').textContent = T.note;
+  const tierTxt = (zoneId === 'zone5' && f) ? ` · Tier ${f.hadalTier}` : '';
+  tag.textContent = (mode === 'daily' ? 'Daily · ' : '') + Z.subtitle + tierTxt;
+  tag.style.color = Z.accent;
+  tag.style.borderColor = Z.accent + '66';
+  tag.style.background = Z.accent + '16';
+  document.getElementById('condNote').textContent = Z.note;
+
+  const salTag = document.getElementById('salTag');
+  if (salTag) {
+    if (mode === 'expedition') {
+      salTag.style.display = 'inline-block';
+      salTag.textContent = `${exp.salvage} Salvage`;
+    } else {
+      salTag.style.display = 'none';
+    }
+  }
+  const loLine = document.getElementById('loadoutLine');
+  if (loLine) {
+    if (mode === 'expedition') {
+      const ch = R.CHASSIS[exp.chassis] || R.CHASSIS.explorer;
+      const tl = R.TOOLS[exp.tool] || R.TOOLS.anchor;
+      const pm = R.MODULES[exp.module] || R.MODULES.standard;
+      const md = R.MODS[exp.mod] || R.MODS.standard;
+      const tlHtml = `<span class="lo-chip" style="color:#d6bcff;border-color:rgba(184,146,255,.45)">${tl.name}</span>`;
+      const pmHtml = pm.id !== 'standard' ? `<span class="lo-chip" style="color:#6bf2e4;border-color:rgba(92,238,224,.45)">${pm.name}</span>` : '';
+      const augHtml = diveAugments.map(aid => { const ao = R.AUGMENTS.find(a => a.id === aid); return ao ? `<span class="lo-chip" style="color:var(--gold);border-color:rgba(246,197,92,.55)">Aug: ${ao.name}</span>` : ''; }).join('');
+      const ocHtml = exp.overclock > 0 ? `<span class="lo-chip" style="color:var(--gold);border-color:rgba(246,197,92,.45)">Overclock Lv ${exp.overclock}</span>` : '';
+      const modHtml = md.id !== 'standard' ? `<span class="lo-chip mod">${md.name} (${md.salMul}x)</span>` : '';
+      const recHtml = exp.bestHadalTier > 0 ? `<span class="lo-chip" style="color:var(--lilac,#b892ff);border-color:rgba(184,146,255,.45)">Best Hadal T${exp.bestHadalTier}</span>` : '';
+      loLine.innerHTML = `<span class="lo-chip" style="color:${ch.accent};border-color:${ch.accent}66">${ch.name}</span>${tlHtml}${pmHtml}${augHtml}${ocHtml}${modHtml}${recHtml}`;
+    } else {
+      loLine.innerHTML = `<span class="lo-chip">Stock Daily Sub (Lv 2)</span>`;
+    }
+  }
+  const hNav = document.getElementById('hangarNavBtn');
+  if (hNav) hNav.style.display = mode === 'expedition' ? 'inline-flex' : 'none';
   syncStreakBadge();
-  document.getElementById('segToday').setAttribute('aria-pressed', String(mode === 'today'));
-  document.getElementById('segPrac').setAttribute('aria-pressed', String(mode === 'practice'));
+  document.getElementById('segExp').setAttribute('aria-pressed', String(mode === 'expedition'));
+  document.getElementById('segDaily').setAttribute('aria-pressed', String(mode === 'daily'));
+
   const pick = document.getElementById('floorPick');
-  pick.style.display = mode === 'practice' ? 'flex' : 'none';
-  pick.innerHTML = R.TERRAIN_IDS.map(id => {
-    const tr = R.TERRAINS[id];
-    const on = id === terrainId;
-    return `<button type="button" data-t="${id}" aria-pressed="${on}" style="${on ? `--pick-accent:${tr.accent};color:${tr.accent}` : ''}">${tr.name}</button>`;
+  pick.style.display = mode === 'expedition' ? 'flex' : 'none';
+  const shortNames = { zone1: 'Z1 Shelf', zone2: 'Z2 Rift', zone3: 'Z3 Ring', zone4: 'Z4 Caldera', zone5: 'Z5 Hadal' };
+  pick.innerHTML = R.ZONE_IDS.map((id, idx) => {
+    const z = R.ZONES[id];
+    const unlocked = (idx + 1) <= exp.unlockedZone;
+    const on = id === zoneId;
+    const cls = unlocked ? '' : 'locked';
+    const title = unlocked ? z.name : `Clear Zone ${idx} to unlock`;
+    return `<button type="button" data-z="${id}" class="${cls}" ${unlocked ? '' : 'disabled'} title="${title}" aria-pressed="${on}" style="${on ? `--pick-accent:${z.accent};color:${z.accent}` : ''}">${shortNames[id]}</button>`;
   }).join('');
 }
 
@@ -593,7 +903,7 @@ function initPlankton(seed) {
   }));
 }
 
-const STATS_KEY = 'deepest_v18_stats';
+const STATS_KEY = 'deepest_v19_daily_stats';
 function loadStats() {
   try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); } catch (_) { return {}; }
 }
@@ -613,20 +923,283 @@ function recordDailyWin(dateStr) {
 function syncStreakBadge() {
   const el = document.getElementById('streakTag');
   if (!el) return;
+  if (mode !== 'daily') { el.style.display = 'none'; return; }
   const st = loadStats();
   if (st.streak >= 1) { el.textContent = `Streak ${st.streak}`; el.style.display = 'inline-block'; }
   else el.style.display = 'none';
 }
 
+function renderUpgradeBay() {
+  const bay = document.getElementById('upgBay');
+  const list = document.getElementById('upgList');
+  const bank = document.getElementById('upgBank');
+  if (!bay || !list) return;
+  if (mode !== 'expedition') { bay.style.display = 'none'; return; }
+  bay.style.display = 'flex';
+  if (bank) bank.textContent = `${exp.salvage} Salvage`;
+  const salTag = document.getElementById('salTag');
+  if (salTag) salTag.textContent = `${exp.salvage} Salvage`;
+
+  document.querySelectorAll('.htab').forEach(tb => {
+    tb.setAttribute('aria-pressed', String(tb.dataset.tab === hangarTab));
+  });
+
+  if (hangarTab === 'hulls') {
+    const hRows = R.CHASSIS_IDS.map(id => {
+      const ch = R.CHASSIS[id];
+      const owned = exp.ownedChassis.includes(id);
+      const active = exp.chassis === id;
+      const canBuy = !owned && exp.salvage >= ch.cost;
+      const btnCls = active ? 'equipped' : owned ? 'equip' : '';
+      const btnTxt = active ? 'Equipped' : owned ? 'Equip' : `${ch.cost} Sal`;
+      const dis = active || (!owned && !canBuy);
+      return `<div class="upg-row">
+        <div class="upg-info">
+          <div class="upg-name"><span style="color:${ch.accent}">${ch.name}</span></div>
+          <div class="upg-desc" title="${ch.perk}">${ch.perk}</div>
+        </div>
+        <button type="button" class="upg-btn ${btnCls}" data-chassis="${id}" ${dis ? 'disabled' : ''}>${btnTxt}</button>
+      </div>`;
+    }).join('');
+    list.innerHTML = hRows;
+    const dl = document.getElementById('hangarDlgList'), db = document.getElementById('hangarDlgBank');
+    if (dl) dl.innerHTML = hRows; if (db) db.textContent = `${exp.salvage} Salvage`;
+    return;
+  }
+
+  if (hangarTab === 'tech') {
+    const tRows = '<div class="tech-sec">Active Tactical Tool (Key 3)</div>' + R.TOOL_IDS.map(id => {
+      const tl = R.TOOLS[id];
+      const owned = exp.ownedTools.includes(id), active = exp.tool === id, canBuy = !owned && exp.salvage >= tl.cost;
+      const btnCls = active ? 'equipped' : owned ? 'equip' : '';
+      return `<div class="upg-row">
+        <div class="upg-info">
+          <div class="upg-name"><span style="color:${tl.accent}">${tl.name}</span></div>
+          <div class="upg-desc">${tl.perk}</div>
+        </div>
+        <button type="button" class="upg-btn ${btnCls}" data-tool="${id}" ${active || (!owned && !canBuy) ? 'disabled' : ''}>${active ? 'Equipped' : owned ? 'Equip' : tl.cost + ' Sal'}</button>
+      </div>`;
+    }).join('') + '<div class="tech-sec">Passive Core Module</div>' + R.MODULE_IDS.map(id => {
+      const md = R.MODULES[id];
+      const owned = exp.ownedModules.includes(id), active = exp.module === id, canBuy = !owned && exp.salvage >= md.cost;
+      const btnCls = active ? 'equipped' : owned ? 'equip' : '';
+      return `<div class="upg-row">
+        <div class="upg-info">
+          <div class="upg-name"><span style="color:${md.accent}">${md.name}</span></div>
+          <div class="upg-desc">${md.perk}</div>
+        </div>
+        <button type="button" class="upg-btn ${btnCls}" data-module="${id}" ${active || (!owned && !canBuy) ? 'disabled' : ''}>${active ? 'Equipped' : owned ? 'Equip' : md.cost + ' Sal'}</button>
+      </div>`;
+    }).join('');
+    list.innerHTML = tRows;
+    const dl = document.getElementById('hangarDlgList'), db = document.getElementById('hangarDlgBank');
+    if (dl) dl.innerHTML = tRows; if (db) db.textContent = `${exp.salvage} Salvage`;
+    return;
+  }
+
+  if (hangarTab === 'mods') {
+    const mRows = '<div class="tech-sec">Pre-Dive Contracts</div>' + R.MOD_IDS.map(id => {
+      const md = R.MODS[id];
+      const active = exp.mod === id;
+      return `<div class="upg-row">
+        <div class="upg-info">
+          <div class="upg-name"><span>${md.name}</span><span style="color:var(--gold);font-size:10.5px">${md.salMul}x Sal</span></div>
+          <div class="upg-desc">${md.desc}</div>
+        </div>
+        <button type="button" class="upg-btn ${active ? 'equipped' : 'equip'}" data-mod="${id}" ${active ? 'disabled' : ''}>${active ? 'Armed' : 'Arm'}</button>
+      </div>`;
+    }).join('') + `<div class="tech-sec">Mastery Feats (${exp.feats.length}/${R.FEATS.length} · +${exp.feats.length * 5}% perm Sal)</div>` + R.FEATS.map(ft => {
+      const done = exp.feats.includes(ft.id);
+      return `<div class="feat-row ${done ? 'done' : ''}">
+        <div><b style="color:${done ? 'var(--gold)' : '#eafaff'}">${done ? '✓ ' : ''}${ft.name}</b><div style="color:var(--muted);font-size:10px">${ft.desc}</div></div>
+        <span style="color:${done ? 'var(--aqua)' : 'var(--gold)'};font-weight:800;white-space:nowrap">${done ? '+5%' : '+' + ft.reward}</span>
+      </div>`;
+    }).join('');
+    list.innerHTML = mRows;
+    const dl = document.getElementById('hangarDlgList'), db = document.getElementById('hangarDlgBank');
+    if (dl) dl.innerHTML = mRows; if (db) db.textContent = `${exp.salvage} Salvage`;
+    return;
+  }
+
+  const anyMax = R.UPGRADE_IDS.some(id => (exp.upgrades[id] || 0) >= 4) || exp.unlockedZone >= 5;
+  let rows = R.UPGRADE_IDS.map(id => {
+    const u = R.UPGRADES[id];
+    const lv = clamp(exp.upgrades[id] || 0, 0, 4);
+    const maxed = lv >= 4;
+    const cost = maxed ? 0 : R.UPGRADE_COSTS[lv];
+    const canBuy = !maxed && exp.salvage >= cost;
+    const pips = Array.from({ length: 4 }, (_, i) => {
+      const cls = i < lv ? (i === 3 ? 'on cap' : 'on') : '';
+      return `<span class="upg-pip ${cls}"></span>`;
+    }).join('');
+    const curDesc = u.levels[lv].desc;
+    const nextDesc = maxed ? u.capstone : `Next: ${u.levels[lv + 1].desc}`;
+    const btnTxt = maxed ? 'MAX' : `${cost} Sal`;
+    return `<div class="upg-row">
+      <div class="upg-info">
+        <div class="upg-name"><span>${u.name}</span><span class="upg-pips">${pips}</span></div>
+        <div class="upg-desc" title="${nextDesc}">${maxed ? 'Capstone: ' + u.capstone : curDesc + ' -> ' + u.levels[lv + 1].desc}</div>
+      </div>
+      <button type="button" class="upg-btn ${maxed ? 'maxed' : ''}" data-upg="${id}" ${canBuy ? '' : 'disabled'}>${btnTxt}</button>
+    </div>`;
+  }).join('');
+
+  if (anyMax) {
+    const ocCost = R.overclockCost(exp.overclock);
+    const canOc = exp.salvage >= ocCost;
+    rows += `<div class="upg-row" style="border-color:rgba(246,197,92,.35);background:rgba(246,197,92,.06)">
+      <div class="upg-info">
+        <div class="upg-name"><span style="color:var(--gold)">Overclock Reactor</span><span style="font-size:10.5px;color:var(--aqua)">Lv ${exp.overclock} (Endless)</span></div>
+        <div class="upg-desc">+2.5% reach, +7% tank, +6% Salvage per rank</div>
+      </div>
+      <button type="button" class="upg-btn" data-oc="1" ${canOc ? '' : 'disabled'}>${ocCost} Sal</button>
+    </div>`;
+  }
+  list.innerHTML = rows;
+  const dlgList = document.getElementById('hangarDlgList');
+  const dlgBank = document.getElementById('hangarDlgBank');
+  if (dlgList) dlgList.innerHTML = rows;
+  if (dlgBank) dlgBank.textContent = `${exp.salvage} Salvage`;
+}
+
+function buyUpgrade(id) {
+  if (mode !== 'expedition' || !R.UPGRADES[id]) return;
+  const lv = clamp(exp.upgrades[id] || 0, 0, 4);
+  if (lv >= 4) return;
+  const cost = R.UPGRADE_COSTS[lv];
+  if (exp.salvage < cost) return;
+  exp.salvage -= cost;
+  exp.upgrades[id] = lv + 1;
+  spec = buildSpec();
+  saveExp();
+  beep(580 + lv * 90, .14, .055, 'triangle', 860 + lv * 100);
+  renderUpgradeBay();
+  syncHeader();
+}
+
+function buyOverclock() {
+  if (mode !== 'expedition') return;
+  const cost = R.overclockCost(exp.overclock);
+  if (exp.salvage < cost) return;
+  exp.salvage -= cost;
+  exp.overclock += 1;
+  spec = buildSpec();
+  saveExp();
+  beep(720, .16, .06, 'triangle', 1080);
+  renderUpgradeBay();
+  syncHeader();
+}
+
+function selectChassis(id) {
+  if (mode !== 'expedition' || !R.CHASSIS[id]) return;
+  if (!exp.ownedChassis.includes(id)) {
+    const cost = R.CHASSIS[id].cost;
+    if (exp.salvage < cost) return;
+    exp.salvage -= cost;
+    exp.ownedChassis.push(id);
+  }
+  exp.chassis = id;
+  spec = buildSpec();
+  saveExp();
+  beep(640, .14, .055, 'triangle', 920);
+  renderUpgradeBay();
+  syncHeader();
+}
+
+function selectMod(id) {
+  if (mode !== 'expedition' || !R.MODS[id]) return;
+  exp.mod = id;
+  spec = buildSpec();
+  saveExp();
+  beep(520, .10, .045, 'sine', 680);
+  renderUpgradeBay();
+  syncHeader();
+}
+
+function selectTool(id) {
+  if (mode !== 'expedition' || !R.TOOLS[id]) return;
+  if (!exp.ownedTools.includes(id)) {
+    const cost = R.TOOLS[id].cost;
+    if (exp.salvage < cost) return;
+    exp.salvage -= cost;
+    exp.ownedTools.push(id);
+  }
+  exp.tool = id;
+  spec = buildSpec();
+  saveExp();
+  beep(640, .14, .055, 'triangle', 960);
+  renderUpgradeBay();
+  syncHeader();
+}
+
+function selectModule(id) {
+  if (mode !== 'expedition' || !R.MODULES[id]) return;
+  if (!exp.ownedModules.includes(id)) {
+    const cost = R.MODULES[id].cost;
+    if (exp.salvage < cost) return;
+    exp.salvage -= cost;
+    exp.ownedModules.push(id);
+  }
+  exp.module = id;
+  spec = buildSpec();
+  saveExp();
+  beep(600, .14, .055, 'triangle', 900);
+  renderUpgradeBay();
+  syncHeader();
+}
+
+function openAugmentDraft() {
+  if (mode !== 'expedition' || augDrafted || over) return;
+  augDrafted = true;
+  const pool = R.AUGMENTS.filter(a => !diveAugments.includes(a.id));
+  const picks = [];
+  const rr = R.rng(currentSeed + ':aug');
+  while (picks.length < 3 && pool.length) {
+    const idx = Math.floor(rr() * pool.length);
+    picks.push(pool.splice(idx, 1)[0]);
+  }
+  const dlg = document.getElementById('augDlg');
+  const grid = document.getElementById('augGrid');
+  grid.innerHTML = picks.map(a => `<button type="button" class="aug-card" data-aug="${a.id}"><b style="color:${a.col}">${a.name}</b><span>${a.desc}</span></button>`).join('');
+  grid.onclick = e => {
+    const b = e.target.closest('button[data-aug]');
+    if (!b) return;
+    const id = b.dataset.aug;
+    diveAugments.push(id); renderHeader();
+    if (id === 'wide_sonar') sonarLeft += 2;
+    else if (id === 'nanobots') { hull = Math.min(spec.hullMax, hull + 1); ramLeft += 1; }
+    else if (id === 'hunter') toolLeft += 1;
+    else if (id === 'super_vent') { battery = Math.min(spec.batteryMax, battery + 25); overchargeLeft = Math.min(2, overchargeLeft + 1); }
+    spec = buildSpec();
+    Lkey = '';
+    dlg.close();
+    beep(720, .16, .06, 'triangle', 1080);
+    updateHUD(0, true);
+    draw();
+  };
+  beep(520, .14, .05, 'sine', 780);
+  dlg.showModal();
+}
+
 function startDive(seedOverride = null) {
   const todayStr = new Date().toISOString().slice(0, 10);
-  if (mode === 'today') {
-    terrainId = R.dayTerrain(todayStr);
-    currentSeed = seedOverride || ('day:' + todayStr);
+  if (mode === 'daily') {
+    zoneId = R.dayZone(todayStr);
+    spec = R.DAILY_SPEC;
+    currentSeed = seedOverride || ('v19day:' + todayStr);
   } else {
-    currentSeed = seedOverride || (params.get('seed') ? ('seed:' + params.get('seed') + ':' + pracN) : ('prac:' + terrainId + ':' + pracN + ':' + Date.now()));
+    if (!R.ZONES[zoneId] || R.ZONES[zoneId].index > exp.unlockedZone) zoneId = 'zone' + exp.unlockedZone;
+    exp.currentZone = zoneId;
+    saveExp();
+    spec = buildSpec();
+    currentSeed = seedOverride || (params.get('seed') ? ('seed:' + params.get('seed') + ':' + pracN) : ('exp:' + zoneId + ':' + pracN + ':' + Date.now()));
   }
-  f = R.makeFloor(currentSeed, terrainId);
+  const Z = R.ZONES[zoneId];
+  terrainId = Z.terrain;
+  const hTier = (mode === 'expedition' && zoneId === 'zone5') ? exp.hadalTier : 1;
+  f = R.makeFloor(currentSeed, zoneId, hTier);
+  WS = f.worldSize;
+
   const resPx = Math.round(Math.min(Math.max(M.s, 480) * Math.min(devicePixelRatio || 1, 2), 920));
   floorImg = paintFloorTo(f, resPx);
   initPlankton(currentSeed);
@@ -637,15 +1210,20 @@ function startDive(seedOverride = null) {
   bubbles = [];
   best = p0;
   lastDir = null;
-  tappedVents = []; R.checkThermalVent(f, p0, tappedVents);
+  tappedVents = []; R.checkThermalVent(f, p0, tappedVents, spec);
 
   targetRefilled = p0.d >= f.targetD;
-  battery = S.batteryMax;
-  hull = S.hullMax;
+  battery = spec.batteryMax;
+  hull = spec.hullMax;
   hullFlashT0 = 0;
-  sonarLeft = S.sonarCharges; surgeLeft = S.surgeCharges;
+  sonarLeft = spec.sonarCharges; surgeLeft = spec.surgeCharges;
+  diveAugments = []; augDrafted = false; diveReachBonus = 0; chain = 0; maxChain = 0; currentRides = 0; bonusSalvage = 0; divePerkLabel = '';
+  spec = buildSpec();
+  battery = spec.batteryMax; hull = spec.hullMax; sonarLeft = spec.sonarCharges; surgeLeft = spec.surgeCharges; toolLeft = spec.toolCharges;
+  overchargeLeft = 0; ramLeft = spec.ramCharges; toolArmed = false;
   sonarArmed = false; surgeArmed = false;
   over = false; won = false; foundExact = false; endReason = '';
+  lastSalvage = null; newlyUnlockedZone = null;
   drag = null; fly = null; rip = null; toast = null; hoverPt = null;
   vfxRings = []; vfxSparks = []; shakeT0 = 0;
   optPaths = { gd: null, mom: null, ms: null };
@@ -664,19 +1242,20 @@ function startDive(seedOverride = null) {
 
 function checkRefills(pt) {
   let bonus = 0, label = '';
-  const gotVent = R.checkThermalVent(f, pt, tappedVents);
+  const gotVent = R.checkThermalVent(f, pt, tappedVents, spec);
   if (gotVent) {
-    bonus += S.ventBonus;
-    label = `+${S.ventBonus}% vent + Seismic Band`;
+    bonus += spec.ventBonus;
+    overchargeLeft = Math.min(2, overchargeLeft + spec.overchargeGrants);
+    label = `+${spec.ventBonus}% vent + Overcharge` + (spec.overchargeGrants > 1 ? ' x2' : '');
   }
   if (!targetRefilled && pt.d >= f.targetD) {
     targetRefilled = true;
     bonus += S.targetRefill;
-    label = gotVent ? `+${bonus}% vent + target` : `+${S.targetRefill}% target boost`;
+    label = gotVent ? `+${bonus}% vent + target + Overcharge` : `+${S.targetRefill}% target boost`;
   }
   if (bonus > 0) {
     const now = performance.now();
-    battery = Math.min(S.batteryMax, battery + bonus);
+    battery = Math.min(spec.batteryMax, battery + bonus);
     toast = { text: label, x: pt.x, y: pt.y, t0: now, col: GOLD };
     vfxRings.push({ x: pt.x, y: pt.y, r0: 6, r1: 54, col: GOLD, t0: now, dur: 760, w: 2.2 });
     vfxRings.push({ x: pt.x, y: pt.y, r0: 4, r1: 36, col: AQUA, t0: now + 90, dur: 640, w: 1.6 });
@@ -699,12 +1278,10 @@ function drawSparkline() {
   const minD = Math.min(0.2, ...path.map(p => p.d));
   const yOf = d => h - padY - clamp((d - minD) / (maxD - minD + 1e-4), 0, 1) * (h - padY * 2);
 
-  // Dashed gold Target line
   const ty = yOf(f.targetD);
   ctx.save(); ctx.strokeStyle = 'rgba(246,197,92,.55)'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
   ctx.beginPath(); ctx.moveTo(padX, ty); ctx.lineTo(w - padX, ty); ctx.stroke(); ctx.restore();
 
-  // Player depth curve
   const n = Math.max(1, path.length - 1);
   ctx.strokeStyle = AQUA; ctx.lineWidth = 2; ctx.beginPath();
   path.forEach((p, i) => {
@@ -728,6 +1305,41 @@ function finish(reason) {
   won = cleared;
   Lkey = '';
 
+  const ventsFound = Math.max(0, tappedVents.filter(v => dist(v, path[0]) >= 0.02).length);
+  const Z = R.ZONES[zoneId];
+  newlyUnlockedZone = null;
+  lastSalvage = null;
+
+  if (mode === 'expedition') {
+    lastSalvage = R.calcSalvage(f, {
+      bestD: best ? best.d : 0,
+      ventsTapped: ventsFound,
+      currentRides,
+      bonusSalvage,
+      maxChain,
+      won,
+      hullBreached: reason === 'hull'
+    }, spec);
+    exp.salvage += lastSalvage.total;
+    exp.dives += 1;
+    exp.bestDepthM = Math.max(exp.bestDepthM, best ? m(best.d) : 0);
+    if (won) {
+      exp.clears += 1;
+      if (exp.chassis === 'ricochet') grantFeat('bank_shot');
+      if (exp.mod === 'glass') grantFeat('glass_clear');
+      if (Z.index < 5 && exp.unlockedZone <= Z.index) {
+        exp.unlockedZone = Z.index + 1;
+        newlyUnlockedZone = 'zone' + exp.unlockedZone;
+      } else if (Z.index === 5) {
+        if (exp.hadalTier >= 3) grantFeat('hadal3');
+        exp.bestHadalTier = Math.max(exp.bestHadalTier || 0, exp.hadalTier);
+        exp.hadalTier += 1;
+        newlyUnlockedZone = 'hadal';
+      }
+    }
+    saveExp();
+  }
+
   optPaths.gd = R.optimizer(f, 'gd');
   optPaths.mom = R.optimizer(f, 'momentum');
   optPaths.ms = R.optimizer(f, 'multistart');
@@ -737,10 +1349,53 @@ function finish(reason) {
 
   const vEl = document.getElementById('verdict');
   if (foundExact) { vEl.textContent = 'Abyss found!'; vEl.className = 'verdict win'; }
-  else if (won) { vEl.textContent = 'Target reached'; vEl.className = 'verdict win'; }
+  else if (won) { vEl.textContent = 'Zone cleared!'; vEl.className = 'verdict win'; }
   else if (reason === 'hull') { vEl.textContent = 'Hull breached!'; vEl.className = 'verdict lose'; }
   else if (reason === 'battery') { vEl.textContent = 'Fuel depleted'; vEl.className = 'verdict lose'; }
-  else { vEl.textContent = 'Target missed'; vEl.className = 'verdict lose'; }
+  else { vEl.textContent = mode === 'expedition' ? 'Surfaced intact' : 'Target missed'; vEl.className = 'verdict ' + (mode === 'expedition' ? '' : 'lose'); }
+
+  const unl = document.getElementById('unlockBanner');
+  if (unl) {
+    if (newlyUnlockedZone === 'hadal') {
+      unl.style.display = 'block';
+      unl.textContent = `Hadal Trench Tier ${exp.hadalTier} unlocked!`;
+    } else if (newlyUnlockedZone && R.ZONES[newlyUnlockedZone]) {
+      unl.style.display = 'block';
+      unl.textContent = `Unlocked ${R.ZONES[newlyUnlockedZone].subtitle}: ${R.ZONES[newlyUnlockedZone].name}!`;
+    } else {
+      unl.style.display = 'none';
+    }
+  }
+
+  const salBox = document.getElementById('salBox');
+  if (salBox && lastSalvage) {
+    salBox.style.display = 'block';
+    document.getElementById('salEarned').textContent = `+${lastSalvage.total} Salvage`;
+    document.getElementById('salGrid').innerHTML = `
+      <span>Depth (${m(best.d)} m)</span><b>+${lastSalvage.depthSal}</b>
+      <span>Deep vents (${ventsFound})</span><b>+${lastSalvage.ventSal}</b>
+      <span>Current rides (${currentRides})</span><b>+${lastSalvage.currentSal}</b>
+      ${lastSalvage.bonusSal ? `<span>Caches / Stunts</span><b style="color:var(--gold)">+${lastSalvage.bonusSal}</b>` : ''}
+      ${lastSalvage.clearBonus ? `<span>Zone clear bonus</span><b style="color:var(--aqua)">+${lastSalvage.clearBonus}</b>` : ''}
+      ${lastSalvage.chainMul > 1.01 ? `<span>Peak chain bonus</span><b style="color:var(--gold)">x${lastSalvage.chainMul.toFixed(2)}</b>` : ''}
+      ${lastSalvage.specMul > 1.01 ? `<span>Contract / Overclock</span><b style="color:var(--aqua)">x${lastSalvage.specMul.toFixed(2)}</b>` : ''}
+      ${lastSalvage.hullPenalty ? `<span class="pen">Hull breach penalty</span><b class="pen">-30%</b>` : ''}
+    `;
+  } else if (salBox) {
+    salBox.style.display = 'none';
+  }
+
+  renderUpgradeBay();
+  syncHeader();
+
+  const againBtn = document.getElementById('againBtn');
+  if (againBtn) {
+    if (mode === 'expedition' && newlyUnlockedZone && newlyUnlockedZone !== 'hadal') {
+      againBtn.textContent = `Dive Zone ${R.ZONES[newlyUnlockedZone].index}`;
+    } else {
+      againBtn.textContent = mode === 'expedition' ? 'Next dive' : 'New daily seed';
+    }
+  }
 
   const launches = Math.max(0, path.length - 1);
   document.getElementById('scSub').innerHTML = `
@@ -748,15 +1403,15 @@ function finish(reason) {
     <dt>Target depth</dt><dd>${m(f.targetD)} m</dd>
     <dt>True abyss</dt><dd>${m(f.best.d)} m</dd>
     <dt>Launches / Sonar</dt><dd>${launches} / ${sweeps.length}</dd>
-    <dt>Hull / Fuel left</dt><dd>${hull}/${S.hullMax}${hull === S.hullMax ? ' (Clean)' : ''} / ${battery}%</dd>
+    <dt>Hull / Fuel left</dt><dd>${hull}/${spec.hullMax}${hull === spec.hullMax ? ' (Clean)' : ''} / ${battery}%</dd>
   `;
 
   drawSparkline();
 
   const gap = Math.max(0, m(f.targetD) - m(best.d));
   document.getElementById('endWhy').textContent = won
-    ? `Cleared target in ${launches} launches with ${hull}/${S.hullMax} Hull and ${hull}/${S.hullMax} hull, ${battery}% fuel left. ${R.TERRAINS[terrainId].why}`
-    : (reason === 'hull' ? `Hull breached after ${launches} launches (${gap} m short of target). ` : `Fell ${gap} m short of target. `) + R.TERRAINS[terrainId].why;
+    ? `Cleared target in ${launches} launches with ${hull}/${spec.hullMax} Hull and ${battery}% fuel left. ${Z.why}`
+    : (reason === 'hull' ? `Hull breached after ${launches} launches (${gap} m short of target). ` : `Stopped ${gap} m short of target. `) + Z.why;
 
   const gdLast = optPaths.gd.at(-1), momLast = optPaths.mom.at(-1), msLast = optPaths.ms.at(-1);
   const gdBestM = Math.max(...optPaths.gd.map(p => m(p.d)));
@@ -769,37 +1424,156 @@ function finish(reason) {
     <div class="opt-row"><span class="opt-dot" style="background:${AQUA}"></span><span>Multi-Start (4x)</span><b style="color:${msLast.cleared ? GOLD : AQUA}">${msBestM} m (${msLast.cleared ? 'cleared' : 'failed'})</b><span>${msSteps} steps</span></div>
   `;
 
-  if (won) { if (mode === 'today') { recordDailyWin(new Date().toISOString().slice(0, 10)); syncStreakBadge(); } beep(520, .18, .06, 'triangle', 780); }
+  if (won) { if (mode === 'daily') { recordDailyWin(new Date().toISOString().slice(0, 10)); syncStreakBadge(); } beep(520, .18, .06, 'triangle', 780); }
   else beep(240, .24, .05, 'sawtooth', 140);
   draw();
 }
 
-function land(pt, cost, wasSurge, dir, reefHit, glideMul, hullDamage = 0, driftMag = 0, segPts = null) {
+function land(fl) {
+  const {
+    b: pt, cost, surge: wasSurge, overcharged: wasOver, toolActive, ramTriggered, apexTriggered,
+    bounced, boreCarved, chargeBlasted, shatteredCount = 0, maelstromSkim, maelstromTrapped,
+    collectedCaches = [], magmaErupted, magmaHit, plumeHit, pressurePenalty = 0,
+    stalkersSlainCount = 0, stalkerBite, leviathanSevered, leviathanBite,
+    rodeCurrent, dynamoFuel, dir, reefHit, glideMul, hullDamage = 0, driftMag = 0, pathPts: segPts = null
+  } = fl;
+  if (toolActive) { toolLeft = Math.max(0, toolLeft - 1); toolArmed = false; }
   battery = Math.max(0, battery - cost);
   if (wasSurge) { surgeLeft = Math.max(0, surgeLeft - 1); surgeArmed = false; }
+  if (wasOver) { overchargeLeft = Math.max(0, overchargeLeft - 1); }
+  if (ramTriggered) { ramLeft = Math.max(0, ramLeft - 1); }
+  if (rodeCurrent && !reefHit) { currentRides += 1; }
+  if (dynamoFuel > 0) { battery = Math.min(spec.batteryMax, battery + dynamoFuel); }
   if (hullDamage > 0) {
     hull = Math.max(0, hull - hullDamage);
     hullFlashT0 = performance.now();
     shakeT0 = hullFlashT0;
+    chain = 0;
   }
+
+  // Repaint floor immediately if Drill Hull bored a tunnel or a Fractured Seam shattered!
+  if (boreCarved || chargeBlasted || shatteredCount > 0) {
+    const resPx = Math.round(Math.min(Math.max(M.s, 480) * Math.min(devicePixelRatio || 1, 2), 920));
+    floorImg = paintFloorTo(f, resPx);
+  }
+
+  let stuntMsg = '';
+  let stuntCol = GOLD;
+  if (shatteredCount > 0) {
+    bonusSalvage += shatteredCount * 18;
+    chain += 1;
+    stuntMsg = `Seam shattered! (+${shatteredCount * 18} Sal)`;
+  }
+  if (boreCarved || chargeBlasted) {
+    bonusSalvage += 15;
+    exp.tunnelsCarved = (exp.tunnelsCarved || 0) + 1;
+    if (exp.tunnelsCarved >= 3) grantFeat('tunnel_rat');
+    stuntMsg = chargeBlasted ? 'Depth Charge crater! (+15 Sal)' : 'Bore Tunnel carved! (+15 Sal)';
+  }
+  const cMul = spec.hunter ? 2 : 1;
+  if (stalkersSlainCount > 0) {
+    const sc = stalkersSlainCount * 65 * cMul;
+    bonusSalvage += sc; chain += 1;
+    grantFeat('first_blood');
+    stuntMsg = `Stalker slain! (+${sc} Sal)`; stuntCol = GOLD;
+  }
+  if (leviathanSevered) {
+    const lc = 120 * cMul;
+    bonusSalvage += lc; chain += 2;
+    grantFeat('leviathan');
+    stuntMsg = `Leviathan scale severed! (+${lc} Sal)`; stuntCol = GOLD;
+  }
+  if (magmaErupted) {
+    bonusSalvage += 45;
+    chain += 1;
+    stuntMsg = 'Magma Eruption! (+45 Sal)';
+  }
+  if (maelstromSkim) {
+    bonusSalvage += 10;
+    chain += 1;
+    if (!stuntMsg) { stuntMsg = 'Maelstrom Slingshot! (+10 Sal)'; stuntCol = LILAC; }
+  }
+  if (bounced) {
+    if (!stuntMsg) { stuntMsg = 'Ricochet bank shot! (+18% spd)'; stuntCol = GOLD; }
+  }
+  if (plumeHit) {
+    overchargeLeft = Math.min(2, overchargeLeft + 1);
+    f.plumes = [];
+    stuntMsg = 'Steam Plume! (+1 Overcharge)';
+  }
+  if (collectedCaches.length) {
+    for (const ci of collectedCaches) {
+      const ch = f.caches[ci];
+      if (!ch) continue;
+      bonusSalvage += Math.round(ch.sal * (spec.module === 'magnet' ? 1.3 : 1));
+      if (ch.perk === 'hull' && hull < spec.hullMax) { hull += 1; divePerkLabel = 'Hull Patch (+1 Hull)'; }
+      else if (ch.perk === 'fuel') { battery = Math.min(spec.batteryMax, battery + 22); divePerkLabel = 'Reserve Cell (+22% fuel)'; }
+      else if (ch.perk === 'sonar') { sonarLeft += 1; divePerkLabel = 'Sonar Buoy (+1 Sonar)'; }
+      else if (ch.perk === 'tool') { toolLeft += 1; divePerkLabel = 'Tool Cell (+1 Tool)'; }
+      else { diveReachBonus += 0.15; spec = buildSpec(); divePerkLabel = 'Turbo Fin (+15% reach)'; }
+      stuntMsg = `Sunken Cache! +${ch.sal} Sal · ${divePerkLabel}`;
+    }
+  }
+
   lastDir = reefHit ? null : dir;
   const p = { x: pt.x, y: pt.y, d: R.depth(f, pt.x, pt.y), segPts: segPts || null };
   path.push(p);
   if (!best || p.d > best.d) best = p;
   const now = performance.now();
-  rip = { x: p.x, y: p.y, t0: now, col: reefHit ? CORAL : p.d >= f.targetD ? GOLD : AQUA };
-  if (reefHit) {
-    const wName = terrainId === 'clear' ? 'Ridge impact' : terrainId === 'canyons' ? 'Canyon wall impact' : 'Coral reef impact';
-    toast = { text: `${wName} (-1 Hull, ${hull}/${S.hullMax} left)`, x: p.x, y: p.y, t0: now, col: CORAL };
-    spawnSparks(p.x, p.y, 14, CORAL, 0.11, 560);
+  rip = { x: p.x, y: p.y, t0: now, col: (reefHit || magmaHit) ? CORAL : p.d >= f.targetD ? GOLD : AQUA };
+  if (reefHit || magmaHit || stalkerBite || leviathanBite) {
+    const wName = leviathanBite ? 'Leviathan strike' : stalkerBite ? 'Stalker ambush (-12% fuel)' : magmaHit ? 'Magma Fissure burn' : terrainId === 'clear' ? 'Ridge impact' : terrainId === 'canyons' ? 'Canyon wall impact' : terrainId === 'caldera' ? 'Basalt ridge impact' : terrainId === 'hadal' ? 'Hadal barrier impact' : 'Coral reef impact';
+    toast = { text: `${wName} (-${hullDamage} Hull, ${hull}/${spec.hullMax} left)`, x: p.x, y: p.y, t0: now, col: CORAL };
+    spawnSparks(p.x, p.y, 16, CORAL, 0.12, 580);
     beep(145, .20, .07, 'sawtooth', 85);
     setTimeout(() => beep(110, .15, .05, 'triangle', 70), 70);
+  } else if (stuntMsg) {
+    toast = { text: stuntMsg, x: p.x, y: p.y, t0: now, col: stuntCol };
+    spawnSparks(p.x, p.y, 16, stuntCol, 0.11, 620);
+    beep(540, .14, .055, 'triangle', 840);
+  } else if (ramTriggered) {
+    shakeT0 = now;
+    toast = { text: 'Ramming Prow! Wall smashed (0 Hull)', x: p.x, y: p.y, t0: now, col: GOLD };
+    spawnSparks(p.x, p.y, 18, GOLD, 0.13, 620);
+    beep(210, .18, .06, 'triangle', 420);
+  } else if (maelstromTrapped) {
+    toast = { text: 'Maelstrom eye stall (-8% fuel)', x: p.x, y: p.y, t0: now, col: CORAL };
+  } else if (dynamoFuel > 0) {
+    toast = { text: `+${dynamoFuel}% Current Fuel`, x: p.x, y: p.y, t0: now, col: AQUA };
+  } else if (apexTriggered) {
+    toast = { text: '+15% Apex Boost', x: p.x, y: p.y, t0: now, col: GOLD };
+  } else if (pressurePenalty > 0) {
+    toast = { text: 'Crush Pressure (-3% fuel in shallows)', x: p.x, y: p.y, t0: now, col: LILAC };
   } else if (glideMul > 1.04) {
     toast = { text: `+${Math.round((glideMul - 1) * 100)}% canyon glide`, x: p.x, y: p.y, t0: now, col: AQUA };
-  } else if (driftMag > 0.032) {
-    toast = { text: `Current drift (${Math.round(driftMag * 1000)}m)`, x: p.x, y: p.y, t0: now, col: AQUA };
+  } else if (rodeCurrent) {
+    toast = { text: 'Current ride (+8 Salvage)', x: p.x, y: p.y, t0: now, col: AQUA };
   }
+
   const boosted = hull > 0 ? checkRefills(p) : false;
+  if (boosted) chain += 1;
+  if (chain > maxChain) maxChain = chain;
+  if (chain >= 4) grantFeat('chain4');
+  spec = buildSpec();
+
+  // Turn-based ecology tick: Stalkers & Leviathans advance along their patrol routes!
+  R.stepCreatures(f);
+
+  if (f.plumes && f.plumes.length) {
+    f.plumes = f.plumes.filter(pl => { pl.ttl -= 1; return pl.ttl > 0; });
+  }
+
+  const launches = Math.max(0, path.length - 1);
+  if ((zoneId === 'zone4' || zoneId === 'zone5') && launches > 0 && launches % 3 === 0 && hull > 0) {
+    if (zoneId === 'zone5') { R.shiftCurrents(f, 0.38); cachedCurKey = ''; }
+    if (zoneId === 'zone4' || f.hadalTier >= 3) R.spawnSteamPlume(f, launches);
+    if (!boosted && !stuntMsg) toast = { text: zoneId === 'zone5' ? 'Hadal tremor! Currents shifted!' : 'Caldera Steam Plume erupted!', x: p.x, y: p.y, t0: now, col: LILAC };
+  }
+
+  // Trigger 1-of-3 Mid-Dive Augment Draft once per dive at 50% Target Depth!
+  if (mode === 'expedition' && !augDrafted && hull > 0 && best && best.d >= f.targetD * 0.52 && best.d < f.targetD) {
+    setTimeout(() => openAugmentDraft(), 260);
+  }
   Lkey = '';
 
   if (hull <= 0) {
@@ -812,18 +1586,23 @@ function land(pt, cost, wasSurge, dir, reefHit, glideMul, hullDamage = 0, driftM
   if (hit) { foundExact = true; finish('found'); return; }
   if (!reefHit) beep(280 + p.d * 360, .12, .05, 'triangle');
 
-  if (battery < S.minLaunchCost) {
-    finish(best.d >= f.targetD ? 'won' : 'battery');
-    return;
+  if (battery < S.minLaunchCost && overchargeLeft <= 0) {
+    if (spec.emergencySurge && surgeLeft > 0) {
+      surgeArmed = true;
+      toast = { text: 'Emergency Surge armed (0% fuel)!', x: p.x, y: p.y, t0: now, col: GOLD };
+    } else {
+      finish(best.d >= f.targetD ? 'won' : 'battery');
+      return;
+    }
   }
-  updateHUD(0, boosted);
+  updateHUD(0, boosted || dynamoFuel > 0);
   draw();
 }
 
 function fireSonar(targetPt) {
   if (over || !sonarArmed || sonarLeft <= 0 || battery < S.sonarCost) return;
   const cur = path.at(-1);
-  const sw = R.sonarSweep(f, cur, targetPt);
+  const sw = R.sonarSweep(f, cur, targetPt, spec);
   if (!sw) return;
   sw.t0 = performance.now();
   sweeps.push(sw);
@@ -833,14 +1612,17 @@ function fireSonar(targetPt) {
   sonarArmed = false;
   hoverPt = null;
   cv.classList.remove('sonar');
-  const ang = Math.atan2(sw.b.y - sw.a.y, sw.b.x - sw.a.x);
   for (let k = 0; k < 2; k++) {
-    vfxRings.push({ x: sw.a.x, y: sw.a.y, r0: 10, r1: wScale() * S.sonarLen, col: AQUA, t0: sw.t0 + k * 100, dur: 580, w: 2.1 - k * 0.5, arcAng: sw.ang, arcHalf: S.sonarHalfAng });
+    vfxRings.push({ x: sw.a.x, y: sw.a.y, r0: 10, r1: wScale() * sonarRange(), col: AQUA, t0: sw.t0 + k * 100, dur: 580, w: 2.1 - k * 0.5, arcAng: sw.ang, arcHalf: S.sonarHalfAng });
   }
   playSonarSfx(sw);
-  if (battery < S.minLaunchCost && best.d < f.targetD) {
-    finish('battery');
-    return;
+  if (battery < S.minLaunchCost && overchargeLeft <= 0) {
+    if (spec.emergencySurge && surgeLeft > 0) {
+      surgeArmed = true;
+    } else if (best.d < f.targetD) {
+      finish('battery');
+      return;
+    }
   }
   updateHUD();
   requestAnimationFrame(draw);
@@ -887,15 +1669,16 @@ function drawArrow(pt, alpha = 1, lenMin = 12) {
 
 function drawHydrophoneRing(cur, now) {
   const cx_ = wx(cur.x), cy_ = wy(cur.y);
-  const rad = S.maxStep * wScale();
+  const rad = spec.maxStep * wScale();
   const arcs = R.hydrophoneArcs(f, cur, tappedVents);
   const pulse = .78 + .22 * Math.sin(now / 700);
+  const activeMul = surgeArmed ? S.surgeMul : overchargeLeft > 0 ? S.overchargeMul : 1;
   g.save();
   // Base faint reach / hydrophone ring
-  g.strokeStyle = surgeArmed ? 'rgba(246,197,92,.62)' : 'rgba(74,230,200,.24)';
-  g.lineWidth = surgeArmed ? 1.6 : 1.1;
+  g.strokeStyle = (surgeArmed || overchargeLeft > 0) ? 'rgba(246,197,92,.62)' : 'rgba(74,230,200,.24)';
+  g.lineWidth = (surgeArmed || overchargeLeft > 0) ? 1.6 : 1.1;
   g.setLineDash([4, 5]);
-  g.beginPath(); g.arc(cx_, cy_, (surgeArmed ? S.maxStep * S.surgeMul : S.maxStep) * wScale(), 0, TAU); g.stroke();
+  g.beginPath(); g.arc(cx_, cy_, spec.maxStep * activeMul * wScale(), 0, TAU); g.stroke();
   g.setLineDash([]);
 
   // Clean gold bearing arcs on the reach ring (no spiky ticks or double rings)
@@ -951,7 +1734,8 @@ function rebuildLightMask(now) {
     const q = L.getContext('2d');
     q.clearRect(0, 0, Lsz, Lsz);
     if (!over) {
-      const rLand = (S.lightRadius / WS) * Lsz;
+      const lrScale = ((f && f.zoneId === 'zone5' && f.hadalTier >= 8) ? 0.82 : (f && f.zoneId === 'zone5' && f.hadalTier >= 5) ? 0.88 : 1.0) * (spec && spec.deepBeam ? 1.35 : 1.0);
+      const rLand = ((S.lightRadius * lrScale) / WS) * Lsz;
       const rCorr = (S.corridorRadius / WS) * Lsz;
       for (let i = 0; i < path.length; i++) {
         disc(q, (path[i].x / WS) * Lsz, (path[i].y / WS) * Lsz, rLand, 1);
@@ -1166,7 +1950,7 @@ function draw() {
   const now = performance.now();
   if (fly && (now - fly.t0) >= 260) {
     const fl = fly; fly = null;
-    land(fl.b, fl.cost, fl.surge, fl.dir, fl.reefHit, fl.glideMul, fl.hullDamage, fl.driftMag, fl.pathPts);
+    land(fl);
     return;
   }
 
@@ -1320,7 +2104,7 @@ function draw() {
       if (sonarArmed && hoverPt) {
         const cx_ = wx(cur.x), cy_ = wy(cur.y);
         const dx = hoverPt.x - cur.x, dy = hoverPt.y - cur.y;
-        const angH = Math.atan2(dy, dx), sR = S.sonarLen * wScale();
+        const angH = Math.atan2(dy, dx), sR = sonarRange() * wScale();
         const half = S.sonarHalfAng;
         g.save();
         g.beginPath(); g.rect(M.x, M.y, M.s, M.s); g.clip();
@@ -1341,11 +2125,14 @@ function draw() {
 
       if (drag) {
         const canSeeCur = (x, y) => isPointRevealed({ x, y });
-        const resWall = R.resolveLaunch(f, cur, drag.pull, { surge: surgeArmed, prevDir: lastDir, canSeeCurrent: canSeeCur });
+        const useOver = overchargeLeft > 0 && !surgeArmed;
+        const useEmerg = surgeArmed && isEmergencyReady();
+        const lOpts = { surge: surgeArmed, overcharged: useOver, emergencySurge: useEmerg, ramReady: ramLeft > 0, toolActive: toolArmed ? spec.tool : null, spec, prevDir: lastDir, canSeeCurrent: canSeeCur, previewOnly: true };
+        const resWall = R.resolveLaunch(f, cur, drag.pull, lOpts);
         const showWallStop = resWall.reefHit && isPointRevealed(resWall.pt);
-        const res = showWallStop ? resWall : R.resolveLaunch(f, cur, drag.pull, { surge: surgeArmed, prevDir: lastDir, canSeeCurrent: canSeeCur, ignoreWalls: true });
+        const res = showWallStop ? resWall : R.resolveLaunch(f, cur, drag.pull, Object.assign({}, lOpts, { ignoreWalls: true }));
         const prevPt = res.pt;
-        const prevCost = showWallStop ? res.cost : R.fuelCost(res.usedDist, surgeArmed, res.glideDiscount);
+        const prevCost = showWallStop ? res.cost : R.fuelCost(res.usedDist, surgeArmed, res.glideDiscount, spec, useOver, useEmerg);
         const canAfford = prevCost <= battery;
         const tx = wx(prevPt.x), ty = wy(prevPt.y);
         const cx_ = wx(cur.x), cy_ = wy(cur.y);
@@ -1357,7 +2144,7 @@ function draw() {
         g.beginPath(); g.moveTo(cx_, cy_); g.lineTo(drag.px, drag.py); g.stroke();
         g.setLineDash([]);
         // Curved launch path (reflects revealed ocean currents) + chevrons
-        const lineCol = !canAfford ? ROSE : showWallStop ? CORAL : (surgeArmed || res.glideMul > 1.04) ? GOLD : AQUA;
+        const lineCol = !canAfford ? ROSE : showWallStop ? CORAL : (surgeArmed || useOver || res.glideMul > 1.04 || res.apexTriggered) ? GOLD : AQUA;
         g.strokeStyle = lineCol; g.lineWidth = 2.4;
         g.beginPath();
         res.pathPts.forEach((p, i) => i ? g.lineTo(wx(p.x), wy(p.y)) : g.moveTo(wx(p.x), wy(p.y)));
@@ -1379,6 +2166,12 @@ function draw() {
           g.beginPath(); g.arc(tx, ty, 12, 0, TAU); g.stroke();
           g.font = `700 11px ${FONT}`; g.fillStyle = CORAL; g.textAlign = 'center'; g.textBaseline = 'bottom';
           g.fillText((terrainId === 'clear' ? 'Ridge' : terrainId === 'canyons' ? 'Canyon' : 'Reef') + ' (-1 Hull)', tx, ty - 15);
+        } else if (res.bounced) {
+          g.font = `700 11px ${FONT}`; g.fillStyle = GOLD; g.textAlign = 'center'; g.textBaseline = 'bottom';
+          g.fillText('Ricochet (+18%)', tx, ty - 12);
+        } else if (res.maelstromSkim) {
+          g.font = `700 11px ${FONT}`; g.fillStyle = LILAC; g.textAlign = 'center'; g.textBaseline = 'bottom';
+          g.fillText('Maelstrom Slingshot!', tx, ty - 12);
         } else if (res.glideMul > 1.04) {
           g.font = `700 11px ${FONT}`; g.fillStyle = GOLD; g.textAlign = 'center'; g.textBaseline = 'bottom';
           g.fillText(`+${Math.round((res.glideMul - 1) * 100)}% glide` + (res.glideDiscount ? ` (-${res.glideDiscount}% fuel)` : ''), tx, ty - 12);
@@ -1390,12 +2183,12 @@ function draw() {
         g.strokeStyle = !canAfford ? ROSE : surgeArmed ? GOLD : '#eafaff'; g.lineWidth = 1.6;
         g.beginPath(); g.arc(drag.px, drag.py, 15, 0, TAU); g.stroke();
         dotOn(g, drag.px, drag.py, 2.5, '#fff');
-        const pillTxt = `-${prevCost}%`;
+        const pillTxt = prevCost === 0 ? 'FREE' : `-${prevCost}%`;
         g.font = `700 11.5px ${FONT}`;
         const pw = g.measureText(pillTxt).width + 12;
-        g.fillStyle = '#04182b'; g.strokeStyle = canAfford ? 'rgba(244,136,154,.72)' : ROSE; g.lineWidth = 1.2;
+        g.fillStyle = '#04182b'; g.strokeStyle = !canAfford ? ROSE : prevCost === 0 ? GOLD : 'rgba(244,136,154,.72)'; g.lineWidth = 1.2;
         g.beginPath(); g.roundRect(drag.px - pw / 2, drag.py - 36, pw, 20, 999); g.fill(); g.stroke();
-        g.fillStyle = !canAfford ? ROSE : surgeArmed ? GOLD : '#ffd7df';
+        g.fillStyle = !canAfford ? ROSE : (surgeArmed || prevCost === 0) ? GOLD : '#ffd7df';
         g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillText(pillTxt, drag.px, drag.py - 26);
         g.restore();
@@ -1412,6 +2205,183 @@ function draw() {
       g.beginPath(); g.arc(wx(rip.x), wy(rip.y), 6 + ez(k) * 34, 0, TAU); g.stroke(); g.restore();
       needAnim = true;
     } else rip = null;
+  }
+
+  // Carved Bore Tunnels & Shattered Seam channels
+  if (f.tunnels && f.tunnels.length) {
+    g.save();
+    g.strokeStyle = 'rgba(74,230,200,.42)'; g.lineWidth = 2.2; g.setLineDash([4, 4]);
+    for (const tn of f.tunnels) {
+      g.beginPath(); g.moveTo(wx(tn.ax), wy(tn.ay)); g.lineTo(wx(tn.bx), wy(tn.by)); g.stroke();
+    }
+    g.restore();
+  }
+  // Ricochet bounce sparks along path vertices
+  for (const p of path) {
+    if (!p.segPts) continue;
+    for (const sp of p.segPts) {
+      if (sp.bounce) {
+        g.save(); g.strokeStyle = GOLD; g.lineWidth = 1.6;
+        g.beginPath(); g.arc(wx(sp.x), wy(sp.y), 6.5, 0, TAU); g.stroke();
+        g.restore();
+      }
+    }
+  }
+  // v20 Ocean Floor Toys & Hazards (Maelstroms, Sunken Caches, Fractured Seams, Magma Fissures, Steam Plumes)
+  if (f.maelstroms && f.maelstroms.length) {
+    for (const ml of f.maelstroms) {
+      if (!over && !isPointRevealed(ml)) continue;
+      const mx = wx(ml.x), my = wy(ml.y), mr = ml.r * wScale();
+      const spin = (now * 0.0012 * ml.dir) % TAU;
+      g.save();
+      g.strokeStyle = 'rgba(184,146,255,.55)'; g.lineWidth = 1.6;
+      for (let k = 0; k < 3; k++) {
+        const a0 = spin + (k * TAU) / 3;
+        g.beginPath(); g.arc(mx, my, mr, a0, a0 + 1.15); g.stroke();
+      }
+      g.strokeStyle = 'rgba(74,230,200,.45)'; g.lineWidth = 1.2;
+      g.beginPath(); g.arc(mx, my, mr * 0.68, -spin, -spin + 3.6); g.stroke();
+      g.fillStyle = 'rgba(14,8,34,.55)';
+      g.beginPath(); g.arc(mx, my, mr * 0.36, 0, TAU); g.fill();
+      g.restore();
+    }
+  }
+  if (f.fractures && f.fractures.length) {
+    for (const fr of f.fractures) {
+      if (fr.broken) continue;
+      if (!over && !isPointRevealed(fr)) continue;
+      const fx = wx(fr.x), fy = wy(fr.y);
+      const ca = Math.cos(fr.ang), sa = Math.sin(fr.ang);
+      g.save();
+      g.strokeStyle = GOLD; g.lineWidth = 2.2;
+      g.beginPath();
+      g.moveTo(fx - ca * 14, fy - sa * 14);
+      g.lineTo(fx - sa * 4, fy + ca * 4);
+      g.lineTo(fx + sa * 4, fy - ca * 4);
+      g.lineTo(fx + ca * 14, fy + sa * 14);
+      g.stroke();
+      g.restore();
+    }
+  }
+  if (f.magmas && f.magmas.length) {
+    for (const mg of f.magmas) {
+      if (!over && !isPointRevealed(mg)) continue;
+      const gx = wx(mg.x), gy = wy(mg.y), gr = mg.r * wScale();
+      g.save();
+      g.fillStyle = 'rgba(255,78,86,.22)';
+      g.beginPath(); g.arc(gx, gy, gr, 0, TAU); g.fill();
+      g.strokeStyle = '#ff5a5f'; g.lineWidth = 1.8;
+      g.beginPath(); g.arc(gx, gy, gr * 0.72, 0, TAU); g.stroke();
+      dotOn(g, gx, gy, 3.5, '#ff8a8e');
+      g.restore();
+    }
+  }
+  if (f.plumes && f.plumes.length) {
+    for (const pl of f.plumes) {
+      const px_ = wx(pl.x), py_ = wy(pl.y), pr = pl.r * wScale();
+      g.save();
+      g.strokeStyle = GOLD; g.lineWidth = 1.8; g.setLineDash([4, 3]);
+      g.beginPath(); g.arc(px_, py_, pr, 0, TAU); g.stroke();
+      g.setLineDash([]);
+      g.font = `800 10px ${FONT}`; g.fillStyle = GOLD; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(`PLUME ${pl.ttl}t`, px_, py_);
+      g.restore();
+    }
+  }
+  if (f.caches && f.caches.length) {
+    const curPt = path.at(-1);
+    for (const ch of f.caches) {
+      if (ch.taken) continue;
+      const rev = over || isPointRevealed(ch);
+      const nearGlint = !rev && curPt && dist(curPt, ch) < (spec.module === 'magnet' ? 1.15 : 0.56);
+      if (!rev && !nearGlint) continue;
+      const cx_ = wx(ch.x), cy_ = wy(ch.y);
+      g.save();
+      g.globalAlpha = rev ? 0.95 : 0.45;
+      g.fillStyle = GOLD; g.strokeStyle = '#04182b'; g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(cx_, cy_ - 7); g.lineTo(cx_ + 6, cy_); g.lineTo(cx_, cy_ + 7); g.lineTo(cx_ - 6, cy_);
+      g.closePath(); g.fill(); g.stroke();
+      g.restore();
+    }
+  }
+
+  // Moving Angler Stalkers (Zone 2+)
+  if (f.stalkers && f.stalkers.length) {
+    const curPt = path.at(-1);
+    for (const st of f.stalkers) {
+      if (!st.alive) continue;
+      const rev = over || isPointRevealed(st) || st.stun > 0;
+      const lureGlint = !rev && curPt && dist(curPt, st) < 0.52;
+      if (!rev && !lureGlint) continue;
+      const sx_ = wx(st.x), sy_ = wy(st.y);
+      g.save();
+      if (!rev) {
+        // Eerie distant angler lure twinkle in the dark
+        g.globalAlpha = 0.55;
+        glowOn(g, sx_, sy_, 10, '#ff6a7a', 0.7);
+        dotOn(g, sx_, sy_, 2.4, '#ffd7df');
+      } else {
+        // Predicted 1-turn move arrow
+        if (st.stun <= 0 && !over) {
+          const nx = st.cx + Math.cos(st.ang + st.spd) * st.rad;
+          const ny = st.cy + Math.sin(st.ang + st.spd) * st.rad;
+          g.strokeStyle = 'rgba(255,106,122,.48)'; g.lineWidth = 1.3; g.setLineDash([3, 3]);
+          g.beginPath(); g.moveTo(sx_, sy_); g.lineTo(wx(nx), wy(ny)); g.stroke();
+          g.setLineDash([]);
+        }
+        const fangAng = st.ang + (st.spd >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
+        g.translate(sx_, sy_); g.rotate(fangAng);
+        g.fillStyle = st.stun > 0 ? '#7cd8ff' : '#e85d6f';
+        g.strokeStyle = '#04182b'; g.lineWidth = 1.5;
+        g.beginPath(); g.ellipse(0, 0, 9.5, 6.2, 0, 0, TAU); g.fill(); g.stroke();
+        // Dangling bioluminescent lure
+        g.strokeStyle = '#ffd57e'; g.lineWidth = 1.2;
+        g.beginPath(); g.moveTo(7, -2); g.quadraticCurveTo(13, -7, 15, -2); g.stroke();
+        dotOn(g, 15, -2, 2.3, st.stun > 0 ? '#7cd8ff' : GOLD);
+        dotOn(g, 4, -2, 1.6, '#fff');
+        if (st.stun > 0) {
+          g.rotate(-fangAng);
+          g.strokeStyle = '#7cd8ff'; g.lineWidth = 1.6;
+          g.beginPath(); g.arc(0, 0, 14, 0, TAU); g.stroke();
+          g.font = `800 9px ${FONT}`; g.fillStyle = '#7cd8ff'; g.textAlign = 'center';
+          g.fillText(`STUN ${st.stun}t`, 0, -17);
+        }
+      }
+      g.restore();
+    }
+  }
+
+  // Segmented Abyssal Leviathans (Zone 3+)
+  if (f.leviathans && f.leviathans.length) {
+    for (const lv of f.leviathans) {
+      if (!lv.segs || !lv.segs.length) continue;
+      const anyRev = over || lv.stun > 0 || lv.segs.some(sg => isPointRevealed(sg));
+      if (!anyRev) continue;
+      g.save();
+      // Connecting spine
+      g.strokeStyle = lv.stun > 0 ? 'rgba(124,216,255,.65)' : 'rgba(184,146,255,.72)';
+      g.lineWidth = 5; g.lineCap = 'round';
+      g.beginPath();
+      lv.segs.forEach((sg, idx) => idx ? g.lineTo(wx(sg.x), wy(sg.y)) : g.moveTo(wx(sg.x), wy(sg.y)));
+      g.stroke();
+      // Tail segments (gold weak-spot glow if unsevered!)
+      for (let k = lv.segs.length - 1; k >= 0; k--) {
+        const sg = lv.segs[k];
+        const px_ = wx(sg.x), py_ = wy(sg.y);
+        const isHead = k === 0;
+        const isWeak = k >= 2 && !lv.severed;
+        const rad = isHead ? 10.5 : (9 - k * 1.1);
+        g.fillStyle = lv.stun > 0 ? '#7cd8ff' : isHead ? '#ff4e66' : isWeak ? GOLD : '#9a78e8';
+        g.strokeStyle = '#04182b'; g.lineWidth = 1.6;
+        g.beginPath(); g.arc(px_, py_, rad, 0, TAU); g.fill(); g.stroke();
+        if (isHead) {
+          dotOn(g, px_ - 3, py_ - 2, 1.8, '#fff');
+          dotOn(g, px_ + 3, py_ - 2, 1.8, '#fff');
+        }
+      }
+      g.restore();
+    }
   }
 
   if (!over && tappedVents.length) {
@@ -1618,13 +2588,16 @@ cv.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   drag.px = pt.x; drag.py = pt.y;
   const cur = path.at(-1);
-  const maxS = S.maxStep * (surgeArmed ? S.surgeMul : 1);
+  const useOver = overchargeLeft > 0 && !surgeArmed;
+  const useEmerg = surgeArmed && isEmergencyReady();
+  const mul = surgeArmed ? S.surgeMul : useOver ? S.overchargeMul : 1;
+  const maxS = spec.maxStep * mul;
   let dx = (drag.ox - pt.x) / wScale(), dy = (drag.oy - pt.y) / wScale();
   const l = Math.hypot(dx, dy);
   if (l > maxS) { dx = dx / l * maxS; dy = dy / l * maxS; }
   drag.pull = { x: dx, y: dy };
-  const res = R.resolveLaunch(f, cur, drag.pull, { surge: surgeArmed, prevDir: lastDir, canSeeCurrent: (x, y) => isPointRevealed({ x, y }) });
-  const prevCost = (res.reefHit && isPointRevealed(res.pt)) ? res.cost : R.fuelCost(res.usedDist, surgeArmed, res.glideDiscount);
+  const res = R.resolveLaunch(f, cur, drag.pull, { surge: surgeArmed, overcharged: useOver, emergencySurge: useEmerg, ramReady: ramLeft > 0, toolActive: toolArmed ? spec.tool : null, spec, prevDir: lastDir, canSeeCurrent: (x, y) => isPointRevealed({ x, y }), previewOnly: true });
+  const prevCost = (res.reefHit && isPointRevealed(res.pt)) ? res.cost : R.fuelCost(res.usedDist, surgeArmed, res.glideDiscount, spec, useOver, useEmerg);
   updateHUD(l > 0.01 ? prevCost : 0);
   draw();
 });
@@ -1637,11 +2610,13 @@ function endDrag(e) {
   const l = Math.hypot(d0.pull.x, d0.pull.y);
   if (l < 0.014) { draw(); return; }
   const cur = path.at(-1);
-  const res = R.resolveLaunch(f, cur, d0.pull, { surge: surgeArmed, prevDir: lastDir });
-  const prevCost = (res.reefHit && isPointRevealed(res.pt)) ? res.cost : R.fuelCost(res.usedDist, surgeArmed, res.glideDiscount);
+  const useOver = overchargeLeft > 0 && !surgeArmed;
+  const useEmerg = surgeArmed && isEmergencyReady();
+  const res = R.resolveLaunch(f, cur, d0.pull, { surge: surgeArmed, overcharged: useOver, emergencySurge: useEmerg, ramReady: ramLeft > 0, toolActive: toolArmed ? spec.tool : null, spec, prevDir: lastDir });
+  const prevCost = (res.reefHit && isPointRevealed(res.pt)) ? res.cost : R.fuelCost(res.usedDist, surgeArmed, res.glideDiscount, spec, useOver, useEmerg);
   if (prevCost > battery) { beep(180, .12, .04, 'sawtooth'); draw(); return; }
   const nowLaunch = performance.now();
-  if (res.surge) {
+  if (res.surge || res.overcharged) {
     shakeT0 = nowLaunch;
     vfxRings.push({ x: cur.x, y: cur.y, r0: 6, r1: 58, col: GOLD, t0: nowLaunch, dur: 520, w: 3.0 });
     vfxRings.push({ x: cur.x, y: cur.y, r0: 4, r1: 42, col: '#fff', t0: nowLaunch + 40, dur: 420, w: 1.8 });
@@ -1651,7 +2626,19 @@ function endDrag(e) {
   } else {
     beep(340, .11, .045, 'sine', 480);
   }
-  fly = { a: cur, b: res.pt, pathPts: res.pathPts, cost: res.cost, surge: res.surge, dir: res.dir, reefHit: res.reefHit, hullDamage: res.hullDamage, driftMag: res.driftMag, glideMul: res.glideMul, t0: nowLaunch };
+  fly = {
+    a: cur, b: res.pt, pathPts: res.pathPts, cost: res.cost,
+    surge: res.surge, overcharged: res.overcharged, emergencySurge: res.emergencySurge, toolActive: res.toolActive,
+    chargeBlasted: res.chargeBlasted, stalkersSlainCount: res.stalkersSlainCount, stalkerBite: res.stalkerBite, leviathanSevered: res.leviathanSevered, leviathanBite: res.leviathanBite,
+    ramTriggered: res.ramTriggered, apexTriggered: res.apexTriggered,
+    bounced: res.bounced, boreCarved: res.boreCarved, shatteredCount: res.shatteredCount,
+    maelstromSkim: res.maelstromSkim, maelstromTrapped: res.maelstromTrapped,
+    collectedCaches: res.collectedCaches, magmaErupted: res.magmaErupted, magmaHit: res.magmaHit,
+    plumeHit: res.plumeHit, pressurePenalty: res.pressurePenalty,
+    rodeCurrent: res.rodeCurrent, dynamoFuel: res.dynamoFuel,
+    dir: res.dir, reefHit: res.reefHit, hullDamage: res.hullDamage,
+    driftMag: res.driftMag, glideMul: res.glideMul, t0: nowLaunch
+  };
   requestAnimationFrame(draw);
 }
 cv.addEventListener('pointerup', endDrag);
@@ -1669,9 +2656,38 @@ document.getElementById('sonarBtn').onclick = () => {
 };
 
 document.getElementById('surgeBtn').onclick = () => {
-  if (over || surgeLeft <= 0 || battery < S.costBase + S.surgeExtraCost) return;
+  const emerg = isEmergencyReady();
+  if (over || surgeLeft <= 0 || (!emerg && battery < S.costBase + S.surgeExtraCost)) return;
   surgeArmed = !surgeArmed;
-  if (surgeArmed) { sonarArmed = false; cv.classList.remove('sonar'); beep(280, .14, .05, 'triangle', 540); }
+  if (surgeArmed) { sonarArmed = false; toolArmed = false; cv.classList.remove('sonar'); beep(280, .14, .05, 'triangle', 540); }
+  updateHUD(0);
+  requestAnimationFrame(draw);
+};
+
+document.getElementById('toolBtn').onclick = () => {
+  if (over || toolLeft <= 0 || fly) return;
+  if (spec.tool === 'grapnel') {
+    const cur = path.at(-1);
+    const tgt = R.findGrapnelTarget(f, cur, tappedVents);
+    if (!tgt) return;
+    toolLeft = Math.max(0, toolLeft - 1);
+    overchargeLeft = Math.min(2, overchargeLeft + 1);
+    const nowL = performance.now();
+    vfxRings.push({ x: cur.x, y: cur.y, r0: 6, r1: 48, col: GOLD, t0: nowL, dur: 460, w: 2.4 });
+    beep(460, .14, .055, 'triangle', 920);
+    const cachesHit = [];
+    if (f.caches) f.caches.forEach((c, ci) => { if (!c.taken && dist(c, tgt) < 0.08) { c.taken = true; cachesHit.push(ci); } });
+    fly = {
+      a: cur, b: { x: tgt.x, y: tgt.y }, pathPts: [cur, { x: tgt.x, y: tgt.y }], cost: 0,
+      surge: false, overcharged: false, emergencySurge: false, toolActive: null,
+      collectedCaches: cachesHit, dir: null, reefHit: false, hullDamage: 0, driftMag: 0, glideMul: 1, t0: nowL
+    };
+    updateHUD(0);
+    requestAnimationFrame(draw);
+    return;
+  }
+  toolArmed = !toolArmed;
+  if (toolArmed) { sonarArmed = false; surgeArmed = false; cv.classList.remove('sonar'); beep(540, .12, .045, 'triangle', 760); }
   updateHUD(0);
   requestAnimationFrame(draw);
 };
@@ -1681,12 +2697,20 @@ document.getElementById('surfaceBtn').onclick = () => {
   finish(best && best.d >= f.targetD ? 'won' : 'surface');
 };
 
-document.getElementById('againBtn').onclick = () => { pracN++; mode = 'practice'; startDive(); };
+document.getElementById('againBtn').onclick = () => {
+  if (mode === 'expedition' && newlyUnlockedZone && newlyUnlockedZone !== 'hadal' && R.ZONES[newlyUnlockedZone]) {
+    zoneId = newlyUnlockedZone;
+  }
+  pracN++;
+  startDive();
+};
 document.getElementById('retryBtn').onclick = () => startDive(currentSeed);
 document.getElementById('copyBtn').onclick = () => {
   const launches = Math.max(0, path.length - 1);
-  const status = foundExact ? 'Abyss found' : won ? 'Target reached' : endReason === 'hull' ? 'Hull breached' : 'Target missed';
-  const txt = `Deepest Point (${R.TERRAINS[terrainId].name}) | ${status} | ${m(best.d)}m / ${m(f.targetD)}m target (${m(f.best.d)}m abyss) | ${launches} launches, ${sweeps.length} sonar, ${battery}% fuel left`;
+  const status = foundExact ? 'Abyss found' : won ? 'Zone cleared' : endReason === 'hull' ? 'Hull breached' : 'Surfaced';
+  const Z = R.ZONES[zoneId];
+  const salTxt = lastSalvage ? ` | +${lastSalvage.total} Salvage` : '';
+  const txt = `Deepest Point (${Z.subtitle}) | ${status} | ${m(best.d)}m / ${m(f.targetD)}m target (${m(f.best.d)}m abyss) | ${launches} launches, ${sweeps.length} sonar${salTxt}`;
   navigator.clipboard?.writeText(txt).then(() => {
     const b = document.getElementById('copyBtn');
     b.textContent = 'Copied';
@@ -1694,15 +2718,79 @@ document.getElementById('copyBtn').onclick = () => {
   }).catch(() => {});
 };
 
-document.getElementById('segToday').onclick = () => { mode = 'today'; startDive(); };
-document.getElementById('segPrac').onclick = () => { mode = 'practice'; pracN++; startDive(); };
+document.querySelectorAll('.htab').forEach(tb => {
+  tb.onclick = () => { hangarTab = tb.dataset.tab; renderUpgradeBay(); };
+});
+document.getElementById('upgList').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  if (b.dataset.upg) buyUpgrade(b.dataset.upg);
+  else if (b.dataset.oc) buyOverclock();
+  else if (b.dataset.chassis) selectChassis(b.dataset.chassis);
+  else if (b.dataset.mod) selectMod(b.dataset.mod);
+  else if (b.dataset.tool) selectTool(b.dataset.tool);
+  else if (b.dataset.module) selectModule(b.dataset.module);
+});
+
+document.getElementById('segExp').onclick = () => { mode = 'expedition'; startDive(); };
+document.getElementById('segDaily').onclick = () => { mode = 'daily'; startDive(); };
 document.getElementById('floorPick').addEventListener('click', e => {
-  const b = e.target.closest('button[data-t]');
-  if (!b) return;
-  terrainId = b.dataset.t;
-  mode = 'practice';
+  const b = e.target.closest('button[data-z]');
+  if (!b || b.disabled) return;
+  zoneId = b.dataset.z;
+  mode = 'expedition';
   pracN++;
   startDive();
+});
+
+let resetArmed = false;
+const resetBtn = document.getElementById('resetExpBtn');
+if (resetBtn) {
+  resetBtn.onclick = () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      resetBtn.textContent = 'Click again to reset';
+      setTimeout(() => { resetArmed = false; resetBtn.textContent = 'Reset expedition'; }, 3500);
+      return;
+    }
+    resetArmed = false;
+    resetBtn.textContent = 'Reset expedition';
+    exp = defaultExp();
+    saveExp();
+    zoneId = 'zone1';
+    mode = 'expedition';
+    helpDlg.close();
+    startDive();
+  };
+}
+
+const hangarDlg = document.getElementById('hangarDlg');
+let hangarDirty = false;
+function openHangarModal() {
+  if (mode !== 'expedition') return;
+  hangarDirty = false;
+  renderUpgradeBay();
+  hangarDlg.showModal();
+}
+function closeHangarModal() {
+  hangarDlg.close();
+  if (hangarDirty && !over && path.length <= 1) {
+    startDive(currentSeed);
+  }
+}
+document.getElementById('hangarNavBtn').onclick = openHangarModal;
+document.getElementById('hangarClose').onclick = closeHangarModal;
+document.getElementById('hangarOk').onclick = closeHangarModal;
+document.getElementById('hangarDlgList').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  hangarDirty = true;
+  if (b.dataset.upg) buyUpgrade(b.dataset.upg);
+  else if (b.dataset.oc) buyOverclock();
+  else if (b.dataset.chassis) selectChassis(b.dataset.chassis);
+  else if (b.dataset.mod) selectMod(b.dataset.mod);
+  else if (b.dataset.tool) selectTool(b.dataset.tool);
+  else if (b.dataset.module) selectModule(b.dataset.module);
 });
 
 const helpDlg = document.getElementById('helpDlg');
@@ -1723,6 +2811,8 @@ window.addEventListener('keydown', e => {
     document.getElementById('sonarBtn').click();
   } else if (e.key === '2' && !over) {
     document.getElementById('surgeBtn').click();
+  } else if (e.key === '3' && !over) {
+    document.getElementById('toolBtn').click();
   } else if ((e.key === 'r' || e.key === 'R') && over) {
     startDive(currentSeed);
   }
