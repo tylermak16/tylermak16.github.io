@@ -32,7 +32,8 @@
     { id: 'puffer', label: 'Puffer', page: 'index' },
     { id: 'turtle', label: 'Turtle', page: 'index' },
     { id: 'hamster', label: 'Hamster', page: 'about' },
-    { id: 'megalodon', label: 'Megalodon', page: 'underground' }
+    { id: 'megalodon', label: 'Megalodon', page: 'underground' },
+    { id: 'whaleshark', label: 'Whale Shark', page: 'index' }
   ];
   const BY_ID = Object.fromEntries(ALL.map((s) => [s.id, s]));
   const VISITS_KEY = 'tm_visits_v1';
@@ -153,7 +154,7 @@
       #tm-secret-drawer .hd-cnt{color:#ffcf70;font-variant-numeric:tabular-nums}
       #tm-secret-drawer .hd-x{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid #a3d5e038;border-radius:50%;background:transparent;color:#c2d3e4;font:600 16px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
       #tm-secret-drawer .hd-x:hover{border-color:#5bf4dc;color:#5bf4dc}
-      #tm-secret-drawer .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+      #tm-secret-drawer .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
       #tm-secret-drawer .sec-hd{display:flex;align-items:center;justify-content:space-between;margin:11px 0 7px;padding-top:9px;border-top:1px solid #a3d5e026;font-weight:650;font-size:12.5px}
       #tm-secret-drawer .grid.eggs{grid-template-columns:repeat(4,1fr)}
       #tm-secret-drawer .cell.egg-cell.got{border-color:#ffd66e88}
@@ -271,7 +272,8 @@
     orca: 'whats that Einstein?',
     puffer: 'its joever',
     megalodon: "I'm a Megaladon",
-    crab: "Hi, I'm Adam."
+    crab: "Hi, I'm Adam.",
+    whaleshark: 'Just think about it'
   };
   let fbLayer = null;
   let fbSpeechLayer = null;
@@ -400,7 +402,7 @@
     const [row, rw, rh, frames] = info.rows[name];
     const [sw, sh] = info.size;
     const isSm = innerWidth <= 800;
-    const k = isSm ? 1.2 : 1.8;
+    const k = name === 'whaleshark' ? (isSm ? 1.45 : 2.15) : (isSm ? 1.2 : 1.8);
     const w = Math.round(rw * k), h = Math.round(rh * k);
     const W = innerWidth, H = innerHeight;
     const yMin = isSm ? 92 : 100;
@@ -1343,7 +1345,8 @@
       '1gj6gg050yc': 'crab',
       'p1pvi4lya3': 'megalodon',
       's1y2pw1i23': 'mercat',
-      '2148wl2mqun': 'shark'
+      '2148wl2mqun': 'shark',
+      '1ftrmegx9jh': 'whaleshark'
     };
     const hashWord = (s) => {
       let a = 32282, b = 0x41c6ce57;
@@ -1534,6 +1537,16 @@
       } else if (name === 'megalodon') {
         tone('triangle', 115, 68, 0, 0.15, 0.9);
         tone('sine', 380, 640, 0.08, 0.12, 0.55);
+      } else if (name === 'whaleshark') {
+        // Potara defuse pop + confused boing + delayed magnetic refusion chime
+        tone('sine', 1240, 520, 0, 0.11, 0.85);
+        tone('triangle', 680, 1480, 0.03, 0.12, 0.65);
+        tone('sine', 340, 460, 0.42, 0.14, 0.5);
+        tone('sine', 520, 410, 0.56, 0.14, 0.45);
+        // Magnetic pull + refusion burst around 2.4s..3.05s
+        tone('sine', 420, 980, 2.35, 0.65, 0.45);
+        tone('triangle', 587, 1175, 2.98, 0.24, 0.75);
+        tone('sine', 880, 1760, 3.02, 0.28, 0.65);
       } else {
         tone('sine', 480, 720, 0, 0.11, 0.7);
       }
@@ -1811,6 +1824,12 @@
       new MutationObserver(() => {
         updateDiveLogFromMeter();
       }).observe(meter, { childList: true, characterData: true, subtree: true });
+      meter.style.cursor = 'pointer';
+      meter.style.pointerEvents = 'auto';
+      meter.addEventListener('click', (e) => {
+        spawnTapCue(e.clientX, e.clientY, 'star');
+        hit('depth_tap', 10, 'whaleshark', { persist: false, repeatable: true });
+      });
     }
 
     // Play species-specific sound when clicking any Friend on screen
