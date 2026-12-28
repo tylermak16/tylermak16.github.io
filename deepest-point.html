@@ -112,6 +112,17 @@
     .cond-note{font-size:11.5px;line-height:1.3}
     .hint-line,.spark-wrap{display:none}
   }
+
+  .hull-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 8px; border-radius:9px; background:rgba(7,26,44,.75); border:1px solid rgba(240,250,255,.09); font-size:11.5px; color:var(--muted); }
+  .hull-pips { display:flex; align-items:center; gap:5px; }
+  .hull-pip { width:16px; height:8px; border-radius:999px; background:var(--aqua); box-shadow:0 0 8px rgba(74,230,200,.45); transition:background .2s, box-shadow .2s, opacity .2s; }
+  .hull-pip.warn { background:var(--gold); box-shadow:0 0 8px rgba(246,197,92,.45); }
+  .hull-pip.crit { background:var(--coral); box-shadow:0 0 9px rgba(232,122,93,.65); }
+  .hull-pip.lost { background:rgba(240,250,255,.12); box-shadow:none; opacity:.45; }
+
+  .legend-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px 10px; padding:7px 9px; border-radius:9px; background:rgba(7,26,44,.55); border:1px solid rgba(240,250,255,.07); font-size:11px; color:var(--muted); }
+  .leg-item { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+  .leg-ic { display:inline-flex; align-items:center; justify-content:center; width:14px; font-weight:800; font-size:12px; }
 </style>
 </head>
 <body>
@@ -129,7 +140,7 @@
   <div id="playbar">
     <div class="hud-top">
       <div class="bat-wrap">
-        <div class="bat-top"><span>Fuel</span><b id="batVal">100%</b></div>
+        <div class="bat-top"><span>Fuel</span><b id="batVal">110%</b></div>
         <div class="bat-track"><div class="bat-fill" id="batFill"></div><div class="bat-preview" id="batPrev" style="width:0%"></div></div>
       </div>
       <div class="target-stat" id="targetStat">
@@ -137,12 +148,25 @@
         <span class="val" id="tgtVal">0 m <small>/ 880 m</small></span>
       </div>
     </div>
+    <div class="hull-row" id="hullRow">
+      <span>Hull Integrity</span>
+      <div class="hull-pips" id="hullPips" aria-label="Hull Integrity 3 of 3">
+        <span class="hull-pip"></span><span class="hull-pip"></span><span class="hull-pip"></span>
+      </div>
+      <b id="hullVal" style="color:#eafaff">3/3</b>
+    </div>
     <div class="action-row">
-      <button type="button" class="tool-btn" id="sonarBtn" aria-pressed="false">Sonar <span class="chg" id="sonarChg">4</span></button>
-      <button type="button" class="tool-btn" id="surgeBtn" aria-pressed="false">Surge <span class="chg" id="surgeChg">1</span></button>
+      <button type="button" class="tool-btn" id="sonarBtn" aria-pressed="false">Sonar <span class="chg" id="sonarChg">5</span></button>
+      <button type="button" class="tool-btn" id="surgeBtn" aria-pressed="false">Surge <span class="chg" id="surgeChg">2</span></button>
       <button class="pill" id="surfaceBtn" type="button" disabled>Surface</button>
     </div>
-    <p class="hint-line" id="hintLine">Tap deep vents (640m+) for +24% fuel and gold Seismic Bands. Ping Sonar into the overlap zone to confirm the Abyss.</p>
+    <p class="hint-line" id="hintLine">Pull back to launch. Tap deep vents (640m+) for fuel &amp; Seismic Bands; scout walls with Sonar.</p>
+    <div class="legend-grid" aria-label="Chart legend">
+      <span class="leg-item"><span class="leg-ic" style="color:#eafaff">&#8594;</span>Steeper slope</span>
+      <span class="leg-item"><span class="leg-ic" style="color:var(--gold)">&#9697;</span>Deep vent bearing</span>
+      <span class="leg-item"><span class="leg-ic" style="color:#5ceee0">&raquo;</span>Ocean current</span>
+      <span class="leg-item"><span class="leg-ic" style="color:var(--coral)">&#9679;</span>Wall (-1 Hull)</span>
+    </div>
   </div>
   <div id="end">
     <div id="verdict" class="verdict"></div>
@@ -165,9 +189,10 @@
 <dialog id="helpDlg" tabindex="-1" aria-labelledby="helpTitle">
   <div class="dlg-top"><h2 id="helpTitle">How to dive</h2><button class="xbtn" id="helpClose" type="button" aria-label="Close">&times;</button></div>
   <ul class="help-list">
-    <li><b>Single-Screen 1.6x1.6 Ocean &amp; Concave Fuel:</b> The entire ocean stays in view with zero zoom toggling. Bold full launches are 29% more fuel-efficient per distance than short hops, so commit to clean jumps across the sea.</li>
+    <li><b>2x Expedition Ocean (2.3x2.3) &amp; Concave Fuel:</b> Twice the ocean area on a single crisp chart with 110% expedition fuel. Bold full launches are 29% more fuel-efficient per distance than short hops.</li>
     <li><b>Approximate Seismic Bands:</b> Diving into any deep basin (640 m+) grants +24% fuel and draws a gold <b>Seismic Distance Band</b> around that vent. Tap two vents and their glowing overlap zone narrows where the Abyss hides without handing you a GPS pin.</li>
-    <li><b>Wall-Blocked Tiered Sonar (key 1):</b> 4 charges (-5% fuel). Fires a 60&deg; physical ray fan (range 0.66) that stops at shallow ridges and coral reefs, illuminates hit walls to reveal open lagoon channels, and reports the honest depth tier of unblocked water outside your current basin: Shallow, Deep vent (640m+), Blocked by wall, or Abyssal (Target+).</li>
+    <li><b>3 Hull Lives &amp; Wall Hazards:</b> Slamming into a volcanic ridge, canyon wall, or coral reef without Surge costs <b>1 Hull</b>. Lose all 3 Hull pips and your sub suffers a Hull Breach. Use <b>Surge (2 charges, key 2)</b> to vault walls cleanly with 0 Hull damage, or scout ahead with <b>Sonar (5 charges, key 1)</b>.</li>
+    <li><b>Ocean Currents:</b> Flowing turquoise stream bands physically boost or bend your slingshot trajectory. Ride downstream currents to save fuel, lead your angle across cross-currents to avoid crashing into walls, or use Surge to cut current drift by 75%.</li>
     <li><b>Hydrophone, Surge (key 2) &amp; Terrains:</b> Gold hydrophone arcs point toward untapped deep vents (with a soft dashed distant shimmer so you never hit a dead zone). Your single Surge (+6% fuel) boosts reach 1.65x and vaults volcanic ridges or coral reefs. On Canyons, aligned pulls build +34% free glide down the trunk and into the winning Y-branch arm.</li>
   </ul>
   <button class="pill go" id="helpOk" type="button">Dive</button>
@@ -191,7 +216,7 @@ const FONT = "'Plus Jakarta Sans',system-ui,sans-serif";
 const params = new URLSearchParams(location.search);
 let mode = params.get('terrain') ? 'practice' : 'today';
 let terrainId = R.TERRAINS[params.get('terrain')] ? params.get('terrain') : R.dayTerrain(new Date().toISOString().slice(0, 10));
-let f, path = [], sweeps = [], battery = S.batteryMax, best = null;
+let f, path = [], sweeps = [], battery = S.batteryMax, hull = S.hullMax, hullFlashT0 = 0, best = null;
 let lastDir = null, tappedVents = [], targetRefilled = false;
 let sonarLeft = S.sonarCharges, surgeLeft = S.surgeCharges;
 let sonarArmed = false, surgeArmed = false;
@@ -483,14 +508,27 @@ function updateHUD(previewCost = 0, boostFlash = false) {
   const bVal = document.getElementById('batVal');
   const bFill = document.getElementById('batFill');
   const bPrev = document.getElementById('batPrev');
-  const low = battery < 22;
+  const low = battery < 24;
+  const pct = clamp((battery / S.batteryMax) * 100, 0, 100);
   bVal.textContent = battery + '%';
   bVal.className = boostFlash ? 'boost' : low ? 'low' : '';
-  bFill.style.width = clamp(battery, 0, 100) + '%';
+  bFill.style.width = pct + '%';
   bFill.className = 'bat-fill' + (boostFlash ? ' boost' : low ? ' low' : '');
-  const pW = previewCost > 0 ? clamp(previewCost, 0, battery) : 0;
+  const pW = previewCost > 0 ? clamp((Math.min(previewCost, battery) / S.batteryMax) * 100, 0, pct) : 0;
   bPrev.style.width = pW + '%';
-  bPrev.style.right = (100 - clamp(battery, 0, 100)) + '%';
+  bPrev.style.right = (100 - pct) + '%';
+
+  const hPips = document.getElementById('hullPips');
+  const hVal = document.getElementById('hullVal');
+  if (hPips && hVal) {
+    const cls = hull === 1 ? 'crit' : hull === 2 ? 'warn' : '';
+    hPips.innerHTML = Array.from({ length: S.hullMax }, (_, i) =>
+      `<span class="hull-pip ${i < hull ? cls : 'lost'}"></span>`
+    ).join('');
+    hPips.setAttribute('aria-label', `Hull Integrity ${hull} of ${S.hullMax}`);
+    hVal.textContent = `${hull}/${S.hullMax}`;
+    hVal.style.color = hull === 1 ? CORAL : hull === 2 ? GOLD : '#eafaff';
+  }
 
   const bestM = best ? m(best.d) : 0;
   const tgtM = f ? m(f.targetD) : 0;
@@ -523,9 +561,9 @@ function updateHUD(previewCost = 0, boostFlash = false) {
 
   const hint = document.getElementById('hintLine');
   if (sonarArmed) hint.textContent = `Click to ping 60-deg Tiered Sonar (-${S.sonarCost}%). Walls block rays; unblocked water reports Shallow / Deep / Abyssal.`;
-  else if (surgeArmed) hint.textContent = `Surge armed: 1.65x boost and vaults volcanic ridges or coral reefs (+${S.surgeExtraCost}%).`;
+  else if (surgeArmed) hint.textContent = `Surge armed: 1.65x boost, vaults walls with 0 Hull damage, and cuts current drift 75% (+${S.surgeExtraCost}%).`;
   else if (cleared) hint.textContent = 'Target cleared! Surface & Win or dial in the exact abyss.';
-  else hint.textContent = 'Tap deep vents (640m+) for +24% fuel and gold Seismic Bands. Ping Sonar into the overlap zone to confirm the Abyss.';
+  else hint.textContent = 'Tap deep vents (640m+) for +24% fuel & Seismic Bands. Scout walls with Sonar to protect your 3 Hull lives; ride or lead around currents.';
 }
 
 function syncHeader() {
@@ -555,7 +593,7 @@ function initPlankton(seed) {
   }));
 }
 
-const STATS_KEY = 'deepest_v15_stats';
+const STATS_KEY = 'deepest_v18_stats';
 function loadStats() {
   try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); } catch (_) { return {}; }
 }
@@ -603,13 +641,15 @@ function startDive(seedOverride = null) {
 
   targetRefilled = p0.d >= f.targetD;
   battery = S.batteryMax;
+  hull = S.hullMax;
+  hullFlashT0 = 0;
   sonarLeft = S.sonarCharges; surgeLeft = S.surgeCharges;
   sonarArmed = false; surgeArmed = false;
   over = false; won = false; foundExact = false; endReason = '';
   drag = null; fly = null; rip = null; toast = null; hoverPt = null;
   vfxRings = []; vfxSparks = []; shakeT0 = 0;
   optPaths = { gd: null, mom: null, ms: null };
-  Lkey = '';
+  Lkey = ''; cachedCurKey = '';
 
   const sl0 = R.slope(f, p0.x, p0.y);
   subAng = Math.atan2(sl0.y, sl0.x);
@@ -698,6 +738,7 @@ function finish(reason) {
   const vEl = document.getElementById('verdict');
   if (foundExact) { vEl.textContent = 'Abyss found!'; vEl.className = 'verdict win'; }
   else if (won) { vEl.textContent = 'Target reached'; vEl.className = 'verdict win'; }
+  else if (reason === 'hull') { vEl.textContent = 'Hull breached!'; vEl.className = 'verdict lose'; }
   else if (reason === 'battery') { vEl.textContent = 'Fuel depleted'; vEl.className = 'verdict lose'; }
   else { vEl.textContent = 'Target missed'; vEl.className = 'verdict lose'; }
 
@@ -707,15 +748,15 @@ function finish(reason) {
     <dt>Target depth</dt><dd>${m(f.targetD)} m</dd>
     <dt>True abyss</dt><dd>${m(f.best.d)} m</dd>
     <dt>Launches / Sonar</dt><dd>${launches} / ${sweeps.length}</dd>
-    <dt>Fuel left</dt><dd>${battery}%</dd>
+    <dt>Hull / Fuel left</dt><dd>${hull}/${S.hullMax}${hull === S.hullMax ? ' (Clean)' : ''} / ${battery}%</dd>
   `;
 
   drawSparkline();
 
   const gap = Math.max(0, m(f.targetD) - m(best.d));
   document.getElementById('endWhy').textContent = won
-    ? `Cleared target in ${launches} launches with ${battery}% fuel left. ${R.TERRAINS[terrainId].why}`
-    : `Fell ${gap} m short of target. ${R.TERRAINS[terrainId].why}`;
+    ? `Cleared target in ${launches} launches with ${hull}/${S.hullMax} Hull and ${hull}/${S.hullMax} hull, ${battery}% fuel left. ${R.TERRAINS[terrainId].why}`
+    : (reason === 'hull' ? `Hull breached after ${launches} launches (${gap} m short of target). ` : `Fell ${gap} m short of target. `) + R.TERRAINS[terrainId].why;
 
   const gdLast = optPaths.gd.at(-1), momLast = optPaths.mom.at(-1), msLast = optPaths.ms.at(-1);
   const gdBestM = Math.max(...optPaths.gd.map(p => m(p.d)));
@@ -725,7 +766,7 @@ function finish(reason) {
   document.getElementById('optList').innerHTML = `
     <div class="opt-row"><span class="opt-dot" style="background:${ROSE}"></span><span>Gradient</span><b style="color:${gdLast.cleared ? GOLD : ROSE}">${gdBestM} m (${gdLast.cleared ? 'cleared' : 'failed'})</b><span>${optPaths.gd.length - 1} steps</span></div>
     <div class="opt-row"><span class="opt-dot" style="background:${LILAC}"></span><span>Momentum</span><b style="color:${momLast.cleared ? GOLD : LILAC}">${momBestM} m (${momLast.cleared ? 'cleared' : 'failed'})</b><span>${optPaths.mom.length - 1} steps</span></div>
-    <div class="opt-row"><span class="opt-dot" style="background:${AQUA}"></span><span>Multi-Start (3x)</span><b style="color:${msLast.cleared ? GOLD : AQUA}">${msBestM} m (${msLast.cleared ? 'cleared' : 'failed'})</b><span>${msSteps} steps</span></div>
+    <div class="opt-row"><span class="opt-dot" style="background:${AQUA}"></span><span>Multi-Start (4x)</span><b style="color:${msLast.cleared ? GOLD : AQUA}">${msBestM} m (${msLast.cleared ? 'cleared' : 'failed'})</b><span>${msSteps} steps</span></div>
   `;
 
   if (won) { if (mode === 'today') { recordDailyWin(new Date().toISOString().slice(0, 10)); syncStreakBadge(); } beep(520, .18, .06, 'triangle', 780); }
@@ -733,22 +774,39 @@ function finish(reason) {
   draw();
 }
 
-function land(pt, cost, wasSurge, dir, reefHit, glideMul) {
+function land(pt, cost, wasSurge, dir, reefHit, glideMul, hullDamage = 0, driftMag = 0, segPts = null) {
   battery = Math.max(0, battery - cost);
   if (wasSurge) { surgeLeft = Math.max(0, surgeLeft - 1); surgeArmed = false; }
+  if (hullDamage > 0) {
+    hull = Math.max(0, hull - hullDamage);
+    hullFlashT0 = performance.now();
+    shakeT0 = hullFlashT0;
+  }
   lastDir = reefHit ? null : dir;
-  const p = { x: pt.x, y: pt.y, d: R.depth(f, pt.x, pt.y) };
+  const p = { x: pt.x, y: pt.y, d: R.depth(f, pt.x, pt.y), segPts: segPts || null };
   path.push(p);
   if (!best || p.d > best.d) best = p;
-  rip = { x: p.x, y: p.y, t0: performance.now(), col: reefHit ? CORAL : p.d >= f.targetD ? GOLD : AQUA };
+  const now = performance.now();
+  rip = { x: p.x, y: p.y, t0: now, col: reefHit ? CORAL : p.d >= f.targetD ? GOLD : AQUA };
   if (reefHit) {
-    toast = { text: terrainId === 'clear' ? 'Volcanic ridge stop (use Surge)' : terrainId === 'canyons' ? 'Canyon wall stop (use Surge)' : 'Coral reef stop (use Surge)', x: p.x, y: p.y, t0: performance.now(), col: CORAL };
-    beep(170, .16, .05, 'sawtooth', 120);
+    const wName = terrainId === 'clear' ? 'Ridge impact' : terrainId === 'canyons' ? 'Canyon wall impact' : 'Coral reef impact';
+    toast = { text: `${wName} (-1 Hull, ${hull}/${S.hullMax} left)`, x: p.x, y: p.y, t0: now, col: CORAL };
+    spawnSparks(p.x, p.y, 14, CORAL, 0.11, 560);
+    beep(145, .20, .07, 'sawtooth', 85);
+    setTimeout(() => beep(110, .15, .05, 'triangle', 70), 70);
   } else if (glideMul > 1.04) {
-    toast = { text: `+${Math.round((glideMul - 1) * 100)}% canyon glide`, x: p.x, y: p.y, t0: performance.now(), col: AQUA };
+    toast = { text: `+${Math.round((glideMul - 1) * 100)}% canyon glide`, x: p.x, y: p.y, t0: now, col: AQUA };
+  } else if (driftMag > 0.032) {
+    toast = { text: `Current drift (${Math.round(driftMag * 1000)}m)`, x: p.x, y: p.y, t0: now, col: AQUA };
   }
-  const boosted = checkRefills(p);
+  const boosted = hull > 0 ? checkRefills(p) : false;
   Lkey = '';
+
+  if (hull <= 0) {
+    updateHUD(0, false);
+    finish('hull');
+    return;
+  }
 
   const hit = dist(p, f.best) < S.foundRadius;
   if (hit) { foundExact = true; finish('found'); return; }
@@ -840,28 +898,15 @@ function drawHydrophoneRing(cur, now) {
   g.beginPath(); g.arc(cx_, cy_, (surgeArmed ? S.maxStep * S.surgeMul : S.maxStep) * wScale(), 0, TAU); g.stroke();
   g.setLineDash([]);
 
-  // Crisp gold bearing arcs (compact 11 deg span; softer wide shimmer when nearest basin is beyond hydroRange)
+  // Clean gold bearing arcs on the reach ring (no spiky ticks or double rings)
   for (const ar of arcs) {
-    const span = ar.distant ? 0.16 : 0.095;
+    const span = ar.distant ? 0.14 : 0.10;
     const a0 = ar.ang - span, a1 = ar.ang + span;
-    if (ar.distant) g.setLineDash([4, 5]);
     g.strokeStyle = ar.distant
-      ? `rgba(246,197,92,${0.34 * pulse})`
-      : `rgba(246,197,92,${(0.34 + ar.strength * 0.50) * pulse})`;
-    g.lineWidth = ar.distant ? 2.1 : 3.2; g.lineCap = 'round';
+      ? `rgba(246,197,92,0.34)`
+      : `rgba(246,197,92,${(0.40 + ar.strength * 0.48).toFixed(2)})`;
+    g.lineWidth = ar.distant ? 2.0 : 3.0; g.lineCap = 'round';
     g.beginPath(); g.arc(cx_, cy_, rad, a0, a1); g.stroke();
-    g.setLineDash([]);
-    if (!ar.distant && ar.count > 1) {
-      g.strokeStyle = `rgba(255,224,132,${(0.45 + ar.strength * 0.40) * pulse})`;
-      g.lineWidth = 1.8;
-      g.beginPath(); g.arc(cx_, cy_, rad + 6, a0 + 0.02, a1 - 0.02); g.stroke();
-    }
-    if (!ar.distant) {
-      const tx0 = cx_ + Math.cos(ar.ang) * (rad + 2), ty0 = cy_ + Math.sin(ar.ang) * (rad + 2);
-      const tx1 = cx_ + Math.cos(ar.ang) * (rad + (ar.count > 1 ? 12 : 9)), ty1 = cy_ + Math.sin(ar.ang) * (rad + (ar.count > 1 ? 12 : 9));
-      g.strokeStyle = `rgba(255,224,132,${0.72 * pulse})`; g.lineWidth = 1.6;
-      g.beginPath(); g.moveTo(tx0, ty0); g.lineTo(tx1, ty1); g.stroke();
-    }
   }
 
   g.restore();
@@ -920,7 +965,7 @@ function rebuildLightMask(now) {
         }
       }
       if (fly) {
-        const t = clamp((now - fly.t0) / 500, 0, 1);
+        const t = clamp((now - fly.t0) / 260, 0, 1);
         const curFly = { x: lerp(fly.a.x, fly.b.x, ez(t)), y: lerp(fly.a.y, fly.b.y, ez(t)) };
         stampCorridor(q, fly.a, curFly, rCorr);
         disc(q, (curFly.x / WS) * Lsz, (curFly.y / WS) * Lsz, rLand * .85, 1);
@@ -938,6 +983,62 @@ function rebuildLightMask(now) {
   }
 }
 
+let cachedCurKey = '', cachedCurMarks = [];
+function drawCurrents() {
+  if (!f || !f.currents || !f.currents.length) return;
+  const ck = over ? 'all' : (path.length + ':' + sweeps.length);
+  if (cachedCurKey !== ck) {
+    cachedCurKey = ck;
+    cachedCurMarks = [];
+    for (const c of f.currents) {
+      const nAlong = 5;
+      for (let j = -1; j <= 1; j += 2) {
+        const vOff = j * c.ry * 0.42;
+        for (let i = 0; i < nAlong; i++) {
+          const uFrac = ((i + 0.5) / nAlong) * 2 - 1;
+          const uOff = uFrac * c.rx * 0.95;
+          const wx0 = c.x + c.ca * uOff - c.sa * vOff;
+          const wy0 = c.y + c.sa * uOff + c.ca * vOff;
+          if (wx0 < 0.06 || wx0 > WS - 0.06 || wy0 < 0.06 || wy0 > WS - 0.06) continue;
+          if (!over && !isPointRevealed({ x: wx0, y: wy0 })) continue;
+          const env = Math.exp(-0.5 * ((uOff * uOff) / (c.rx * c.rx) + (vOff * vOff) / (c.ry * c.ry)));
+          if (env < 0.28) continue;
+          cachedCurMarks.push({ x: wx0, y: wy0, ang: c.ang, env });
+        }
+      }
+    }
+  }
+  if (!cachedCurMarks.length) return;
+  g.save();
+  g.lineWidth = 1.5;
+  g.lineCap = 'round';
+  for (const m0 of cachedCurMarks) {
+    const px = wx(m0.x), py = wy(m0.y);
+    const len = 6 + m0.env * 5;
+    g.strokeStyle = `rgba(92, 238, 224, ${((over ? 0.30 : 0.46) * m0.env).toFixed(2)})`;
+    g.beginPath();
+    g.moveTo(px - Math.cos(m0.ang - 0.58) * len * 0.55, py - Math.sin(m0.ang - 0.58) * len * 0.55);
+    g.lineTo(px + Math.cos(m0.ang) * len * 0.4, py + Math.sin(m0.ang) * len * 0.4);
+    g.lineTo(px - Math.cos(m0.ang + 0.58) * len * 0.55, py - Math.sin(m0.ang + 0.58) * len * 0.55);
+    g.stroke();
+  }
+  g.restore();
+}
+
+function samplePathPts(pts, t) {
+  if (!pts || pts.length < 2) return pts && pts[0] ? { x: pts[0].x, y: pts[0].y, ang: subAng } : { x: 0, y: 0, ang: subAng };
+  const segs = pts.length - 1;
+  const fIdx = clamp(t, 0, 1) * segs;
+  const i = Math.min(segs - 1, Math.floor(fIdx));
+  const localT = fIdx - i;
+  const a = pts[i], b = pts[i + 1];
+  return {
+    x: lerp(a.x, b.x, localT),
+    y: lerp(a.y, b.y, localT),
+    ang: Math.atan2(b.y - a.y, b.x - a.x)
+  };
+}
+
 function drawSeismicBands(now) {
   if (!tappedVents.length) return;
   const sc = wScale();
@@ -948,15 +1049,16 @@ function drawSeismicBands(now) {
   for (const v of tappedVents) {
     const vx = wx(v.x), vy = wy(v.y);
     const rIn = Math.max(2, v.rIn * sc), rOut = v.rOut * sc;
-    g.fillStyle = over ? 'rgba(246,197,92,0.03)' : 'rgba(246,197,92,0.065)';
+    const hasOverlap = tappedVents.length >= 2;
+    g.fillStyle = over ? 'rgba(246,197,92,0.025)' : hasOverlap ? 'rgba(246,197,92,0.03)' : 'rgba(246,197,92,0.055)';
     g.beginPath();
     g.arc(vx, vy, rOut, 0, TAU, false);
     g.arc(vx, vy, rIn, 0, TAU, true);
     g.fill('evenodd');
 
-    g.strokeStyle = over ? 'rgba(246,197,92,0.16)' : 'rgba(246,197,92,0.34)';
-    g.lineWidth = 1.1;
-    g.setLineDash([5, 6]);
+    g.strokeStyle = over ? 'rgba(246,197,92,0.10)' : hasOverlap ? 'rgba(246,197,92,0.14)' : 'rgba(246,197,92,0.26)';
+    g.lineWidth = 1.0;
+    g.setLineDash([4, 7]);
     g.beginPath(); g.arc(vx, vy, rIn, 0, TAU); g.stroke();
     g.beginPath(); g.arc(vx, vy, rOut, 0, TAU); g.stroke();
     g.setLineDash([]);
@@ -991,47 +1093,52 @@ function drawSonarSweeps(now) {
   g.beginPath(); g.rect(M.x, M.y, M.s, M.s); g.clip();
 
   const placedPills = [];
-  for (const sw of sweeps) {
-    const prog = clamp((now - sw.t0) / 520, 0, 1);
+  for (let si = 0; si < sweeps.length; si++) {
+    const sw = sweeps[si];
+    const isLatest = si === sweeps.length - 1;
+    const ageFade = over ? 0.35 : isLatest ? 1.0 : si === sweeps.length - 2 ? 0.55 : 0.30;
+    const prog = clamp((now - sw.t0) / 280, 0, 1);
     const ax = wx(sw.a.x), ay = wy(sw.a.y);
     const tierCol = sw.tier === 'abyssal' ? GOLD : sw.tier === 'deep' ? AQUA : sw.tier === 'blocked' ? CORAL : '#8fb9d0';
-    const rayAlpha = sw.tier === 'abyssal' ? 0.28 : sw.tier === 'deep' ? 0.22 : 0.15;
+    const fillRgb = sw.tier === 'abyssal' ? '246,197,92' : sw.tier === 'blocked' ? '232,122,93' : '74,230,200';
 
+    // Clean translucent filled acoustic cone (no 27-ray wireframe spiderweb or bounce noise)
+    const tips = [];
     for (const r of sw.rays) {
       if (!r.primary.length) continue;
       const nShow = Math.max(1, Math.floor(r.primary.length * ez(prog)));
-      const endP = r.primary[nShow - 1];
-      g.strokeStyle = sw.tier === 'abyssal' ? `rgba(246,197,92,${rayAlpha})` : sw.tier === 'blocked' ? 'rgba(232,122,93,0.18)' : `rgba(84,228,220,${rayAlpha})`;
-      g.lineWidth = 1.05;
-      g.beginPath(); g.moveTo(ax, ay); g.lineTo(wx(endP.x), wy(endP.y)); g.stroke();
+      tips.push(r.primary[nShow - 1]);
+    }
+    if (tips.length >= 2) {
+      g.fillStyle = `rgba(${fillRgb},${(0.11 * ageFade).toFixed(3)})`;
+      g.beginPath();
+      g.moveTo(ax, ay);
+      for (const tp of tips) g.lineTo(wx(tp.x), wy(tp.y));
+      g.closePath();
+      g.fill();
 
-      if (r.deepHit && prog >= 0.45) {
-        const dx = wx(r.deepHit.x), dy = wy(r.deepHit.y);
-        g.fillStyle = sw.tier === 'abyssal' ? 'rgba(246,197,92,0.52)' : 'rgba(74,230,200,0.42)';
-        g.beginPath(); g.arc(dx, dy, 2.8, 0, TAU); g.fill();
-      }
+      g.strokeStyle = `rgba(${fillRgb},${(0.32 * ageFade).toFixed(3)})`;
+      g.lineWidth = 1.2;
+      g.stroke();
+    }
 
+    // Wall-impact coral dots & subtle deep-basin blips
+    for (const r of sw.rays) {
+      if (!r.primary.length) continue;
+      const nShow = Math.max(1, Math.floor(r.primary.length * ez(prog)));
       if (r.hitWall && nShow >= r.primary.length) {
-        const hx = wx(r.hitWall.x), hy = wy(r.hitWall.y);
-        g.fillStyle = 'rgba(236,132,96,0.90)';
-        g.beginPath(); g.arc(hx, hy, 2.6, 0, TAU); g.fill();
-
-        if (r.bounce && r.bounce.length && prog >= 0.55) {
-          const bProg = clamp((prog - 0.55) / 0.45, 0, 1);
-          const bn = Math.max(1, Math.floor(r.bounce.length * ez(bProg)));
-          const bend = r.bounce[bn - 1];
-          g.strokeStyle = 'rgba(184,146,255,0.34)';
-          g.lineWidth = 1.0;
-          g.setLineDash([3, 4]);
-          g.beginPath(); g.moveTo(hx, hy); g.lineTo(wx(bend.x), wy(bend.y)); g.stroke();
-          g.setLineDash([]);
-        }
+        g.fillStyle = `rgba(236,132,96,${(0.85 * ageFade).toFixed(2)})`;
+        g.beginPath(); g.arc(wx(r.hitWall.x), wy(r.hitWall.y), 2.5, 0, TAU); g.fill();
+      } else if (r.deepHit && prog >= 0.65 && isLatest) {
+        g.fillStyle = sw.tier === 'abyssal' ? 'rgba(246,197,92,0.55)' : 'rgba(74,230,200,0.45)';
+        g.beginPath(); g.arc(wx(r.deepHit.x), wy(r.deepHit.y), 2.4, 0, TAU); g.fill();
       }
     }
 
-    if (prog >= 0.82) {
+    // Only show label pill on the 2 most recent sweeps (keeps chart uncluttered)
+    if (prog >= 0.85 && (isLatest || si === sweeps.length - 2) && !over) {
       const rawR = Math.hypot(wx(sw.b.x) - ax, wy(sw.b.y) - ay) * 0.56;
-      const pDist = Math.max(88, rawR);
+      const pDist = Math.max(76, rawR);
       let mx = clamp(ax + Math.cos(sw.ang) * pDist, M.x + 76, M.x + M.s - 76);
       let my = clamp(ay + Math.sin(sw.ang) * pDist, M.y + 18, M.y + M.s - 18);
       for (let attempt = 0; attempt < 4; attempt++) {
@@ -1039,6 +1146,8 @@ function drawSonarSweeps(now) {
         my = clamp(my + (attempt % 2 === 0 ? 24 : -48), M.y + 18, M.y + M.s - 18);
       }
       placedPills.push({ x: mx, y: my });
+      g.save();
+      g.globalAlpha = isLatest ? 1 : 0.65;
       g.font = `700 10.5px ${FONT}`;
       const lw = g.measureText(sw.bandLabel).width + 14;
       g.fillStyle = 'rgba(4,18,34,.90)';
@@ -1046,6 +1155,7 @@ function drawSonarSweeps(now) {
       g.beginPath(); g.roundRect(mx - lw / 2, my - 9.5, lw, 19, 999); g.fill(); g.stroke();
       g.fillStyle = tierCol; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(sw.bandLabel, mx, my);
+      g.restore();
     }
   }
   g.restore();
@@ -1054,9 +1164,9 @@ function drawSonarSweeps(now) {
 function draw() {
   if (!f || !W) return;
   const now = performance.now();
-  if (fly && (now - fly.t0) >= 500) {
+  if (fly && (now - fly.t0) >= 260) {
     const fl = fly; fly = null;
-    land(fl.b, fl.cost, fl.surge, fl.dir, fl.reefHit, fl.glideMul);
+    land(fl.b, fl.cost, fl.surge, fl.dir, fl.reefHit, fl.glideMul, fl.hullDamage, fl.driftMag, fl.pathPts);
     return;
   }
 
@@ -1099,6 +1209,9 @@ function draw() {
     g.drawImage(C, 0, 0, C.width, C.height, M.x, M.y, M.s, M.s);
   }
 
+  // Revealed Ocean Currents (cached, zero idle CPU burn)
+  drawCurrents();
+
   // Approximate Seismic Distance Bands (always visible when any vent is tapped, independent of Sonar!)
   if (tappedVents.length) {
     drawSeismicBands(now);
@@ -1107,25 +1220,35 @@ function draw() {
   // Physical Wall-Blocked Tiered Sonar sweeps
   if (sweeps.length) {
     drawSonarSweeps(now);
-    if (sweeps.some(sw => (now - sw.t0) < 560)) needAnim = true;
+    if (sweeps.some(sw => (now - sw.t0) < 320)) needAnim = true;
   }
 
-  // Player route trail
+  // Player route trail (follows actual curved current trajectories)
   if (path.length > 1) {
     g.save(); g.strokeStyle = 'rgba(225,248,255,.46)'; g.lineWidth = 1.5; g.setLineDash([4, 4]);
-    g.beginPath(); path.forEach((p, i) => i ? g.lineTo(wx(p.x), wy(p.y)) : g.moveTo(wx(p.x), wy(p.y)));
+    g.beginPath();
+    g.moveTo(wx(path[0].x), wy(path[0].y));
+    for (let i = 1; i < path.length; i++) {
+      const sp = path[i].segPts;
+      if (sp && sp.length > 1) {
+        for (let k = 1; k < sp.length; k++) g.lineTo(wx(sp[k].x), wy(sp[k].y));
+      } else {
+        g.lineTo(wx(path[i].x), wy(path[i].y));
+      }
+    }
     g.stroke(); g.restore();
   }
   const cur = path.at(-1);
-  for (const p of path) {
+  for (let pi = 0; pi < path.length; pi++) {
+    const p = path[pi];
     const px_ = wx(p.x), py_ = wy(p.y);
     if (p !== cur || over) {
-      if (!over) drawArrow(p, .62, 10);
-      dotOn(g, px_, py_, 4, '#04182b');
-      dotOn(g, px_, py_, 2.5, p === best && won ? GOLD : (p.d >= f.targetD ? GOLD : '#cdebf4'));
+      dotOn(g, px_, py_, 3.6, '#04182b');
+      dotOn(g, px_, py_, 2.2, p === best && won ? GOLD : (p.d >= f.targetD ? GOLD : '#cdebf4'));
     }
-    if (!over) {
-      g.font = `600 11.5px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'bottom';
+    const showLbl = !over && (p === cur || pi >= path.length - 3 || p === best || tappedVents.some(v => dist(v, p) < 0.04));
+    if (showLbl) {
+      g.font = `600 11px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'bottom';
       g.lineWidth = 3; g.strokeStyle = 'rgba(4,20,36,.88)';
       g.strokeText(m(p.d) + ' m', px_, py_ - (p === cur ? 22 : 8));
       g.fillStyle = p.d >= f.targetD ? GOLD : '#e5fbff';
@@ -1150,10 +1273,11 @@ function draw() {
   if (!over && cur) {
     let sx = cur.x, sy = cur.y, lift = 0, ang = subAng;
     if (fly) {
-      const t = clamp((now - fly.t0) / 500, 0, 1);
-      sx = lerp(fly.a.x, fly.b.x, ez(t)); sy = lerp(fly.a.y, fly.b.y, ez(t));
+      const t = clamp((now - fly.t0) / 260, 0, 1);
+      const sp = fly.pathPts ? samplePathPts(fly.pathPts, ez(t)) : { x: lerp(fly.a.x, fly.b.x, ez(t)), y: lerp(fly.a.y, fly.b.y, ez(t)), ang: Math.atan2(fly.b.y - fly.a.y, fly.b.x - fly.a.x) };
+      sx = sp.x; sy = sp.y;
       lift = Math.sin(t * Math.PI);
-      ang = Math.atan2(fly.b.y - fly.a.y, fly.b.x - fly.a.x);
+      ang = sp.ang;
       subAng = ang;
       if (fly.surge) {
         g.save();
@@ -1176,6 +1300,22 @@ function draw() {
     } else {
       drawHydrophoneRing(cur, now);
       drawArrow(cur, .94, 14);
+      const curVec = R.currentAt(f, cur.x, cur.y);
+      if (curVec.speed > 0.035) {
+        const ca_ = Math.atan2(curVec.y, curVec.x);
+        const cx_ = wx(cur.x), cy_ = wy(cur.y);
+        g.save();
+        g.strokeStyle = 'rgba(92,238,224,.82)'; g.lineWidth = 1.8; g.lineCap = 'round';
+        for (const rOff of [20, 27]) {
+          const ex = cx_ + Math.cos(ca_) * rOff, ey = cy_ + Math.sin(ca_) * rOff;
+          g.beginPath();
+          g.moveTo(ex - Math.cos(ca_ - .55) * 5, ey - Math.sin(ca_ - .55) * 5);
+          g.lineTo(ex, ey);
+          g.lineTo(ex - Math.cos(ca_ + .55) * 5, ey - Math.sin(ca_ + .55) * 5);
+          g.stroke();
+        }
+        g.restore();
+      }
 
       if (sonarArmed && hoverPt) {
         const cx_ = wx(cur.x), cy_ = wy(cur.y);
@@ -1200,10 +1340,11 @@ function draw() {
       }
 
       if (drag) {
-        const res = R.resolveLaunch(f, cur, drag.pull, { surge: surgeArmed, prevDir: lastDir });
-        // Fix #2: Never leak hidden fog-of-war walls in drag preview! Only show wall stops for already-revealed terrain.
-        const showWallStop = res.reefHit && isPointRevealed(res.pt);
-        const prevPt = showWallStop ? res.pt : res.rawEnd;
+        const canSeeCur = (x, y) => isPointRevealed({ x, y });
+        const resWall = R.resolveLaunch(f, cur, drag.pull, { surge: surgeArmed, prevDir: lastDir, canSeeCurrent: canSeeCur });
+        const showWallStop = resWall.reefHit && isPointRevealed(resWall.pt);
+        const res = showWallStop ? resWall : R.resolveLaunch(f, cur, drag.pull, { surge: surgeArmed, prevDir: lastDir, canSeeCurrent: canSeeCur, ignoreWalls: true });
+        const prevPt = res.pt;
         const prevCost = showWallStop ? res.cost : R.fuelCost(res.usedDist, surgeArmed, res.glideDiscount);
         const canAfford = prevCost <= battery;
         const tx = wx(prevPt.x), ty = wy(prevPt.y);
@@ -1215,19 +1356,21 @@ function draw() {
         g.strokeStyle = 'rgba(240,250,255,.45)'; g.lineWidth = 1.4; g.setLineDash([4, 4]);
         g.beginPath(); g.moveTo(cx_, cy_); g.lineTo(drag.px, drag.py); g.stroke();
         g.setLineDash([]);
-        // Launch line + crisp chevrons along the trajectory
+        // Curved launch path (reflects revealed ocean currents) + chevrons
         const lineCol = !canAfford ? ROSE : showWallStop ? CORAL : (surgeArmed || res.glideMul > 1.04) ? GOLD : AQUA;
         g.strokeStyle = lineCol; g.lineWidth = 2.4;
-        g.beginPath(); g.moveTo(cx_, cy_); g.lineTo(tx, ty); g.stroke();
+        g.beginPath();
+        res.pathPts.forEach((p, i) => i ? g.lineTo(wx(p.x), wy(p.y)) : g.moveTo(wx(p.x), wy(p.y)));
+        g.stroke();
         const segL = Math.hypot(tx - cx_, ty - cy_);
-        const nCh = Math.floor(segL / 26);
+        const nCh = Math.max(1, Math.floor(segL / 26));
         for (let k = 1; k <= nCh; k++) {
-          const t = (k * 26) / segL;
-          const kx = lerp(cx_, tx, t), ky = lerp(cy_, ty, t);
+          const sp = samplePathPts(res.pathPts, k / (nCh + 1));
+          const kx = wx(sp.x), ky = wy(sp.y), ka = sp.ang;
           g.beginPath();
-          g.moveTo(kx - Math.cos(ang - .55) * 5.5, ky - Math.sin(ang - .55) * 5.5);
+          g.moveTo(kx - Math.cos(ka - .55) * 5.5, ky - Math.sin(ka - .55) * 5.5);
           g.lineTo(kx, ky);
-          g.lineTo(kx - Math.cos(ang + .55) * 5.5, ky - Math.sin(ang + .55) * 5.5);
+          g.lineTo(kx - Math.cos(ka + .55) * 5.5, ky - Math.sin(ka + .55) * 5.5);
           g.stroke();
         }
         dotOn(g, tx, ty, 5, lineCol);
@@ -1235,10 +1378,13 @@ function draw() {
           g.strokeStyle = CORAL; g.lineWidth = 1.8;
           g.beginPath(); g.arc(tx, ty, 12, 0, TAU); g.stroke();
           g.font = `700 11px ${FONT}`; g.fillStyle = CORAL; g.textAlign = 'center'; g.textBaseline = 'bottom';
-          g.fillText(terrainId === 'clear' ? 'Ridge stop' : terrainId === 'canyons' ? 'Canyon stop' : 'Reef stop', tx, ty - 15);
+          g.fillText((terrainId === 'clear' ? 'Ridge' : terrainId === 'canyons' ? 'Canyon' : 'Reef') + ' (-1 Hull)', tx, ty - 15);
         } else if (res.glideMul > 1.04) {
           g.font = `700 11px ${FONT}`; g.fillStyle = GOLD; g.textAlign = 'center'; g.textBaseline = 'bottom';
           g.fillText(`+${Math.round((res.glideMul - 1) * 100)}% glide` + (res.glideDiscount ? ` (-${res.glideDiscount}% fuel)` : ''), tx, ty - 12);
+        } else if (res.driftMag > 0.024) {
+          g.font = `700 11px ${FONT}`; g.fillStyle = AQUA; g.textAlign = 'center'; g.textBaseline = 'bottom';
+          g.fillText('Current drift', tx, ty - 12);
         }
         // Pull handle & cost badge
         g.strokeStyle = !canAfford ? ROSE : surgeArmed ? GOLD : '#eafaff'; g.lineWidth = 1.6;
@@ -1373,6 +1519,16 @@ function draw() {
     g.restore();
   }
 
+  if (hullFlashT0 && (now - hullFlashT0) < 420) {
+    const hk = 1 - (now - hullFlashT0) / 420;
+    g.save();
+    g.strokeStyle = `rgba(232,122,93,${0.85 * hk})`;
+    g.lineWidth = 10 * hk;
+    g.beginPath(); g.roundRect(M.x + 2, M.y + 2, M.s - 4, M.s - 4, 14); g.stroke();
+    g.restore();
+    needAnim = true;
+  }
+
   g.restore(); // end map clip
 
   // Map border
@@ -1467,7 +1623,7 @@ cv.addEventListener('pointermove', e => {
   const l = Math.hypot(dx, dy);
   if (l > maxS) { dx = dx / l * maxS; dy = dy / l * maxS; }
   drag.pull = { x: dx, y: dy };
-  const res = R.resolveLaunch(f, cur, drag.pull, { surge: surgeArmed, prevDir: lastDir });
+  const res = R.resolveLaunch(f, cur, drag.pull, { surge: surgeArmed, prevDir: lastDir, canSeeCurrent: (x, y) => isPointRevealed({ x, y }) });
   const prevCost = (res.reefHit && isPointRevealed(res.pt)) ? res.cost : R.fuelCost(res.usedDist, surgeArmed, res.glideDiscount);
   updateHUD(l > 0.01 ? prevCost : 0);
   draw();
@@ -1495,7 +1651,7 @@ function endDrag(e) {
   } else {
     beep(340, .11, .045, 'sine', 480);
   }
-  fly = { a: cur, b: res.pt, cost: res.cost, surge: res.surge, dir: res.dir, reefHit: res.reefHit, glideMul: res.glideMul, t0: nowLaunch };
+  fly = { a: cur, b: res.pt, pathPts: res.pathPts, cost: res.cost, surge: res.surge, dir: res.dir, reefHit: res.reefHit, hullDamage: res.hullDamage, driftMag: res.driftMag, glideMul: res.glideMul, t0: nowLaunch };
   requestAnimationFrame(draw);
 }
 cv.addEventListener('pointerup', endDrag);
@@ -1529,7 +1685,7 @@ document.getElementById('againBtn').onclick = () => { pracN++; mode = 'practice'
 document.getElementById('retryBtn').onclick = () => startDive(currentSeed);
 document.getElementById('copyBtn').onclick = () => {
   const launches = Math.max(0, path.length - 1);
-  const status = foundExact ? 'Abyss found' : won ? 'Target reached' : 'Target missed';
+  const status = foundExact ? 'Abyss found' : won ? 'Target reached' : endReason === 'hull' ? 'Hull breached' : 'Target missed';
   const txt = `Deepest Point (${R.TERRAINS[terrainId].name}) | ${status} | ${m(best.d)}m / ${m(f.targetD)}m target (${m(f.best.d)}m abyss) | ${launches} launches, ${sweeps.length} sonar, ${battery}% fuel left`;
   navigator.clipboard?.writeText(txt).then(() => {
     const b = document.getElementById('copyBtn');
