@@ -1,7 +1,7 @@
 /*
  * pond-rules.js
  * Game progression, Koi skin unlock rules, Daily Tide schedule,
- * Endless stages & upgrades, and ML Field Notes.
+ * Endless stages & upgrades, Mastery Medals, and ML Field Notes.
  *
  * Strictly decoupled from fish artwork: only references skin IDs defined in pond-koi-art.js.
  */
@@ -69,26 +69,61 @@ window.PondRules = (() => {
       title: 'Generalization',
       tag: 'Test Wave',
       text: 'Snaking around isolated noisy fish overfits the training pond. The Test Wave samples unseen fish from the true field to test generalization.'
+    },
+    {
+      id: 'cutout',
+      title: 'Kernel Cutout',
+      tag: 'RBF',
+      text: 'A single loop struggles when wrong or Ink fish sit in the middle of a good ring. Punching a cutout creates a non-convex ring boundary, like an RBF kernel.'
+    },
+    {
+      id: 'trim',
+      title: 'Regularization',
+      tag: 'Occam Trim',
+      text: 'Extra dots let a net overfit small pockets. Rewarding fewer vertices mirrors L0 regularization: the simplest boundary that still fits wins.'
+    },
+    {
+      id: 'linear',
+      title: 'Linear Classifier',
+      tag: 'Perceptron',
+      text: 'A straight line slicing the pond has the lowest capacity (VC dimension 3). On linearly separable or noisy Test Wave ponds, a clean half-plane avoids overfitting.'
     }
   ];
 
   const UPGRADES = [
     { id: 'dot',    name: '+1 Dot',      desc: 'Drag the extra dot to bend your net tighter.' },
-    { id: 'twin',   name: 'Twin Net',    desc: 'Press Split net to divide your dots into two nets.' },
+    { id: 'twin',   name: 'Twin Net',    desc: 'Toggle in Abilities to split your dots into two nets.' },
+    { id: 'cutout', name: 'Cutout Loop', desc: 'Toggle in Abilities to punch a 3-dot hole inside your net.' },
+    { id: 'linear', name: 'Linear Cut',  desc: 'Toggle in Abilities to slice the pond with a 2-dot line for +6 bonus.' },
+    { id: 'trim',   name: 'Occam Trim',  desc: 'Drop unused dots in Abilities for +2 bonus per dot removed.' },
     { id: 'margin', name: 'Wide Margin', desc: 'Keep fish clear of the net edge for +2 extra margin.' },
     { id: 'pure',   name: 'Pure Bonus',  desc: 'Catch 0 wrong fish in your net for +4 bonus.' },
     { id: 'calm',   name: 'Calm Koi',    desc: 'Shy Koi stays active with 1 wrong fish in its ring.' }
   ];
 
   const TIDE_ROTATION = [
-    { label: 'Pair + Margin',      n: 50, K: 6, koi: 4, sp: 8.8, ls: 17, pairs: 2, margin: true },
+    { label: 'Cutout + Ink',       n: 54, K: 7, koi: 4, sp: 8.4, ls: 16, cutout: true, ink: 2, ringBias: true },
+    { label: 'Linear + Margin',    n: 50, K: 6, koi: 4, sp: 8.6, ls: 17, linear: true, margin: true, linearBias: true },
+    { label: 'Trim + Pair',        n: 50, K: 7, koi: 4, sp: 8.6, ls: 17, trim: true, pairs: 2, margin: true },
     { label: 'Twin Net + Pair',    n: 58, K: 8, koi: 4, sp: 8.2, ls: 15, twin: true, pairs: 2, splitBias: true },
+    { label: 'Linear + Test Wave', n: 46, K: 6, koi: 4, sp: 9.0, ls: 18, linear: true, testWave: 8, linearBias: true },
     { label: 'Ink + Illusion',     n: 52, K: 6, koi: 4, sp: 8.6, ls: 17, ink: 2, flip: 2 },
-    { label: 'Margin + Shy Koi',   n: 50, K: 6, koi: 4, sp: 8.6, ls: 17, margin: true, shy: true, flip: 2 },
-    { label: 'Test Wave + Pair',   n: 46, K: 6, koi: 4, sp: 9.0, ls: 18, testWave: 8, pairs: 2 },
     { label: 'Twin Net + Shy Koi', n: 58, K: 8, koi: 4, sp: 8.2, ls: 15, twin: true, shy: true, splitBias: true },
+    { label: 'Cutout + Illusion',  n: 54, K: 7, koi: 4, sp: 8.4, ls: 16, cutout: true, flip: 2, ringBias: true },
+    { label: 'Test Wave + Pair',   n: 46, K: 6, koi: 4, sp: 9.0, ls: 18, testWave: 8, pairs: 2 },
     { label: 'Test Wave + Ink',    n: 48, K: 6, koi: 4, sp: 8.8, ls: 18, testWave: 8, ink: 2, margin: true }
   ];
+
+  const MEDAL_RANK = { bronze: 1, silver: 2, gold: 3, crown: 4 };
+  function medalFor(score, best) {
+    if (!best || best <= 0 || score <= 0) return null;
+    if (score > best) return { id: 'crown', label: 'Beat computer', rank: 4 };
+    const pct = Math.round((score / best) * 100);
+    if (pct >= 98) return { id: 'gold', label: 'Gold', rank: 3 };
+    if (pct >= 90) return { id: 'silver', label: 'Silver', rank: 2 };
+    if (pct >= 75) return { id: 'bronze', label: 'Bronze', rank: 1 };
+    return null;
+  }
 
   const pair = i => {
     const a = [[[1], [0]], [[2], [0]], [[0], [1]], [[2], [1]], [[1], [2]]][((i % 5) + 5) % 5];
@@ -101,15 +136,18 @@ window.PondRules = (() => {
     { good: [1], bad: [0, 2] }
   ][((i % 4) + 4) % 4];
 
-  function dailyTideSpec(dn) {
-    const idx = ((dn % TIDE_ROTATION.length) + TIDE_ROTATION.length) % TIDE_ROTATION.length;
+  function dailyTideSpec(dn, overrideIdx = null, overrideSeed = null) {
+    const rawIdx = overrideIdx !== null && Number.isFinite(overrideIdx) ? overrideIdx : dn;
+    const idx = ((rawIdx % TIDE_ROTATION.length) + TIDE_ROTATION.length) % TIDE_ROTATION.length;
     const base = TIDE_ROTATION[idx];
-    const colors = idx % 3 === 2 ? trio(dn + 1) : pair(dn + 3);
+    const seed = overrideSeed !== null && Number.isFinite(overrideSeed) ? overrideSeed : (dn * 17 + 503);
+    const colors = idx % 3 === 2 ? trio(seed + 1) : pair(seed + 3);
     return {
       ...base,
       ...colors,
+      tideIdx: idx,
       tideName: base.label,
-      seed: dn * 17 + 503
+      seed
     };
   }
 
@@ -159,12 +197,18 @@ window.PondRules = (() => {
     }
     if (spec.testWave) spec.goal = Math.min(spec.goal, 0.38);
     if (perks.twin && r >= 2) spec.twin = true;
+    if (perks.cutout && r >= 2) { spec.cutout = true; if (spec.ink && !spec.splitBias) spec.ringBias = true; }
+    if (perks.linear && r >= 1) spec.linear = true;
+    if (perks.trim && r >= 1) spec.trim = true;
     return spec;
   }
 
   function pickUpgrades(stageCleared, perks = {}) {
     const pool = UPGRADES.filter(u => {
       if (u.id === 'twin' && perks.twin) return false;
+      if (u.id === 'cutout' && perks.cutout) return false;
+      if (u.id === 'linear' && perks.linear) return false;
+      if (u.id === 'trim' && perks.trim) return false;
       if (u.id === 'calm' && perks.calm) return false;
       if (u.id === 'pure' && perks.pure) return false;
       if (u.id === 'dot' && (perks.dot || 0) >= 2) return false;
@@ -173,7 +217,10 @@ window.PondRules = (() => {
     });
     if (pool.length <= 2) return pool;
     const out = [];
-    if (stageCleared >= 2 && !perks.twin) {
+    if (stageCleared === 2 && !perks.twin && !perks.cutout && !perks.linear) {
+      const ab = pool.find(u => u.id === 'cutout') || pool.find(u => u.id === 'linear') || pool.find(u => u.id === 'twin');
+      if (ab) out.push(ab);
+    } else if (stageCleared >= 4 && !perks.twin) {
       const tw = pool.find(u => u.id === 'twin');
       if (tw) out.push(tw);
     }
@@ -201,6 +248,8 @@ window.PondRules = (() => {
       lifetime: load('lifetime', 0),
       maxStage: load('longest', 0),
       banked: load('banked', {}),
+      medals: load('medals', {}),
+      bestRun: load('bestRun', null),
       skin: load('skin', 'ogon'),
       mixSkins: load('mixSkins', false),
       notes: load('notes', { boundary: 1, parity: 1 })
@@ -233,73 +282,101 @@ window.PondRules = (() => {
         const delta = score - prev;
         state.banked[pondKey] = score;
         state.lifetime += delta;
-        const keys = Object.keys(state.banked);
-        if (keys.length > 180) {
-          for (const k of keys.slice(0, keys.length - 120)) delete state.banked[k];
-        }
         save('banked', state.banked);
         save('lifetime', state.lifetime);
       }
-      return unlockedIds().filter(id => !before.has(id));
+      const after = unlockedIds();
+      return after.filter(id => !before.has(id));
+    }
+
+    function recordMedal(pondKey, score, best) {
+      if (isPreview || !pondKey) return null;
+      const m = medalFor(score, best);
+      if (!m) return null;
+      const prev = state.medals[pondKey];
+      if (!prev || (MEDAL_RANK[m.id] || 0) > (MEDAL_RANK[prev] || 0)) {
+        state.medals[pondKey] = m.id;
+        save('medals', state.medals);
+      }
+      return m;
+    }
+
+    function getMedal(pondKey) {
+      return (pondKey && state.medals[pondKey]) || null;
+    }
+
+    function recordBestRun(stages, totalPts, avgPct) {
+      if (isPreview || stages <= 0) return;
+      const b = state.bestRun;
+      if (!b || stages > b.stages || (stages === b.stages && totalPts > b.totalPts)) {
+        state.bestRun = { stages, totalPts, avgPct };
+        save('bestRun', state.bestRun);
+      }
     }
 
     function recordStage(stageNum) {
-      if (isPreview) return [];
+      if (isPreview || stageNum <= state.maxStage) return [];
       const before = snapshotUnlocked();
-      if (stageNum > state.maxStage) {
-        state.maxStage = stageNum;
-        save('longest', state.maxStage);
-      }
-      return unlockedIds().filter(id => !before.has(id));
+      state.maxStage = stageNum;
+      save('longest', state.maxStage);
+      const after = unlockedIds();
+      return after.filter(id => !before.has(id));
     }
 
-    function setSkin(id) {
-      if (!isUnlocked(id)) return false;
-      state.skin = id;
+    function setSkin(skinId) {
+      if (!isUnlocked(skinId)) return false;
+      state.skin = skinId;
       state.mixSkins = false;
-      save('skin', id);
+      save('skin', state.skin);
       save('mixSkins', false);
       return true;
     }
 
-    function setMix(on) {
-      state.mixSkins = !!on;
+    function setMixSkins(flag) {
+      state.mixSkins = !!flag;
       save('mixSkins', state.mixSkins);
     }
 
-    function skinForKoi(koiIndex) {
-      const list = unlockedIds();
-      if (state.mixSkins && list.length > 1) {
-        return list[koiIndex % list.length];
-      }
-      return isUnlocked(state.skin) ? state.skin : 'ogon';
-    }
-
-    function discover(noteId) {
-      if (isPreview) return false;
+    function discoverNote(noteId) {
       if (state.notes[noteId]) return false;
       state.notes[noteId] = 1;
       save('notes', state.notes);
       return true;
     }
 
-    function hasNote(noteId) {
-      if (previewMode === 'all') return true;
-      return !!state.notes[noteId];
+    function skinForKoi(koiIndex) {
+      if (previewMode === 'locked') return 'ogon';
+      if (state.mixSkins) {
+        const list = unlockedIds();
+        return list[koiIndex % list.length] || 'ogon';
+      }
+      return isUnlocked(state.skin) ? state.skin : 'ogon';
+    }
+
+    function nextUnlock() {
+      for (const u of SKIN_UNLOCKS) {
+        if (!isUnlocked(u.id)) return u;
+      }
+      return null;
     }
 
     return {
       state,
+      isPreview,
       previewMode,
       isUnlocked,
       unlockedIds,
       bankScore,
+      recordMedal,
+      getMedal,
+      recordBestRun,
       recordStage,
       setSkin,
-      setMix,
+      setMixSkins,
+      discoverNote,
+      discover: discoverNote,
       skinForKoi,
-      discover,
-      hasNote
+      nextUnlock
     };
   }
 
@@ -308,6 +385,7 @@ window.PondRules = (() => {
     ML_NOTES,
     UPGRADES,
     TIDE_ROTATION,
+    medalFor,
     dailyTideSpec,
     endlessSpec,
     pickUpgrades,

@@ -25,6 +25,13 @@ button.go:hover:not(:disabled){background:#ffe08a;border-color:#ffe08a}
 .chip.gold{border-color:#fac775;color:#ffd873;background:#2e2915}
 .chip.aqua{border-color:#6fe0e6;color:#9ef2f6;background:#0c3442}
 .chip.rose{border-color:#ff8080;color:#ffb4b4;background:#321720}
+.medal-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;vertical-align:middle;margin-left:6px;letter-spacing:.02em}
+.medal-pill.bronze{background:#2d1f16;border:1px solid #d49460;color:#eab07e}
+.medal-pill.silver{background:#1b2c36;border:1px solid #b8d2dc;color:#dceef5}
+.medal-pill.gold{background:#2e2915;border:1px solid #fac775;color:#ffd873}
+.medal-pill.crown{background:#33280e;border:1px solid #ffe08a;color:#ffe699}
+.tab-med{display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:4px;vertical-align:middle}
+.tab-med.bronze{background:#d49460}.tab-med.silver{background:#c8dfe8}.tab-med.gold{background:#fac775}.tab-med.crown{background:#ffe699;box-shadow:0 0 5px #ffd873}
 #key,#koi{display:flex;flex-wrap:wrap}
 #key{gap:3px 12px;margin:0 0 7px}
 #key span{display:flex;align-items:center;gap:4px;font-weight:700;font-size:16px}
@@ -66,6 +73,17 @@ button.perk-card[aria-pressed=true]{border-color:#6fe0e6;background:#0d3849}
 .perk-badge{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;border:1px solid #2b6478;background:#0b2f42;color:#9ef2f6}
 button.perk-card[aria-pressed=true] .perk-badge{border-color:#fac775;background:#2e2915;color:#ffd873}
 .perk-txt small{font-size:11.5px;line-height:1.3;color:#a9c6ca;font-weight:400}
+.trim-row{display:flex;align-items:center;gap:6px;margin-top:5px}
+.trim-row button{min-height:28px;padding:0 9px;font-size:12px;border-radius:7px}
+.trim-row span{font-size:11.5px;color:#ffd873;font-weight:600;margin-left:auto}
+#runStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 10px}
+.rstat{padding:8px 10px;border-radius:10px;border:1px solid #1f4d61;background:#061d2b;text-align:center}
+.rstat b{display:block;font-size:20px;color:#ffd873;line-height:1.2}
+.rstat small{font-size:11.5px;color:#9fc0c6}
+#runList{display:grid;gap:5px;max-height:220px;overflow:auto;margin:0 0 12px}
+.rrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;border:1px solid #183d4f;background:#072030;font-size:13px}
+.rrow span{color:#a9c6ca}
+.rrow b{color:#eaf4f4}
 .upg-head{display:flex;align-items:center;gap:8px}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
 .row button{flex:1 1 auto}
@@ -166,8 +184,10 @@ dialog::backdrop{background:rgba(2,10,18,.68)}
   <button id="submit" class="go" hidden>Submit net</button>
   <button id="next" hidden>Next pond</button>
   <button id="split" aria-pressed="false" hidden>Split net</button>
+  <button id="undo" disabled>Undo</button>
   <button id="again">Start over</button>
   <button id="show" aria-pressed="false">Best net</button>
+  <button id="share" hidden>Share</button>
   <button id="colBtn">Koi 1/10</button>
   <button id="how">How to play</button>
   <button id="mute" aria-pressed="false">Sound on</button>
@@ -199,6 +219,16 @@ dialog::backdrop{background:rgba(2,10,18,.68)}
   <div class="dt"><h2 id="upgH">Choose one upgrade</h2><button id="upgX" class="xbtn" aria-label="Close">&times;</button></div>
   <p style="margin:0 0 8px;font-size:14px;color:#a9c6ca">Applies for the rest of this Endless run.</p>
   <div id="upgGrid"></div>
+</dialog>
+
+<dialog id="runDlg" aria-labelledby="runH">
+  <div class="dt"><h2 id="runH">Endless Run Summary</h2><button id="runX" class="xbtn" aria-label="Close">&times;</button></div>
+  <div id="runStats"></div>
+  <div id="runList"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button id="runKeep">Keep playing</button>
+    <button id="runReset" class="go">Start new run</button>
+  </div>
 </dialog>
 
 <script src="pond-daily-data.js"></script>
@@ -510,13 +540,14 @@ function PondEngine() {
     }
     return false;
   };
-  const crossTwo = (p1, p2) => {
+  const crossTwo = (p1, p2, allowNest = false) => {
     for (let i = 0; i < p1.length; i++) {
       const a = p1[i], b = p1[(i+1)%p1.length];
       for (let j = 0; j < p2.length; j++) {
         if (segInter(a, b, p2[j], p2[(j+1)%p2.length])) return true;
       }
     }
+    if (allowNest) return false;
     return inside(p1, p2[0][0], p2[0][1]) || inside(p2, p1[0][0], p1[0][1]);
   };
   const inside = (p, x, y) => {
@@ -541,6 +572,41 @@ function PondEngine() {
     }
     return best;
   };
+  const inHalfPlane = (a, b, x, y) => ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) >= 0;
+  const distLine = (a, b, x, y) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+    return Math.abs(dx * (y - a[1]) - dy * (x - a[0])) / len;
+  };
+  const clipHalfPlane = (a, b) => {
+    let poly = [[0, 0], [100, 0], [100, 100], [0, 100]];
+    const val = p => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const s = poly[i], e = poly[(i + 1) % poly.length];
+      const vs = val(s), ve = val(e);
+      if (vs >= 0) out.push(s);
+      if ((vs >= 0) !== (ve >= 0)) {
+        const t = vs / (vs - ve || 1e-9);
+        out.push([s[0] + (e[0] - s[0]) * t, s[1] + (e[1] - s[1]) * t]);
+      }
+    }
+    return out;
+  };
+  const lineBoxPts = (a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], pts = [];
+    const add = (x, y) => {
+      if (x < -1e-4 || x > 100.0001 || y < -1e-4 || y > 100.0001) return;
+      if (pts.some(p => Math.hypot(p[0] - x, p[1] - y) < 1e-3)) return;
+      pts.push([Math.max(0, Math.min(100, x)), Math.max(0, Math.min(100, y))]);
+    };
+    if (Math.abs(dx) > 1e-6) {
+      for (const x of [0, 100]) add(x, a[1] + (x - a[0]) * dy / dx);
+    }
+    if (Math.abs(dy) > 1e-6) {
+      for (const y of [0, 100]) add(a[0] + (y - a[1]) * dx / dy, y);
+    }
+    return pts.length >= 2 ? [pts[0], pts[1]] : [a, b];
+  };
   const mul = k => k % 2 ? 1 + (k + 1) / 2 : 1;
 
   // v: 0 wrong, 1 right, 3 big, 5 ink (silences right fish in ring), 6 pair (linked +5 when both caught), 8 illusion, 9 koi
@@ -549,6 +615,16 @@ function PondEngine() {
     if (c.splitBias) {
       C.push([26, 30, 1.35], [74, 70, 1.35], [50, 50, -1.6], [28, 72, -1.1], [72, 28, -1.1]);
       for (let i = 0; i < 9; i++) C.push([R() * 100, R() * 100, i % 2 ? 0.65 : -0.65]);
+    } else if (c.ringBias) {
+      C.push([50, 50, -2.1], [50, 24, 1.35], [50, 76, 1.35], [24, 50, 1.35], [76, 50, 1.35]);
+      for (let i = 0; i < 8; i++) C.push([R() * 100, R() * 100, i % 2 ? 0.55 : -0.55]);
+    } else if (c.linearBias) {
+      const ang = R() * Math.PI * 2, nx = Math.cos(ang), ny = Math.sin(ang);
+      for (let t = -32; t <= 32; t += 16) {
+        C.push([50 + nx * 24 - ny * t, 50 + ny * 24 + nx * t, 1.45]);
+        C.push([50 - nx * 24 - ny * t, 50 - ny * 24 + nx * t, -1.45]);
+      }
+      for (let i = 0; i < 5; i++) C.push([R() * 100, R() * 100, i % 2 ? 0.35 : -0.35]);
     } else {
       for (let i = 0; i < 14; i++) C.push([R() * 100, R() * 100, i % 2 ? 1 : -1]);
     }
@@ -655,6 +731,7 @@ function PondEngine() {
     return finish({
       K: c.K, sp, ls: c.ls, good: c.good, bad: c.bad,
       shy: !!c.shy, margin: !!c.margin, twin: !!c.twin,
+      cutout: !!c.cutout, trim: !!c.trim, linear: !!c.linear, tideIdx: c.tideIdx ?? null,
       ink: c.ink || 0, pairs: c.pairs || 0,
       testWave: c.testWave || 0, tideName: c.tideName || '',
       stage: c.stage || 0, perks: c.perks || {},
@@ -693,7 +770,7 @@ function PondEngine() {
     return d;
   }
 
-  function score(d, q, full, curves, castActive) {
+  function score(d, q, full, curves, castActive, trimCount = 0, isCutout = false, linearPts = null) {
     const F = d.fish, n = F.length;
     const fl = d.sf.length ? new Uint8Array(n) : null;
     if (fl) for (const i of d.sf) if (q[i]) for (const j of d.near[i]) fl[j] ^= 1;
@@ -734,14 +811,26 @@ function PondEngine() {
       pos += pureBonus;
     }
 
+    let trimBonus = 0;
+    if (d.trim && trimCount > 0 && pos > 0) {
+      trimBonus = trimCount * 2;
+      pos += trimBonus;
+    }
+
+    let linearBonus = 0;
+    if (d.linear && linearPts && pos > 0) {
+      linearBonus = 6;
+      pos += linearBonus;
+    }
+
     let marginBonus = 0, tight = null;
-    if (d.margin && curves && curves.length) {
+    if (d.margin && (linearPts || (curves && curves.length))) {
       tight = new Uint8Array(n);
       let viol = 0;
       const band = d.marginBand || d.sp * 0.42;
       for (let i = 0; i < n; i++) {
         if (F[i].v >= 8) continue;
-        const dist = distCurve(curves, F[i].x, F[i].y);
+        const dist = linearPts ? distLine(linearPts[0], linearPts[1], F[i].x, F[i].y) : distCurve(curves, F[i].x, F[i].y);
         if (dist < band) { viol++; tight[i] = 1; }
       }
       if (pos > 0 && viol === 0) {
@@ -764,9 +853,13 @@ function PondEngine() {
     }
 
     let testPos = 0, testNeg = 0;
-    if (castActive && d.testFish && d.testFish.length && curves && curves.length) {
+    if (castActive && d.testFish && d.testFish.length && (linearPts || (curves && curves.length))) {
       for (const tf of d.testFish) {
-        const hit = curves.some(c => inside(c, tf.x, tf.y));
+        const hit = linearPts
+          ? inHalfPlane(linearPts[0], linearPts[1], tf.x, tf.y)
+          : (isCutout && curves.length === 2
+            ? (inside(curves[0], tf.x, tf.y) && !inside(curves[1], tf.x, tf.y))
+            : curves.some(c => inside(c, tf.x, tf.y)));
         if (hit) { if (tf.v) testPos++; else testNeg++; }
       }
     }
@@ -774,7 +867,7 @@ function PondEngine() {
     const s = pos - neg + testPos - testNeg;
     const m = mul(k);
     const t = s > 0 ? s * m : s;
-    return full ? { pos, neg, k, all, m, total: t, fl, muted, sc, pairsComplete, inkHits, marginBonus, pureBonus, tight, testPos, testNeg } : t;
+    return full ? { pos, neg, k, all, m, total: t, fl, muted, sc, pairsComplete, inkHits, marginBonus, pureBonus, trimBonus, linearBonus, tight, testPos, testNeg } : t;
   }
 
   function solve(d, o, cb) {
@@ -825,7 +918,7 @@ function PondEngine() {
     }
     return { best, net: (bp || [[35,35],[65,35],[65,65],[35,65]]).map(v => v.map(c => +c.toFixed(4))), done: true, runs };
   }
-  return { curve, cross, crossTwo, inside, distCurve, mul, make, finish, score, solve, sampleTestWave, rng };
+  return { curve, cross, crossTwo, inside, distCurve, inHalfPlane, distLine, clipHalfPlane, lineBoxPts, mul, make, finish, score, solve, sampleTestWave, rng };
 }
 
 // ----- Sound: quiet water notes (preserved + cast) -----
@@ -883,7 +976,7 @@ function PondSound(ctx, out) {
 <script>
 (() => {
 'use strict';
-const E = PondEngine(), { curve, cross, crossTwo, inside, mul } = E;
+const E = PondEngine(), { curve, cross, crossTwo, inside, distCurve, inHalfPlane, distLine, clipHalfPlane, lineBoxPts, mul } = E;
 const $ = i => document.getElementById(i), cv = $('cv'), g = cv.getContext('2d');
 const mq = matchMedia('(prefers-reduced-motion: reduce)'), WN = 230;
 let calm = mq.matches;
@@ -958,9 +1051,9 @@ function think(d) {
 }
 
 // modes: 0=Easy, 1=Medium, 2=Hard, 3=Tide, 4=Endless
-let D, mode = 0, P = [], P2 = null, splitOn = false, F = [], drag = null, see = false, castDone = false;
+let D, mode = 0, P = [], P2 = null, splitOn = false, cutoutOn = false, linearOn = false, trimCount = 0, F = [], drag = null, see = false, castDone = false, hist = [], preDragSnap = null;
 let dpr = 1, W = 0, wc, wi, wx, dirty = true, pops = [], stuck = 0, st = null, passed = false, submitted = false, abilOpen = true, sel = null, kbFocus = false;
-let round = 0, ahead = null, seed0 = Date.now() % 1e9, runPerks = {}, pendingUpgrade = false;
+let round = 0, ahead = null, seed0 = Date.now() % 1e9, runPerks = {}, pendingUpgrade = false, runHistory = [];
 const days = [null, null, null, null], nets = {};
 let burst = -1e9, ripple = null, rafId = 0, calmTimer = 0, toastTimer = 0;
 
@@ -974,13 +1067,20 @@ function toast(msg) {
 
 function activeNets() {
   if (see && D.net) return [D.net];
-  return splitOn && P2 ? [P, P2] : [P];
+  return (splitOn || cutoutOn) && P2 ? [P, P2] : [P];
 }
 
 function tally(netList, isCast = castDone) {
-  const curves = netList.map(curve);
-  const q = Uint8Array.from(F, f => curves.some(o => inside(o, f.x, f.y)) ? 1 : 0);
-  const t = E.score(D, q, true, curves, isCast);
+  const isLin = !see && linearOn && netList.length === 1 && netList[0].length === 2;
+  const curves = isLin ? [clipHalfPlane(netList[0][0], netList[0][1])] : netList.map(curve);
+  const isCut = !see && !isLin && cutoutOn && curves.length === 2;
+  const q = Uint8Array.from(F, f => isLin
+    ? (inHalfPlane(netList[0][0], netList[0][1], f.x, f.y) ? 1 : 0)
+    : (isCut
+      ? (inside(curves[0], f.x, f.y) && !inside(curves[1], f.x, f.y) ? 1 : 0)
+      : (curves.some(o => inside(o, f.x, f.y)) ? 1 : 0)));
+  const tc = !see && !splitOn && !cutoutOn && !isLin && D && D.trim ? Math.max(0, D.K - P.length) : 0;
+  const t = E.score(D, q, true, curves, isCast, tc, isCut, isLin ? netList[0] : null);
   t.q = q; t.curves = curves;
   return t;
 }
@@ -992,7 +1092,9 @@ function updateHeaderStats() {
   const unlocked = prog.unlockedIds().length, total = PondRules.SKIN_UNLOCKS.length;
   $('colBtn').textContent = `Koi ${unlocked}/${total}`;
   const previewTag = previewMode === 'all' ? ' · preview all' : previewMode === 'locked' ? ' · preview locked' : '';
-  $('life').textContent = `${prog.state.lifetime} pts · Stage ${prog.state.maxStage}${previewTag}`;
+  const dailyDone = [0, 1, 2, 3].filter(i => getDailyTop(dayKey, i) > 0).length;
+  const sweepTag = dailyDone > 0 ? ` · Daily ${dailyDone}/4` : '';
+  $('life').textContent = `${prog.state.lifetime} pts · Stage ${prog.state.maxStage}${sweepTag}${previewTag}`;
 }
 
 function noteDiscovery(id) {
@@ -1041,6 +1143,8 @@ function say(quiet) {
     if (t.pairsComplete > 0) noteDiscovery('interaction');
     if (t.inkHits > 0) noteDiscovery('outlier');
     if (splitOn) noteDiscovery('ensemble');
+    if (cutoutOn) noteDiscovery('cutout');
+    if (t.trimBonus > 0) noteDiscovery('trim');
     if (D.sf.some(i => t.q[i])) noteDiscovery('flip');
     if (castDone && D.testWave) noteDiscovery('generalization');
   }
@@ -1050,6 +1154,8 @@ function say(quiet) {
   const z = t.pos + (t.neg ? ` - ${t.neg}` : '');
   parts.push(t.m > 1 ? (t.neg ? `(${z})` : z) + ` x ${t.m}` : z);
   if (t.marginBonus) parts.push(`+${t.marginBonus} margin`);
+  if (t.trimBonus) parts.push(`+${t.trimBonus} trim`);
+  if (t.linearBonus) parts.push(`+${t.linearBonus} linear`);
   if (t.pairsComplete) parts.push(`${t.pairsComplete} pair`);
   if (t.inkHits) parts.push(`${t.inkHits} ink`);
   if (castDone && D.testWave) parts.push(`test +${t.testPos}/-${t.testNeg}`);
@@ -1066,21 +1172,29 @@ function say(quiet) {
     ? !!(D.done && !submitted && !D.testWave && t.total >= need)
     : !!(!submitted && !D.testWave);
   const subScore = D.submittedScore ?? D.top ?? 0;
-  const pct = D.best > 0 ? Math.max(0, Math.min(100, Math.round((subScore / D.best) * 100))) : 0;
+  const pct = D.best > 0 ? Math.max(0, Math.round((subScore / D.best) * 100)) : 0;
 
   const bk = $('bk');
   bk.classList.toggle('gold', !see && (nowMatched || passed || (D.goal && canSubmit)));
   if (!D.goal) {
     if (see) bk.textContent = `Computer ${D.best} (gold) vs your ${subScore} (aqua, ${pct}%).`;
     else if (D.testWave && !castDone) bk.textContent = `Shape net, then Cast & submit for ${D.testWave} unseen test fish.`;
-    else if (submitted && nowMatched) bk.textContent = `Submitted ${subScore}. Matched computer (${D.best}).`;
-    else if (submitted) bk.textContent = `Submitted ${subScore} (${pct}% of computer ${D.best}).`;
+    else if (submitted) {
+      const m = PondRules.medalFor(subScore, D.best);
+      const badge = m ? `<span class="medal-pill ${m.id}">${m.label}</span>` : '';
+      const msg = subScore > D.best ? `Submitted ${subScore} (${pct}% of computer ${D.best}).` : (nowMatched ? `Submitted ${subScore}. Matched computer (${D.best}).` : `Submitted ${subScore} (${pct}% of computer ${D.best}).`);
+      bk.innerHTML = msg + badge;
+    }
     else if (!D.moved) bk.textContent = `Drag the dots to shape your net.${D.done ? ` Computer ${D.best}.` : ''}`;
     else bk.textContent = `High score ${D.top || 0}${D.done ? ` · Computer ${D.best}` : ''}`;
   } else {
     if (see) bk.textContent = `Computer ${D.best} (gold) vs your ${subScore} (aqua, ${pct}%).`;
     else if (!D.done) bk.textContent = 'Computing goal...';
-    else if (submitted) bk.textContent = `Submitted ${subScore} (${pct}% of computer ${D.best}).`;
+    else if (submitted) {
+      const m = PondRules.medalFor(subScore, D.best);
+      const badge = m ? `<span class="medal-pill ${m.id}">${m.label}</span>` : '';
+      bk.innerHTML = `Submitted ${subScore} (${pct}% of computer ${D.best}).` + badge;
+    }
     else if (D.testWave && !castDone) bk.textContent = `Goal ${need}. Press Cast & submit to test on ${D.testWave} unseen fish.`;
     else if (D.testWave && castDone) bk.textContent = `Scored ${t.total} (goal ${need}). Adjust net and cast again.`;
     else if (canSubmit) bk.textContent = `Goal ${need} met. Submit net to lock score and see Best net.`;
@@ -1101,10 +1215,13 @@ function say(quiet) {
   // Twin Net button now lives inside the collapsible Abilities toolbar
   $('split').hidden = true;
   $('split').setAttribute('aria-pressed', splitOn);
+  $('undo').hidden = submitted || see || castDone;
+  $('undo').disabled = !hist.length || submitted || see || castDone;
   $('again').hidden = mode === 4 && submitted;
   $('again').textContent = submitted ? 'Try again' : 'Start over';
   $('show').disabled = !D.done;
   $('show').hidden = !submitted;
+  $('share').hidden = !submitted || mode < 3;
 
   [...$('koi').children].forEach((e, i) => e.classList.toggle('on', i + 1 === t.k));
   renderRuleBar();
@@ -1123,6 +1240,9 @@ function renderRuleBar() {
   if (D.margin) chips.push({ txt: st && st.marginBonus ? `Margin +${st.marginBonus}` : 'Margin rule', cls: st && st.marginBonus ? 'aqua' : '' });
   if (D.testWave) chips.push({ txt: castDone ? 'Test wave live' : `Test wave (${D.testWave})`, cls: castDone ? 'gold' : '' });
   if (D.twin) chips.push({ txt: splitOn ? 'Twin net on' : 'Twin net ready', cls: splitOn ? 'aqua' : '' });
+  if (D.cutout) chips.push({ txt: cutoutOn ? 'Cutout on' : 'Cutout ready', cls: cutoutOn ? 'rose' : '' });
+  if (D.linear) chips.push({ txt: linearOn ? (st && st.linearBonus ? 'Linear +6' : 'Linear on') : 'Linear ready', cls: linearOn ? 'gold' : '' });
+  if (D.trim) chips.push({ txt: st && st.trimBonus ? `Trim +${st.trimBonus}` : 'Occam trim', cls: st && st.trimBonus ? 'gold' : '' });
   box.replaceChildren(...chips.map(c => Object.assign(document.createElement('span'), { className: 'chip ' + c.cls, textContent: c.txt })));
 }
 
@@ -1131,7 +1251,10 @@ const UPG_ICON = {
   twin: '<svg viewBox="0 0 24 24"><polygon points="3,10 7,5 11,10 7,17" stroke="#ffd873"/><polygon points="13,14 17,7 21,14 17,19" stroke="#6fe0e6"/></svg>',
   margin: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5" stroke="#6fe0e6" stroke-dasharray="2.5 2.5"/><circle cx="12" cy="12" r="4" stroke="#ffd873"/></svg>',
   pure: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke="#ffd873"/><path d="M8.5 12.2l2.4 2.4 4.8-5.2" stroke="#9ff0c4"/></svg>',
-  calm: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke="#ffd873" stroke-dasharray="2.5 2.5"/><path d="M7.5 12c2.5-3 6.5-3 9 0-2.5 3-6.5 3-9 0z" stroke="#ffd873"/><circle cx="13.5" cy="11.5" r="1" fill="#ffd873" stroke="none"/></svg>'
+  calm: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke="#ffd873" stroke-dasharray="2.5 2.5"/><path d="M7.5 12c2.5-3 6.5-3 9 0-2.5 3-6.5 3-9 0z" stroke="#ffd873"/><circle cx="13.5" cy="11.5" r="1" fill="#ffd873" stroke="none"/></svg>',
+  cutout: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke="#ffd873"/><polygon points="12,8 16,15 8,15" stroke="#ff8b9c" stroke-dasharray="2.5 2"/></svg>',
+  trim: '<svg viewBox="0 0 24 24"><polygon points="12,4.5 19.5,18 4.5,18" stroke="#ffd873"/><path d="M16 5.5h5" stroke="#6fe0e6"/></svg>',
+  linear: '<svg viewBox="0 0 24 24"><line x1="4" y1="19" x2="20" y2="5" stroke="#ffd873" stroke-width="2"/><circle cx="7.5" cy="16" r="2.2" fill="#0c3038" stroke="#f4fbfa"/><circle cx="16.5" cy="8" r="2.2" fill="#0c3038" stroke="#f4fbfa"/><path d="M12 12l3 3.5" stroke="#6fe0e6"/></svg>'
 };
 
 function renderPerks() {
@@ -1141,6 +1264,18 @@ function renderPerks() {
   if (D && D.twin) {
     const u = PondRules.UPGRADES.find(x => x.id === 'twin');
     if (u) { entries.push({ u, v: 1, interactive: 'twin' }); seen.add('twin'); }
+  }
+  if (D && D.cutout) {
+    const u = PondRules.UPGRADES.find(x => x.id === 'cutout');
+    if (u) { entries.push({ u, v: 1, interactive: 'cutout' }); seen.add('cutout'); }
+  }
+  if (D && D.linear) {
+    const u = PondRules.UPGRADES.find(x => x.id === 'linear');
+    if (u) { entries.push({ u, v: 1, interactive: 'linear' }); seen.add('linear'); }
+  }
+  if (D && D.trim) {
+    const u = PondRules.UPGRADES.find(x => x.id === 'trim');
+    if (u) { entries.push({ u, v: 1, interactive: 'trim' }); seen.add('trim'); }
   }
   if (mode === 4) {
     for (const [k, v] of Object.entries(runPerks)) {
@@ -1175,6 +1310,35 @@ function renderPerks() {
       btn.innerHTML = `<div class="perk-ico" aria-hidden="true">${UPG_ICON[u.id] || ''}</div><div class="perk-txt"><b><span>${u.name}</span><span class="perk-badge">${badge}</span></b><small>${u.desc}</small></div>`;
       btn.onclick = () => $('split').click();
       body.append(btn);
+    } else if (interactive === 'cutout') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'perk-card';
+      btn.setAttribute('aria-pressed', String(cutoutOn));
+      btn.disabled = !!(see || castDone || submitted);
+      const badge = cutoutOn ? 'On · tap to remove' : 'Tap to punch hole';
+      btn.innerHTML = `<div class="perk-ico" aria-hidden="true">${UPG_ICON[u.id] || ''}</div><div class="perk-txt"><b><span>${u.name}</span><span class="perk-badge">${badge}</span></b><small>${u.desc}</small></div>`;
+      btn.onclick = () => toggleCutout();
+      body.append(btn);
+    } else if (interactive === 'linear') {
+      const card = document.createElement('div');
+      card.className = 'perk-card';
+      const locked = !!(see || castDone || submitted);
+      const badge = linearOn ? 'On · +6 bonus' : 'Tap to slice pond';
+      card.innerHTML = `<div class="perk-ico" aria-hidden="true">${UPG_ICON[u.id] || ''}</div><div class="perk-txt"><b><span>${u.name}</span><span class="perk-badge">${badge}</span></b><small>${u.desc}</small><div class="trim-row"><button type="button" class="l-tog" ${locked ? 'disabled' : ''}>${linearOn ? 'Close loop' : 'Linear Cut'}</button><button type="button" class="l-flip" ${locked || !linearOn ? 'disabled' : ''}>Flip side</button><span>${linearOn ? '+6 linear' : '2-dot line'}</span></div></div>`;
+      card.querySelector('.l-tog').onclick = () => toggleLinear();
+      card.querySelector('.l-flip').onclick = () => flipLinear();
+      body.append(card);
+    } else if (interactive === 'trim') {
+      const card = document.createElement('div');
+      card.className = 'perk-card';
+      const locked = !!(see || castDone || submitted || splitOn || cutoutOn || linearOn);
+      const curDots = P.length, maxDots = D.K;
+      const bonus = Math.max(0, maxDots - curDots) * 2;
+      card.innerHTML = `<div class="perk-ico" aria-hidden="true">${UPG_ICON[u.id] || ''}</div><div class="perk-txt"><b><span>${u.name}</span><span class="perk-badge">${curDots}/${maxDots} dots</span></b><small>${u.desc}</small><div class="trim-row"><button type="button" class="t-dec" ${locked || curDots <= 3 ? 'disabled' : ''}>-1 dot</button><button type="button" class="t-inc" ${locked || curDots >= maxDots ? 'disabled' : ''}>+1 dot</button><span>${bonus ? '+' + bonus + ' trim' : '0 trim'}</span></div></div>`;
+      card.querySelector('.t-dec').onclick = () => trimDot();
+      card.querySelector('.t-inc').onclick = () => addDot();
+      body.append(card);
     } else {
       const card = document.createElement('div');
       card.className = 'perk-card';
@@ -1274,7 +1438,10 @@ function tabs() {
     const sub = i < 3 ? (top > 0 ? `best ${top}` : 'today')
       : i === 3 ? (top > 0 ? `best ${top}` : PondRules.dailyTideSpec(dn).tideName.split(' + ')[0])
       : mode === 4 ? `stage ${round + 1}` : prog.state.maxStage ? `stage ${prog.state.maxStage}` : 'run';
-    b.innerHTML = `${L[i]}<small>${sub}</small>`;
+    const mKey = i < 4 ? `${dayKey}_${i}` : null;
+    const med = mKey ? prog.getMedal(mKey) : null;
+    const pip = med ? `<i class="tab-med ${med}" title="${med} medal"></i>` : '';
+    b.innerHTML = `${L[i]}${pip}<small>${sub}</small>`;
     b.setAttribute('aria-pressed', i === mode);
   });
 }
@@ -1290,6 +1457,191 @@ function initSplitNets(K) {
   P = makeRing(28, 32, k1, 10);
   P2 = makeRing(72, 68, k2, 10);
 }
+function initCutout(K) {
+  const outerK = Math.max(4, K - 3);
+  P = makeRing(50, 50, outerK, 32);
+  P2 = makeRing(50, 50, 3, 10);
+}
+function snapState() {
+  return { P: P.map(v => v.slice()), P2: P2 ? P2.map(v => v.slice()) : null, splitOn, cutoutOn, linearOn };
+}
+function pushUndo(snap) {
+  if (!snap) return;
+  const last = hist[hist.length - 1];
+  if (last && JSON.stringify(last) === JSON.stringify(snap)) return;
+  hist.push(snap);
+  if (hist.length > 30) hist.shift();
+}
+function doUndo() {
+  if (!hist.length || submitted || see || castDone) return;
+  wake();
+  const s = hist.pop();
+  P = s.P.map(v => v.slice());
+  P2 = s.P2 ? s.P2.map(v => v.slice()) : null;
+  splitOn = !!s.splitOn;
+  cutoutOn = !!s.cutoutOn;
+  linearOn = !!s.linearOn;
+  if (sel !== null && sel >= P.length + (P2 ? P2.length : 0)) sel = 0;
+  nets[D.key] = snapState();
+  say(true);
+}
+function dropOneLeastBent(poly) {
+  let bestIdx = -1, bestScore = 1e9;
+  const n = poly.length;
+  for (let i = 0; i < n; i++) {
+    const cand = poly.filter((_, k) => k !== i);
+    if (!okayOne(cand)) continue;
+    const prev = poly[(i - 1 + n) % n], cur = poly[i], next = poly[(i + 1) % n];
+    const v1x = cur[0] - prev[0], v1y = cur[1] - prev[1], v2x = next[0] - cur[0], v2y = next[1] - cur[1];
+    const dot = (v1x * v2x + v1y * v2y) / ((Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y)) || 1);
+    const turn = 1 - dot;
+    if (turn < bestScore) { bestScore = turn; bestIdx = i; }
+  }
+  return bestIdx >= 0 ? poly.filter((_, k) => k !== bestIdx) : null;
+}
+function addOneMidpoint(poly) {
+  let bestEdge = 0, bestLen = -1;
+  const n = poly.length;
+  for (let i = 0; i < n; i++) {
+    const a = poly[i], b = poly[(i + 1) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len > bestLen) { bestLen = len; bestEdge = i; }
+  }
+  const a = poly[bestEdge], b = poly[(bestEdge + 1) % n];
+  const cand = poly.slice();
+  cand.splice(bestEdge + 1, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+  return okayOne(cand) ? cand : null;
+}
+function deepestInside(poly) {
+  const c = curve(poly);
+  let minX = 100, maxX = 0, minY = 100, maxY = 0;
+  for (const p of c) { if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0]; if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1]; }
+  let best = null, bestD = -1;
+  for (let gx = 1; gx <= 8; gx++) {
+    for (let gy = 1; gy <= 8; gy++) {
+      const x = minX + (maxX - minX) * gx / 9, y = minY + (maxY - minY) * gy / 9;
+      if (!inside(c, x, y)) continue;
+      const d = distCurve([c], x, y);
+      if (d > bestD) { bestD = d; best = [x, y]; }
+    }
+  }
+  return { pt: best, dist: bestD };
+}
+function toggleCutout() {
+  if (!D.cutout || castDone || submitted || see) return;
+  wake();
+  pushUndo(snapState());
+  cutoutOn = !cutoutOn;
+  if (cutoutOn) {
+    const wasShaped = D.moved && !splitOn && !linearOn && P.length >= 6;
+    splitOn = false;
+    linearOn = false;
+    let preserved = false;
+    if (wasShaped) {
+      let candOuter = P.map(v => v.slice());
+      const targetOuter = Math.max(3, D.K - 3);
+      while (candOuter.length > targetOuter) {
+        const next = dropOneLeastBent(candOuter);
+        if (!next) break;
+        candOuter = next;
+      }
+      if (candOuter.length === targetOuter) {
+        const { pt, dist } = deepestInside(candOuter);
+        if (pt && dist >= 5.5) {
+          const rad = Math.min(10, dist * 0.52);
+          const hole = makeRing(pt[0], pt[1], 3, rad);
+          const oc = curve(candOuter), hc = curve(hole);
+          if (!crossTwo(candOuter, hole, true) && !crossTwo(oc, hc, true) && inside(oc, hole[0][0], hole[0][1])) {
+            P = candOuter; P2 = hole; preserved = true;
+          }
+        }
+      }
+    }
+    if (!preserved) initCutout(D.K);
+    noteDiscovery('cutout');
+  } else {
+    P2 = null;
+    while (P.length < D.K) {
+      const next = addOneMidpoint(P);
+      if (!next) { P = makeRing(50, 50, D.K, 14); break; }
+      P = next;
+    }
+  }
+  D.moved = true;
+  nets[D.key] = snapState();
+  say();
+}
+function toggleLinear() {
+  if (!D.linear || castDone || submitted || see) return;
+  wake();
+  pushUndo(snapState());
+  linearOn = !linearOn;
+  if (linearOn) {
+    splitOn = false;
+    cutoutOn = false;
+    P2 = null;
+    const lA = [[28, 30], [72, 70]], lB = [[72, 70], [28, 30]];
+    P = tally([lB], false).total > tally([lA], false).total ? lB : lA;
+    noteDiscovery('linear');
+  } else {
+    P2 = null;
+    P = makeRing(50, 50, D.K, 14);
+  }
+  D.moved = true;
+  nets[D.key] = snapState();
+  say();
+}
+function flipLinear() {
+  if (!linearOn || castDone || submitted || see || P.length !== 2) return;
+  wake();
+  pushUndo(snapState());
+  P = [P[1].slice(), P[0].slice()];
+  D.moved = true;
+  nets[D.key] = snapState();
+  say();
+}
+function trimDot() {
+  if (!D.trim || castDone || submitted || see || splitOn || cutoutOn || linearOn || P.length <= 3) return;
+  wake();
+  pushUndo(snapState());
+  // Drop the vertex whose removal changes the shape least (smallest turn angle) while staying non-crossing
+  let bestIdx = -1, bestScore = 1e9;
+  const n = P.length;
+  for (let i = 0; i < n; i++) {
+    const cand = P.filter((_, k) => k !== i);
+    if (!okayOne(cand)) continue;
+    const prev = P[(i + n - 1) % n], cur = P[i], next = P[(i + 1) % n];
+    const ax = cur[0] - prev[0], ay = cur[1] - prev[1], bx = next[0] - cur[0], by = next[1] - cur[1];
+    const crossVal = Math.abs(ax * by - ay * bx) / ((Math.hypot(ax, ay) * Math.hypot(bx, by)) || 1);
+    if (crossVal < bestScore) { bestScore = crossVal; bestIdx = i; }
+  }
+  if (bestIdx < 0) { toast('Cannot trim without crossing'); return; }
+  P = P.filter((_, k) => k !== bestIdx);
+  if (sel !== null && sel >= P.length) sel = P.length - 1;
+  D.moved = true;
+  nets[D.key] = { P: P.map(v => v.slice()), P2: null, splitOn: false, cutoutOn: false };
+  say();
+}
+function addDot() {
+  if (!D.trim || castDone || submitted || see || splitOn || cutoutOn || linearOn || P.length >= D.K) return;
+  wake();
+  pushUndo(snapState());
+  // Insert a midpoint on the longest edge
+  let bestEdge = 0, bestLen = -1;
+  const n = P.length;
+  for (let i = 0; i < n; i++) {
+    const a = P[i], b = P[(i + 1) % n];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len > bestLen) { bestLen = len; bestEdge = i; }
+  }
+  const a = P[bestEdge], b = P[(bestEdge + 1) % n];
+  const mid = [lim((a[0] + b[0]) / 2), lim((a[1] + b[1]) / 2)];
+  const cand = P.slice(0, bestEdge + 1).concat([mid], P.slice(bestEdge + 1));
+  if (!okayOne(cand)) { toast('Move edges slightly to add dot'); return; }
+  P = cand;
+  D.moved = true;
+  nets[D.key] = { P: P.map(v => v.slice()), P2: null, splitOn: false, cutoutOn: false };
+  say();
+}
 
 function open(d, key, forceSplit) {
   D = d; F = d.fish; see = false; castDone = false; pops = []; st = null; passed = !!d.submitted; submitted = !!d.submitted; pendingUpgrade = false;
@@ -1297,7 +1649,10 @@ function open(d, key, forceSplit) {
   D.top = Math.max(D.top || 0, mode < 4 ? getDailyTop(dayKey, mode) : 0);
   $('show').setAttribute('aria-pressed', false);
 
-  splitOn = !!(forceSplit && d.twin);
+  splitOn = !!(forceSplit === 'split' && d.twin);
+  cutoutOn = !!(forceSplit === 'cutout' && d.cutout);
+  linearOn = !!(forceSplit === 'linear' && d.linear);
+  hist = [];
   P2 = null;
   if (sel !== null && sel >= d.K) sel = 0;
 
@@ -1329,8 +1684,14 @@ function open(d, key, forceSplit) {
     P = saved.P.map(v => v.slice());
     P2 = saved.P2 ? saved.P2.map(v => v.slice()) : null;
     splitOn = !!(saved.splitOn && P2);
+    cutoutOn = !!(saved.cutoutOn && P2);
+    linearOn = !!(saved.linearOn && d.linear && P.length === 2);
+  } else if (linearOn) {
+    P = [[28, 30], [72, 70]]; P2 = null;
   } else if (splitOn) {
     initSplitNets(d.K);
+  } else if (cutoutOn) {
+    initCutout(d.K);
   } else {
     let b = -99, bestR = null;
     for (let x = 24; x < 78; x += 6) for (let y = 24; y < 78; y += 6) {
@@ -1347,7 +1708,7 @@ function open(d, key, forceSplit) {
 
 function makeDaily(m) {
   if (m === 3) {
-    const spec = PondRules.dailyTideSpec(dn);
+    const spec = PondRules.dailyTideSpec(dn, tideParam, seedParam);
     return pond(spec, spec.seed);
   }
   const pk = typeof dailyPack === 'function' ? dailyPack(dn, m) : null;
@@ -1414,6 +1775,8 @@ function finalizeSubmit(scoreVal) {
   if (mode === 4) {
     passed = true;
     D.top = scoreVal;
+    const pctVal = D.best > 0 ? Math.max(0, Math.round((scoreVal / D.best) * 100)) : 0;
+    runHistory.push({ stage: round + 1, score: scoreVal, best: D.best, pct: pctVal });
     const s1 = prog.bankScore(D.key, D.top);
     const s2 = prog.recordStage(round + 1);
     const unlocked = s1.length ? s1[0] : s2.length ? s2[0] : null;
@@ -1427,7 +1790,10 @@ function finalizeSubmit(scoreVal) {
       D.top = Math.max(D.top || 0, scoreVal);
       setDailyTop(dayKey, mode, D.top);
       const s1 = prog.bankScore(D.key, D.top);
+      const med = prog.recordMedal(D.key, scoreVal, D.best);
       if (s1.length) toast(`Unlocked: ${PondKoiArt.getSkin(s1[0]).name}`);
+      else if (med && med.id === 'crown') toast(`Beat computer! ${scoreVal} vs ${D.best}.`);
+      else if (med) toast(`Submitted: ${scoreVal} (${med.label}). Best net unlocked.`);
       else toast(`Submitted: ${scoreVal}. Best net unlocked.`);
     } else {
       toast(`Practice submitted: ${scoreVal}`);
@@ -1455,12 +1821,37 @@ $('next').onclick = () => {
     if (pendingUpgrade) { openUpgradeModal(); return; }
     round++;
   } else {
-    round = 0; runPerks = {}; seed0 = Date.now() % 1e9;
-    if (ahead && ahead.d && ahead.d._w) { ahead.d._w.terminate(); ahead.d._w = null; }
-    ahead = null;
+    if (runHistory.length > 0) { openRunSummary(); return; }
+    resetEndlessRun();
+    return;
   }
   wilds(true);
 };
+
+function resetEndlessRun() {
+  round = 0; runPerks = {}; runHistory = []; seed0 = Date.now() % 1e9;
+  if (ahead && ahead.d && ahead.d._w) { ahead.d._w.terminate(); ahead.d._w = null; }
+  ahead = null;
+  wilds(true);
+}
+
+function openRunSummary() {
+  const stages = runHistory.length;
+  const totalPts = runHistory.reduce((s, r) => s + r.score, 0);
+  const avgPct = stages ? Math.round(runHistory.reduce((s, r) => s + r.pct, 0) / stages) : 0;
+  prog.recordBestRun(stages, totalPts, avgPct);
+  const br = prog.state.bestRun;
+  $('runStats').innerHTML = `<div class="rstat"><b>${stages}</b><small>Stages</small></div><div class="rstat"><b>${totalPts}</b><small>Total pts</small></div><div class="rstat"><b>${avgPct}%</b><small>Avg optimal</small></div>` + (br ? `<div style="grid-column:1/-1;font-size:12px;color:#8fb0b6;text-align:center;margin-top:2px">Best run: ${br.stages} stage${br.stages === 1 ? '' : 's'} · ${br.totalPts} pts (${br.avgPct}% avg)</div>` : '');
+  $('runList').replaceChildren(...runHistory.map(r => {
+    const row = document.createElement('div');
+    row.className = 'rrow';
+    row.innerHTML = `<b>Stage ${r.stage}</b><span>${r.score} / ${r.best} (${r.pct}%)</span>`;
+    return row;
+  }));
+  $('runDlg').showModal();
+}
+$('runX').onclick = $('runKeep').onclick = () => $('runDlg').close();
+$('runReset').onclick = () => { $('runDlg').close(); resetEndlessRun(); };
 
 $('cast').onclick = () => {
   wake();
@@ -1477,7 +1868,12 @@ $('cast').onclick = () => {
   const T = performance.now();
   const curves = activeNets().map(curve);
   for (const tf of D.testFish) {
-    if (curves.some(c => inside(c, tf.x, tf.y))) {
+    const caught = linearOn && P.length === 2
+      ? inHalfPlane(P[0], P[1], tf.x, tf.y)
+      : (cutoutOn && curves.length === 2
+        ? (inside(curves[0], tf.x, tf.y) && !inside(curves[1], tf.x, tf.y))
+        : curves.some(c => inside(c, tf.x, tf.y)));
+    if (caught) {
       pops.push({ f: tf, t: T, s: tf.v ? '+1 test' : '-1 test', c: tf.v ? '#9ff0c4' : '#ff8080' });
     }
   }
@@ -1500,10 +1896,13 @@ $('cast').onclick = () => {
 };
 
 $('split').onclick = () => {
+  pushUndo(snapState());
+  linearOn = false;
   if (!D.twin || castDone) return;
   wake();
   splitOn = !splitOn;
   if (splitOn) {
+    cutoutOn = false;
     initSplitNets(D.K);
     noteDiscovery('ensemble');
   } else {
@@ -1511,7 +1910,7 @@ $('split').onclick = () => {
     P = makeRing(50, 50, D.K, 14);
   }
   D.moved = true;
-  nets[D.key] = { P: P.map(v => v.slice()), P2: P2 ? P2.map(v => v.slice()) : null, splitOn };
+  nets[D.key] = { P: P.map(v => v.slice()), P2: P2 ? P2.map(v => v.slice()) : null, splitOn, cutoutOn };
   say();
 };
 
@@ -1531,25 +1930,39 @@ const v8 = (f, i, t) => f.v < 8 && f.v !== 5 && ((f.v > 0) !== !!(t.fl && t.fl[i
 
 function paint(g, D, F, st, netList, W, dpr, wc, wx, wi, WN, t, o_) {
   if (!W || !D || !st) return;
-  const curves = netList.map(curve), s = W / 100;
+  const curves = o_.isLinear && netList.length === 1 && netList[0].length === 2 ? [clipHalfPlane(netList[0][0], netList[0][1])] : netList.map(curve), s = W / 100;
   if (o_.dirty) {
     const c = new Uint8Array(WN * WN);
     for (let j = 0; j < WN; j++) {
       const y = (j + .5) / WN * 100;
-      const intervals = [];
-      for (const o of curves) {
+      const scan = o => {
         const xs = [];
         for (let i = 0, k = o.length - 1; i < o.length; k = i++) {
           if ((o[i][1] > y) !== (o[k][1] > y)) xs.push((o[k][0] - o[i][0]) * (y - o[i][1]) / (o[k][1] - o[i][1]) + o[i][0]);
         }
         xs.sort((a, b) => a - b);
-        for (let m = 0; m + 1 < xs.length; m += 2) intervals.push([xs[m], xs[m + 1]]);
-      }
-      for (let i = 0; i < WN; i++) {
-        const x = (i + .5) / WN * 100;
-        let hit = false;
-        for (const iv of intervals) if (x >= iv[0] && x <= iv[1]) { hit = true; break; }
-        c[j * WN + i] = hit ? D.good[0] : D.bad[0];
+        const ivs = [];
+        for (let m = 0; m + 1 < xs.length; m += 2) ivs.push([xs[m], xs[m + 1]]);
+        return ivs;
+      };
+      if (o_.isCutout && curves.length === 2) {
+        const outerIvs = scan(curves[0]), holeIvs = scan(curves[1]);
+        for (let i = 0; i < WN; i++) {
+          const x = (i + .5) / WN * 100;
+          let inO = false, inH = false;
+          for (const iv of outerIvs) if (x >= iv[0] && x <= iv[1]) { inO = true; break; }
+          if (inO) for (const iv of holeIvs) if (x >= iv[0] && x <= iv[1]) { inH = true; break; }
+          c[j * WN + i] = (inO && !inH) ? D.good[0] : D.bad[0];
+        }
+      } else {
+        const intervals = [];
+        for (const o of curves) for (const iv of scan(o)) intervals.push(iv);
+        for (let i = 0; i < WN; i++) {
+          const x = (i + .5) / WN * 100;
+          let hit = false;
+          for (const iv of intervals) if (x >= iv[0] && x <= iv[1]) { hit = true; break; }
+          c[j * WN + i] = hit ? D.good[0] : D.bad[0];
+        }
       }
     }
     PondLook.water(wi, c, WN, W, 'dusk');
@@ -1613,28 +2026,63 @@ function paint(g, D, F, st, netList, W, dpr, wc, wx, wi, WN, t, o_) {
   g.lineJoin = 'round';
   if (o_.ghostNets && o_.ghostNets.length) {
     g.save();
-    for (const gn of o_.ghostNets) {
-      traceCurve(curve(gn));
-      g.strokeStyle = 'rgba(111,224,230,.82)';
-      g.lineWidth = 2.4;
-      g.setLineDash([6, 5]);
-      g.stroke();
+    if (o_.ghostLinear && o_.ghostNets[0].length === 2) {
+      const [pA, pB] = lineBoxPts(o_.ghostNets[0][0], o_.ghostNets[0][1]);
+      g.beginPath(); g.moveTo(pA[0] * s, pA[1] * s); g.lineTo(pB[0] * s, pB[1] * s);
+      g.strokeStyle = 'rgba(111,224,230,.85)'; g.lineWidth = 2.6; g.setLineDash([6, 5]); g.stroke();
+    } else {
+      o_.ghostNets.forEach((gn, gi) => {
+        traceCurve(curve(gn));
+        g.strokeStyle = (o_.ghostCutout && gi === 1) ? 'rgba(255,139,156,.82)' : 'rgba(111,224,230,.82)';
+        g.lineWidth = 2.4;
+        g.setLineDash([6, 5]);
+        g.stroke();
+      });
     }
     g.restore();
   }
 
-  curves.forEach((o, ci) => {
+  if (o_.isLinear && netList.length === 1 && netList[0].length === 2) {
+    const a = netList[0][0], b = netList[0][1];
+    const [pA, pB] = lineBoxPts(a, b);
+    const traceLine = () => { g.beginPath(); g.moveTo(pA[0] * s, pA[1] * s); g.lineTo(pB[0] * s, pB[1] * s); };
     if (D.margin) {
+      traceLine();
+      g.strokeStyle = T.marginBonus ? 'rgba(111,224,230,.18)' : 'rgba(255,130,130,.10)';
+      g.lineWidth = (D.marginBand || 3.6) * s * 2;
+      g.stroke();
+    }
+    traceLine(); g.strokeStyle = 'rgba(4,16,26,.55)'; g.lineWidth = 5.5; g.stroke();
+    if (glow) { traceLine(); g.strokeStyle = `rgba(255,224,138,${glow * .55})`; g.lineWidth = 2.6 + (calm ? 8 : 18 * glow); g.stroke(); }
+    traceLine(); g.strokeStyle = o_.stuck ? '#ff7a7a' : lit ? '#ffe08a' : (T.marginBonus ? '#9ef2f6' : '#f4fbfa'); g.lineWidth = 2.6; g.stroke();
+    const mx = (a[0] + b[0]) * .5 * s, my = (a[1] + b[1]) * .5 * s;
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const tx = mx + nx * 13, ty = my + ny * 13;
+    g.beginPath(); g.moveTo(mx, my); g.lineTo(tx, ty);
+    g.moveTo(tx - nx * 5 - ny * 4, ty - ny * 5 + nx * 4); g.lineTo(tx, ty); g.lineTo(tx - nx * 5 + ny * 4, ty - ny * 5 - nx * 4);
+    g.strokeStyle = lit ? '#ffe08a' : '#9ef2f6'; g.lineWidth = 2.2; g.stroke();
+  } else curves.forEach((o, ci) => {
+    const isHole = o_.isCutout && ci === 1;
+    if (D.margin && !isHole) {
       traceCurve(o);
       g.strokeStyle = T.marginBonus ? 'rgba(111,224,230,.18)' : 'rgba(255,130,130,.10)';
       g.lineWidth = (D.marginBand || 3.6) * s * 2;
       g.stroke();
     }
-    traceCurve(o); g.strokeStyle = 'rgba(4,16,26,.55)'; g.lineWidth = 5.5; g.stroke();
-    if (glow) { traceCurve(o); g.strokeStyle = `rgba(255,224,138,${glow * .55})`; g.lineWidth = 2.6 + (calm ? 8 : 18 * glow); g.stroke(); }
+    traceCurve(o); g.strokeStyle = 'rgba(4,16,26,.55)'; g.lineWidth = isHole ? 4.8 : 5.5; g.stroke();
+    if (glow && !isHole) { traceCurve(o); g.strokeStyle = `rgba(255,224,138,${glow * .55})`; g.lineWidth = 2.6 + (calm ? 8 : 18 * glow); g.stroke(); }
     traceCurve(o);
-    g.strokeStyle = o_.stuck ? '#ff7a7a' : lit ? '#ffe08a' : (T.marginBonus || ci === 1 ? '#9ef2f6' : '#f4fbfa');
-    g.lineWidth = 2.6; g.stroke();
+    if (isHole) {
+      g.strokeStyle = o_.stuck ? '#ff5c72' : '#ff8b9c';
+      g.lineWidth = 2.4;
+      g.setLineDash([7, 4]);
+      g.stroke();
+      g.setLineDash([]);
+    } else {
+      g.strokeStyle = o_.stuck ? '#ff7a7a' : lit ? '#ffe08a' : (T.marginBonus || ci === 1 ? '#9ef2f6' : '#f4fbfa');
+      g.lineWidth = 2.6; g.stroke();
+    }
   });
 
   const spots = [], L = W * .06 * Math.min(1.12, D.sp / 8.6), big = D.sp < 8 ? 1.12 : 1;
@@ -1705,7 +2153,8 @@ function paint(g, D, F, st, netList, W, dpr, wc, wx, wi, WN, t, o_) {
   if (o_.dots) {
     const active = o_.active || [];
     let flatIdx = 0;
-    netList.forEach(net => {
+    netList.forEach((net, netIdx) => {
+      const isHole = o_.isCutout && netIdx === 1;
       net.forEach(p => {
         const hi = active.includes(flatIdx);
         if (hi) {
@@ -1714,8 +2163,8 @@ function paint(g, D, F, st, netList, W, dpr, wc, wx, wi, WN, t, o_) {
           g.strokeStyle = '#ffd873'; g.lineWidth = 2; g.stroke();
         }
         g.beginPath(); g.arc(p[0] * s, p[1] * s, hi ? 6.5 : 5.5, 0, 7);
-        g.fillStyle = '#0c3038'; g.fill();
-        g.strokeStyle = hi ? '#ffd873' : '#f4fbfa'; g.lineWidth = 2.2; g.stroke();
+        g.fillStyle = isHole ? '#2a1018' : '#0c3038'; g.fill();
+        g.strokeStyle = hi ? '#ffd873' : (isHole ? '#ff8b9c' : '#f4fbfa'); g.lineWidth = 2.2; g.stroke();
         flatIdx++;
       });
     });
@@ -1734,7 +2183,7 @@ function drawNow(t) {
   if (ripple && t - ripple.t >= 1400) ripple = null;
   paint(g, D, F, st, activeNets(), W, dpr, wc, wx, wi, WN, t, {
     dirty, glow: t - burst < 1200 ? (calm ? .6 : 1 - (t - burst) / 1200) : 0,
-    ripple, stuck: t < stuck, pops, dots: !see && !castDone && !submitted, active: activeDots(), castActive: castDone, ghostNets: see && submitted ? (splitOn && P2 ? [P, P2] : [P]) : null
+    ripple, stuck: t < stuck, pops, dots: !see && !castDone && !submitted, active: activeDots(), castActive: castDone, isCutout: !see && cutoutOn && !!P2, isLinear: !see && linearOn && P.length === 2, ghostNets: see && submitted ? ((splitOn || cutoutOn) && P2 ? [P, P2] : [P]) : null, ghostCutout: cutoutOn && !!P2, ghostLinear: linearOn && P.length === 2
   });
   dirty = false;
 }
@@ -1763,7 +2212,10 @@ const LESSON = {
   illusion: { title: 'Illusion Fish', text: 'Catch it and every fish inside its ring flips sides: wrong becomes right and right becomes wrong.', d: scene([[63,27,8],[52,18,0],[74,18,0],[55,37,0],[72,37,0],[63,13,0],[22,16,1],[31,28,1],[20,38,1],[38,14,1],[90,12,1],[92,42,0]], { flip: 1 }), k: [box(15,10,42,42),box(15,9,46,44),box(15,8,80,44),box(15,9,46,44)], who: [3,3,3] },
   shy: { title: 'Shy Koi', text: 'A Shy Koi hides if a wrong fish is inside its ring and your net. Pull the net back from the wrong fish and it returns.', d: scene([[60,24,9],[69,33,0],[48,16,1],[35,28,1],[44,38,1],[28,14,1],[74,12,1],[88,30,0],[14,36,0],[90,12,1]], { shy: true }), k: [box(22,9,52,43),[[76,42],[22,43],[22,8],[78,8]],[[62,35],[22,43],[22,8],[78,8]]], who: [3,0] },
   pair: { title: 'Bonded Pair', text: 'Two fish joined by a line score +5 only when both are inside your net. Catching just one gives 0.', d: scene([[30,24,6,{pair:1}],[68,28,6,{pair:0}],[49,34,0],[24,36,1],[76,16,1],[48,14,1]], { pairs: 1 }), k: [box(18,12,42,42),box(18,10,78,38),box(18,12,42,42)], who: [3,3] },
-  ink: { title: 'Ink Fish', text: 'Catching an Ink Fish costs -1 and silences every right fish inside its ring to 0. Carve around it to keep the pocket.', d: scene([[58,27,5],[48,18,1],[68,18,1],[50,36,1],[68,36,1],[28,24,1],[34,36,1]], { ink: 1 }), k: [box(20,12,74,42),[[52,42],[20,42],[20,12],[52,12]],box(20,12,74,42)], who: [0,0] }
+  ink: { title: 'Ink Fish', text: 'Catching an Ink Fish costs -1 and silences every right fish inside its ring to 0. Carve around it to keep the pocket.', d: scene([[58,27,5],[48,18,1],[68,18,1],[50,36,1],[68,36,1],[28,24,1],[34,36,1]], { ink: 1 }), k: [box(20,12,74,42),[[52,42],[20,42],[20,12],[52,12]],box(20,12,74,42)], who: [0,0] },
+  cutout: { title: 'Cutout Loop', text: 'Toggle Cutout Loop in Abilities to punch a 3-dot rose hole inside your net. Fish inside the hole are excluded so you can surround central hazards.', d: scene([[50,27,5],[30,18,1],[70,18,1],[30,36,1],[70,36,1],[50,12,1],[50,42,1]], { cutout: true, ink: 1 }), k: [box(18,7,82,47),box(18,7,82,47),box(18,7,82,47)], hole: [[[49,27],[51,26],[51,28]],[[40,27],[56,19],[56,35]],[[40,27],[56,19],[56,35]]], who: [0,0] },
+  trim: { title: 'Occam Trim', text: 'Use -1 dot in Abilities to simplify your net down to 3 dots. Every removed dot awards +2 bonus when you catch right fish.', d: scene([[34,24,1],[48,19,1],[62,26,1],[50,34,1],[38,33,1],[82,16,0],[18,40,0]], { trim: true, K: 4 }), k: [box(24,12,72,40),[[72,40],[24,40],[48,10],[72,40]],[[72,40],[24,40],[48,10],[72,40]]], trimAt: 1, who: [3,3] },
+  linear: { title: 'Linear Cut', text: 'Toggle Linear Cut in Abilities to slice the pond with a 2-dot line. Catch right fish on the arrow side for +6 bonus; tap Flip side to reverse.', d: scene([[22,16,1],[32,28,1],[18,36,1],[40,18,1],[28,42,1],[72,16,0],[78,34,0],[62,38,0]], { linear: true }), k: [[[44,10],[66,44]],[[52,8],[56,46]],[[52,8],[56,46]]], isLinear: true, who: [1,1] }
 };
 let deck = [], at = 0, ls = null, lt0 = 0;
 const lw = document.createElement('canvas'); lw.width = lw.height = LN;
@@ -1787,15 +2239,25 @@ function lesson(t) {
   if (e > loop) { lt0 = t; e = 0; ls = { pops: [], st: null }; }
   e -= HOLD * .6;
   const k = Math.max(0, Math.min(n - 2, Math.floor(e / (MOVE + HOLD)))), u = ease(Math.max(0, Math.min(1, (e - k * (MOVE + HOLD)) / MOVE)));
-  const net = L.k[k].map((p, i) => p.map((c, m) => c + (L.k[k + 1][i][m] - c) * u));
-  const c = curve(net), Q = Uint8Array.from(L.d.fish, f => inside(c, f.x, f.y) ? 1 : 0), s = E.score(L.d, Q, true, [c], false);
+  const rawNet = L.k[k].map((p, i) => p.map((c, m) => c + (L.k[k + 1][i][m] - c) * u));
+  const trimmed = L.trimAt !== undefined && (k > L.trimAt || (k === L.trimAt && u > .2));
+  const net = trimmed ? rawNet.slice(0, 3) : rawNet;
+  const hole = L.hole ? L.hole[k].map((p, i) => p.map((c, m) => c + (L.hole[k + 1][i][m] - c) * u)) : null;
+  const netsL = hole ? [net, hole] : [net];
+  const curvesL = L.isLinear ? [clipHalfPlane(net[0], net[1])] : netsL.map(curve);
+  const Q = Uint8Array.from(L.d.fish, f => L.isLinear
+    ? (inHalfPlane(net[0], net[1], f.x, f.y) ? 1 : 0)
+    : (hole ? (inside(curvesL[0], f.x, f.y) && !inside(curvesL[1], f.x, f.y) ? 1 : 0) : (inside(curvesL[0], f.x, f.y) ? 1 : 0)));
+  const s = E.score(L.d, Q, true, curvesL, false, trimmed ? 2 : 0, !!hole, L.isLinear ? net : null);
   s.q = Q;
   if (ls.st) { for (const f of L.d.fish) f.heard = t; ls.pops = changes(L.d, ls.st, s, ls.pops, t).pops; }
   ls.pops = ls.pops.filter(p => t - p.t < 1100); ls.st = s;
-  paint(sg, L.d, L.d.fish, s, [net], w, q, lw, lx, li, LN, t, { dirty: true, glow: 0, stuck: false, pops: ls.pops, dots: true, demo: true, castActive: false });
-  const h = net[L.who[k]], X = h[0] * w / 100, Y = h[1] * w / 100, on = u > 0 && u < 1;
+  paint(sg, L.d, L.d.fish, s, netsL, w, q, lw, lx, li, LN, t, { dirty: true, glow: 0, stuck: false, pops: ls.pops, dots: true, demo: true, castActive: false, isCutout: !!hole, isLinear: !!L.isLinear });
+  const h = (hole ? hole[0] : net[Math.min(L.who[k], net.length - 1)]);
+  const X = h[0] * w / 100, Y = h[1] * w / 100, on = u > 0 && u < 1;
   sg.globalAlpha = on ? .95 : .6; sg.beginPath(); sg.arc(X, Y, on ? 13 : 16, 0, 7); sg.fillStyle = 'rgba(255,255,255,.28)'; sg.fill(); sg.strokeStyle = '#fff'; sg.lineWidth = 2; sg.stroke(); sg.globalAlpha = 1;
-  const z = s.pos + (s.neg ? ` - ${s.neg}` : ''), tx = s.m > 1 ? `${s.neg ? `(${z})` : z} x ${s.m} = ${s.total}` : s.neg ? `${z} = ${s.total}` : z;
+  const bTag = s.trimBonus ? ` + ${s.trimBonus} trim` : (s.linearBonus ? ` + ${s.linearBonus} lin` : '');
+  const z = (s.pos - (s.trimBonus || 0) - (s.linearBonus || 0)) + bTag + (s.neg ? ` - ${s.neg}` : ''), tx = s.m > 1 ? `${(s.neg || bTag) ? `(${z})` : z} x ${s.m} = ${s.total}` : (s.neg || bTag) ? `${z} = ${s.total}` : z;
   sg.font = '700 16px system-ui'; sg.textAlign = 'left'; const tw = sg.measureText(tx).width;
   sg.fillStyle = 'rgba(4,20,32,.8)'; sg.beginPath(); sg.roundRect(8, w * .54 - 34, tw + 18, 26, 8); sg.fill();
   sg.fillStyle = s.m > 1 ? '#ffd873' : '#fff'; sg.fillText(tx, 17, w * .54 - 16);
@@ -1812,7 +2274,10 @@ function meet(d) {
     d.flip && !met.illusion ? ['illusion'] : [],
     d.shy && !met.shy ? ['shy'] : [],
     d.pairs && !met.pair ? ['pair'] : [],
-    d.ink && !met.ink ? ['ink'] : []
+    d.ink && !met.ink ? ['ink'] : [],
+    d.cutout && !met.cutout ? ['cutout'] : [],
+    d.trim && !met.trim ? ['trim'] : [],
+    d.linear && !met.linear ? ['linear'] : []
   );
   if (n.length) { n.forEach(k => met[k] = 1); store.set('met', met); teach(n); }
 }
@@ -1896,9 +2361,17 @@ const lim = v => Math.max(3, Math.min(97, v));
 const seg = (a, b, x, y) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
 const okayOne = p => !cross(p) && !cross(curve(p));
 const okayAll = (cand, netIdx) => {
+  if (linearOn && cand.length === 2) return Math.hypot(cand[0][0] - cand[1][0], cand[0][1] - cand[1][1]) >= 8;
   if (!okayOne(cand)) return false;
-  if (!splitOn || !P2) return true;
+  if ((!splitOn && !cutoutOn) || !P2) return true;
   const other = netIdx === 0 ? P2 : P;
+  if (cutoutOn) {
+    const outer = netIdx === 0 ? cand : other;
+    const hole = netIdx === 0 ? other : cand;
+    const oc = curve(outer), hc = curve(hole);
+    if (crossTwo(outer, hole, true) || crossTwo(oc, hc, true)) return false;
+    return inside(oc, hole[0][0], hole[0][1]);
+  }
   return !crossTwo(cand, other) && !crossTwo(curve(cand), curve(other));
 };
 function bsearch(f, ok) { let lo = 0, hi = 1; for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; ok(f(m)) ? lo = m : hi = m; } return [lo, f(lo)]; }
@@ -1954,7 +2427,7 @@ function moveNet(netIdx, ids, dx, dy) {
 const xy = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100]; };
 const unsee = () => { see = false; $('show').setAttribute('aria-pressed', false); say(true); };
 function finishMove() {
-  nets[D.key] = { P: P.map(v => v.slice()), P2: P2 ? P2.map(v => v.slice()) : null, splitOn };
+  nets[D.key] = { P: P.map(v => v.slice()), P2: P2 ? P2.map(v => v.slice()) : null, splitOn, cutoutOn };
   say();
   if (D.top > (D.sung || 0) && D.top === st.total && D.top > 5) {
     const w = D.done && D.sung < D.best && D.top >= D.best;
@@ -1980,7 +2453,11 @@ cv.onpointerdown = e => {
   });
 
   let pick = bestDot;
-  if (!pick) {
+  if (!pick && linearOn && P.length === 2) {
+    const [pA, pB] = lineBoxPts(P[0], P[1]);
+    if (seg(pA, pB, x, y) < (touch ? 7 : 4.2)) pick = { netIdx: 0, ids: [0, 1] };
+  }
+  if (!pick && !linearOn) {
     let be = touch ? 6 : 3.2;
     list.forEach((net, netIdx) => {
       const n = net.length;
@@ -1990,12 +2467,13 @@ cv.onpointerdown = e => {
       });
     });
   }
-  if (!pick) {
-    list.forEach((net, netIdx) => {
-      if (!pick && inside(net, x, y)) pick = { netIdx, ids: net.map((_, j) => j) };
-    });
+  if (!pick && !linearOn) {
+    for (let netIdx = list.length - 1; netIdx >= 0; netIdx--) {
+      if (inside(list[netIdx], x, y)) { pick = { netIdx, ids: list[netIdx].map((_, j) => j) }; break; }
+    }
   }
   if (pick) {
+    preDragSnap = snapState();
     drag = { netIdx: pick.netIdx, ids: pick.ids, x, y, touch, lift: 0, sx: x, sy: y };
     if (pick.ids.length === 1) sel = pick.netIdx === 1 ? pick.ids[0] + P.length : pick.ids[0];
     cv.setPointerCapture(e.pointerId);
@@ -2021,14 +2499,14 @@ cv.onpointermove = e => {
   drag.x = x; drag.y = y;
   say();
 };
-cv.onpointerup = cv.onpointercancel = () => { if (!drag) return; drag = null; cv.style.cursor = ''; finishMove(); };
+cv.onpointerup = cv.onpointercancel = () => { if (!drag) return; drag = null; cv.style.cursor = ''; if (preDragSnap) { pushUndo(preDragSnap); preDragSnap = null; } finishMove(); };
 
 // ----- Keyboard play -----
 cv.onfocus = () => { kbFocus = true; if (sel === null) sel = 0; dirty = true; poke(); };
 cv.onblur = () => { kbFocus = false; dirty = true; poke(); };
 cv.onkeydown = e => {
   if (dlg.open || colDlg.open || $('upgDlg').open) return;
-  const k = e.key, totalDots = P.length + (splitOn && P2 ? P2.length : 0);
+  const k = e.key, totalDots = P.length + ((splitOn || cutoutOn) && P2 ? P2.length : 0);
   if (k >= '1' && k <= String(Math.min(9, totalDots))) { sel = +k - 1; kbFocus = true; if (see) unsee(); dirty = true; poke(); e.preventDefault(); return; }
   if (k === '[' || k === ',') { sel = sel === -1 || sel === null ? totalDots - 1 : (sel + totalDots - 1) % totalDots; kbFocus = true; dirty = true; poke(); e.preventDefault(); return; }
   if (k === ']' || k === '.') { sel = sel === -1 || sel === null ? 0 : (sel + 1) % totalDots; kbFocus = true; dirty = true; poke(); e.preventDefault(); return; }
@@ -2039,13 +2517,14 @@ cv.onkeydown = e => {
   if (!dir || castDone || submitted) return;
   e.preventDefault(); wake(); D.sung = D.sung || Math.max(1, D.top || 0); if (see) unsee();
   if (sel === null) sel = 0; kbFocus = true;
+  pushUndo(snapState());
   const step = e.shiftKey ? .8 : (e.altKey || e.ctrlKey) ? 6 : 2.5;
   let dx = dir[0] * step, dy = dir[1] * step;
   if (sel === -1) {
     for (const p of P) { dx = Math.max(3 - p[0], Math.min(97 - p[0], dx)); dy = Math.max(3 - p[1], Math.min(97 - p[1], dy)); }
     moveNet(0, P.map((_, i) => i), dx, dy);
   } else {
-    const netIdx = splitOn && P2 && sel >= P.length ? 1 : 0;
+    const netIdx = (splitOn || cutoutOn) && P2 && sel >= P.length ? 1 : 0;
     const localIdx = netIdx === 1 ? sel - P.length : sel;
     moveNet(netIdx, [localIdx], dx, dy);
   }
@@ -2058,10 +2537,36 @@ for (let i = 0; i < 5; i++) {
   b.onclick = () => choose(i);
   $('tabs').append(b);
 }
+$('undo').onclick = doUndo;
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    if (dlg.open || colDlg.open || $('upgDlg').open || $('runDlg').open) return;
+    if (!submitted && !see && !castDone && hist.length) { e.preventDefault(); doUndo(); }
+  }
+});
 $('again').onclick = () => { if (mode === 4 && submitted) return; const p = passed; D.submitted = false; D.moved = false; submitted = false; delete nets[D.key]; open(D, D.key); passed = p || passed; say(true); };
 $('show').onclick = () => { if (!submitted) return; if (see) { unsee(); return; } D.peeked = true; see = true; $('show').setAttribute('aria-pressed', true); say(true); };
 $('day').textContent = new Date(dn * 864e5).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
-$('how').onclick = () => teach(['net', 'koi', 'illusion', 'shy', 'pair', 'ink']);
+$('share').onclick = () => {
+  const u = new URL(location.href);
+  u.search = '';
+  if (mode === 3) {
+    u.searchParams.set('tab', 'tide');
+    if (D.tideIdx !== null && D.tideIdx !== undefined) u.searchParams.set('tide', String(D.tideIdx));
+    u.searchParams.set('seed', String(D.seed));
+  } else if (mode === 4) {
+    u.searchParams.set('tab', 'endless');
+    u.searchParams.set('stage', String(round + 1));
+    u.searchParams.set('seed', String(seed0));
+  }
+  const link = u.toString();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(() => toast('Pond link copied')).catch(() => toast('Link ready in address bar'));
+  } else {
+    toast('Link ready in address bar');
+  }
+};
+$('how').onclick = () => teach(['net', 'koi', 'illusion', 'shy', 'pair', 'ink', 'cutout', 'trim', 'linear']);
 const mt = () => { $('mute').textContent = mutedAudio ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', mutedAudio); };
 $('mute').onclick = () => { mutedAudio = !mutedAudio; store.set('muted', mutedAudio); mt(); if (!mutedAudio) { wake(); play(a => { a.use(VOICE[D.good[0]]); a.fish(6, a.now); }); } };
 mt();
@@ -2070,15 +2575,20 @@ const tabParam = (params.get('tab') || '').toLowerCase();
 const tabMap = { easy: 0, medium: 1, hard: 2, tide: 3, endless: 4 };
 const startMode = tabParam in tabMap ? tabMap[tabParam] : 0;
 const stageParam = parseInt(params.get('stage') || '0', 10);
+const tideParam = params.has('tide') ? parseInt(params.get('tide'), 10) : null;
+const seedParam = params.has('seed') ? parseInt(params.get('seed'), 10) : null;
+if (seedParam !== null && Number.isFinite(seedParam)) seed0 = seedParam;
 if (startMode === 4 && stageParam >= 1) {
   round = Math.max(0, stageParam - 1);
   if (stageParam >= 4 || params.get('split') === '1') runPerks.twin = 1;
+  if (params.get('cutout') === '1') runPerks.cutout = 1;
+  if (params.get('trim') === '1') runPerks.trim = 1;
 }
-const wantSplit = params.get('split') === '1';
+const wantMode = params.get('split') === '1' ? 'split' : params.get('cutout') === '1' ? 'cutout' : false;
 
 addEventListener('resize', size);
 size();
-choose(startMode, wantSplit);
+choose(startMode, wantMode);
 if (params.get('open') === 'koi' || ((koiParam === 'all' || koiParam === 'locked') && !params.get('tab') && params.get('open') !== 'none')) {
   openCol('koi');
 } else if (params.get('open') === 'notes') {
@@ -2087,7 +2597,7 @@ if (params.get('open') === 'koi' || ((koiParam === 'all' || koiParam === 'locked
 poke();
 
 window.__POND_DEBUG = () => ({
-  mode, round, stage: round + 1, splitOn, castDone, passed, submitted, previewMode,
+  mode, round, stage: round + 1, splitOn, cutoutOn, dots: P.length, trimBonus: st ? st.trimBonus : 0, seed: D ? D.seed : 0, castDone, passed, submitted, previewMode,
   score: st ? st.total : 0, best: D ? D.best : 0, done: D ? D.done : false,
   koi: st ? st.k : 0, mul: st ? st.m : 1,
   pairsComplete: st ? st.pairsComplete : 0, inkHits: st ? st.inkHits : 0,
