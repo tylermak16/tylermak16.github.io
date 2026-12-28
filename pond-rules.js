@@ -73,11 +73,11 @@ window.PondRules = (() => {
   ];
 
   const UPGRADES = [
-    { id: 'dot',    name: '+1 Dot',      desc: 'Add one dot to your net.' },
-    { id: 'twin',   name: 'Twin Net',    desc: 'Split your dots into two nets.' },
-    { id: 'margin', name: 'Wide Margin', desc: 'Margin bonus increases by +2.' },
-    { id: 'pure',   name: 'Pure Bonus',  desc: '+4 score when net has 0 wrong fish.' },
-    { id: 'calm',   name: 'Calm Koi',    desc: 'Shy Koi tolerates 1 wrong fish.' }
+    { id: 'dot',    name: '+1 Dot',      desc: 'Drag the extra dot to bend your net tighter.' },
+    { id: 'twin',   name: 'Twin Net',    desc: 'Press Split net to divide your dots into two nets.' },
+    { id: 'margin', name: 'Wide Margin', desc: 'Keep fish clear of the net edge for +2 extra margin.' },
+    { id: 'pure',   name: 'Pure Bonus',  desc: 'Catch 0 wrong fish in your net for +4 bonus.' },
+    { id: 'calm',   name: 'Calm Koi',    desc: 'Shy Koi stays active with 1 wrong fish in its ring.' }
   ];
 
   const TIDE_ROTATION = [

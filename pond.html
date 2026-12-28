@@ -44,7 +44,29 @@ button.go:hover:not(:disabled){background:#ffe08a;border-color:#ffe08a}
 .bar u{position:absolute;top:-4px;width:3px;height:17px;background:#6fe0e6}
 #bk{color:#a9c6ca;font-size:13.5px;min-height:20px;line-height:1.35}
 #bk.gold{color:#ffe08a}
-#perks{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
+#perks{display:flex;flex-direction:column;gap:0;margin:10px 0 0;border:1px solid #1f4d61;border-radius:12px;background:#061e2d;overflow:hidden}
+#perks:empty{display:none;border:0}
+.abil-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:0;background:#082638;color:#d5e6e8;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-align:left}
+.abil-toggle:hover:not(:disabled){background:#0c3147;border-color:transparent}
+.abil-left{display:flex;align-items:center;gap:8px;min-width:0}
+.abil-minis{display:inline-flex;align-items:center;gap:4px}
+.abil-mini{width:20px;height:20px;border-radius:6px;border:1px solid #2b6478;background:#0b2f42;display:inline-flex;align-items:center;justify-content:center;color:#ffd873}
+.abil-mini svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.abil-chev{font-size:12px;color:#8fb0b6;transition:transform .16s}
+.abil-toggle[aria-expanded=false] .abil-chev{transform:rotate(-90deg)}
+.abil-body{display:flex;flex-direction:column;gap:6px;padding:8px}
+.perk-card{display:flex;align-items:flex-start;gap:9px;padding:7px 9px;border-radius:9px;border:1px solid #1d495c;background:#082436;width:100%;text-align:left}
+button.perk-card{cursor:pointer;min-height:0}
+button.perk-card:hover:not(:disabled){border-color:#6fe0e6;background:#0c3146}
+button.perk-card[aria-pressed=true]{border-color:#6fe0e6;background:#0d3849}
+.perk-ico{width:28px;height:28px;flex:0 0 28px;border-radius:8px;border:1px solid #2b6478;background:#0b2f42;display:flex;align-items:center;justify-content:center;color:#ffd873}
+.perk-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.perk-txt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.perk-txt b{font-size:13px;line-height:1.2;color:#eaf4f4;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.perk-badge{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;border:1px solid #2b6478;background:#0b2f42;color:#9ef2f6}
+button.perk-card[aria-pressed=true] .perk-badge{border-color:#fac775;background:#2e2915;color:#ffd873}
+.perk-txt small{font-size:11.5px;line-height:1.3;color:#a9c6ca;font-weight:400}
+.upg-head{display:flex;align-items:center;gap:8px}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
 .row button{flex:1 1 auto}
 #wrap{position:relative}
@@ -115,7 +137,7 @@ dialog::backdrop{background:rgba(2,10,18,.68)}
   .bar{height:7px;margin:2px 0 3px}
   .bar b,.bar u{top:-3px;height:13px}
   #bk{font-size:11.5px;min-height:16px;margin:0 0 4px}
-  #perks{margin:0 0 4px}
+  #perks{order:3;margin:8px 0 0}
   #wrap{order:1}
   #cv{width:min(100%,calc(100svh - 270px));border-radius:14px}
   .row{order:2;gap:5px;margin:6px 0 0}
@@ -139,9 +161,9 @@ dialog::backdrop{background:rgba(2,10,18,.68)}
 <div id="line"><div id="sc">0</div><div id="sum" aria-live="polite" aria-atomic="true"></div></div>
 <div class="bar" id="bar"><i id="fill"></i><u id="goal"></u><b id="mark"></b></div>
 <div id="bk" aria-live="polite"></div>
-<div id="perks"></div>
 <div class="row">
   <button id="cast" class="go" hidden>Cast net</button>
+  <button id="submit" class="go" hidden>Submit net</button>
   <button id="next" hidden>Next pond</button>
   <button id="split" aria-pressed="false" hidden>Split net</button>
   <button id="again">Start over</button>
@@ -150,6 +172,7 @@ dialog::backdrop{background:rgba(2,10,18,.68)}
   <button id="how">How to play</button>
   <button id="mute" aria-pressed="false">Sound on</button>
 </div>
+<div id="perks" aria-label="Active upgrades"></div>
 </section>
 <div id="wrap"><canvas id="cv" tabindex="0" role="application" aria-label="Pond net. Drag dots, edges, or the net. Use keys 1 to 9 to pick a dot, A for all dots, and arrow keys to move."></canvas><div id="toast" role="status" aria-live="polite"></div></div>
 </main>
@@ -936,7 +959,7 @@ function think(d) {
 
 // modes: 0=Easy, 1=Medium, 2=Hard, 3=Tide, 4=Endless
 let D, mode = 0, P = [], P2 = null, splitOn = false, F = [], drag = null, see = false, castDone = false;
-let dpr = 1, W = 0, wc, wi, wx, dirty = true, pops = [], stuck = 0, st = null, passed = false, sel = null, kbFocus = false;
+let dpr = 1, W = 0, wc, wi, wx, dirty = true, pops = [], stuck = 0, st = null, passed = false, submitted = false, abilOpen = true, sel = null, kbFocus = false;
 let round = 0, ahead = null, seed0 = Date.now() % 1e9, runPerks = {}, pendingUpgrade = false;
 const days = [null, null, null, null], nets = {};
 let burst = -1e9, ripple = null, rafId = 0, calmTimer = 0, toastTimer = 0;
@@ -991,21 +1014,23 @@ function say(quiet) {
   const isDaily = mode < 4;
   const wasMatched = isDaily && D.done && D.top >= D.best && D.best > 0;
   const needsCast = D.testWave > 0;
-  if (!see && (!D.testWave || castDone)) {
+  if (!see && (!D.testWave || castDone) && !submitted && !D.peeked && D.moved) {
     const prevTop = D.top ?? 0;
     D.top = Math.max(prevTop, t.total);
-    if (isDaily) setDailyTop(dayKey, mode, D.top);
-    const newSkins = prog.bankScore(D.key, D.top);
-    if (newSkins.length && !quiet) {
-      const sk = PondKoiArt.getSkin(newSkins[0]);
-      toast(`Unlocked: ${sk.name}`);
-      play(a => a.goal(a.now + .05));
-    }
-    if (mode === 0 && D.top > 0 && !isPreview) {
-      try {
-        const dStr = new Date().toDateString(), o = JSON.parse(localStorage.getItem('games-today')) || {};
-        localStorage.setItem('games-today', JSON.stringify({ ...(o.d === dStr ? o : {}), d: dStr, pond: `Easy ${D.top}` }));
-      } catch {}
+    if (isDaily) {
+      setDailyTop(dayKey, mode, D.top);
+      const newSkins = prog.bankScore(D.key, D.top);
+      if (newSkins.length && !quiet) {
+        const sk = PondKoiArt.getSkin(newSkins[0]);
+        toast(`Unlocked: ${sk.name}`);
+        play(a => a.goal(a.now + .05));
+      }
+      if (mode === 0 && D.top > 0 && !isPreview) {
+        try {
+          const dStr = new Date().toDateString(), o = JSON.parse(localStorage.getItem('games-today')) || {};
+          localStorage.setItem('games-today', JSON.stringify({ ...(o.d === dStr ? o : {}), d: dStr, pond: `Easy ${D.top}` }));
+        } catch {}
+      }
     }
   }
   const nowMatched = isDaily && D.done && D.top >= D.best && D.best > 0;
@@ -1037,45 +1062,49 @@ function say(quiet) {
   $('goal').hidden = !D.goal || !D.done;
   $('goal').style.left = `calc(${D.goal * 100 || 0}% - 1px)`;
 
-  const canPass = D.goal && D.done && (!D.testWave || castDone);
-  if (canPass && !passed && D.top >= need) {
-    passed = true;
-    const newSkins = prog.recordStage(round + 1);
-    if (!quiet) {
-      celebrate(T, false);
-      play(a => a.goal(a.now + .12));
-      if (newSkins.length) toast(`Unlocked: ${PondKoiArt.getSkin(newSkins[0]).name}`);
-    }
-    if ((round + 1) % 2 === 0) pendingUpgrade = true;
-  }
+  const canSubmit = D.goal
+    ? !!(D.done && !submitted && !D.testWave && t.total >= need)
+    : !!(!submitted && !D.testWave);
+  const subScore = D.submittedScore ?? D.top ?? 0;
+  const pct = D.best > 0 ? Math.max(0, Math.min(100, Math.round((subScore / D.best) * 100))) : 0;
 
   const bk = $('bk');
-  bk.classList.toggle('gold', !see && (nowMatched || passed));
+  bk.classList.toggle('gold', !see && (nowMatched || passed || (D.goal && canSubmit)));
   if (!D.goal) {
-    if (see) bk.textContent = `Computer net scores ${D.best}.`;
-    else if (D.testWave && !castDone) bk.textContent = `Shape net, then Cast for ${D.testWave} unseen test fish. Best ${D.top || 0}.`;
-    else if (nowMatched) bk.textContent = `High score ${D.top}. Matched computer (${D.best}).`;
+    if (see) bk.textContent = `Computer ${D.best} (gold) vs your ${subScore} (aqua, ${pct}%).`;
+    else if (D.testWave && !castDone) bk.textContent = `Shape net, then Cast & submit for ${D.testWave} unseen test fish.`;
+    else if (submitted && nowMatched) bk.textContent = `Submitted ${subScore}. Matched computer (${D.best}).`;
+    else if (submitted) bk.textContent = `Submitted ${subScore} (${pct}% of computer ${D.best}).`;
+    else if (!D.moved) bk.textContent = `Drag the dots to shape your net.${D.done ? ` Computer ${D.best}.` : ''}`;
     else bk.textContent = `High score ${D.top || 0}${D.done ? ` · Computer ${D.best}` : ''}`;
   } else {
-    if (see) bk.textContent = `Computer net scores ${D.best}.`;
+    if (see) bk.textContent = `Computer ${D.best} (gold) vs your ${subScore} (aqua, ${pct}%).`;
     else if (!D.done) bk.textContent = 'Computing goal...';
-    else if (D.testWave && !castDone) bk.textContent = `Goal ${need}. Press Cast net to test on ${D.testWave} unseen fish.`;
-    else if (passed) bk.textContent = `Stage ${round + 1} cleared. Best ${D.top}, computer ${D.best}.`;
-    else bk.textContent = `Reach ${need} to advance. Best ${D.top || 0}.`;
+    else if (submitted) bk.textContent = `Submitted ${subScore} (${pct}% of computer ${D.best}).`;
+    else if (D.testWave && !castDone) bk.textContent = `Goal ${need}. Press Cast & submit to test on ${D.testWave} unseen fish.`;
+    else if (D.testWave && castDone) bk.textContent = `Scored ${t.total} (goal ${need}). Adjust net and cast again.`;
+    else if (canSubmit) bk.textContent = `Goal ${need} met. Submit net to lock score and see Best net.`;
+    else bk.textContent = `Reach ${need} to submit. Best ${D.top || 0}.`;
   }
 
   $('bar').hidden = !D.goal;
-  $('cast').hidden = !needsCast || see;
-  $('cast').textContent = castDone ? 'Adjust net' : 'Cast net';
+  $('cast').hidden = !needsCast || see || submitted;
+  $('cast').disabled = !castDone && !D.moved;
+  $('cast').textContent = castDone ? 'Adjust net' : 'Cast & submit';
   $('cast').className = castDone ? '' : 'go';
+  $('submit').hidden = !canSubmit || see;
+  $('submit').disabled = !D.goal && !D.moved;
+  $('submit').className = D.goal ? 'go' : (D.moved ? 'go' : '');
   $('next').hidden = mode < 4;
-  $('next').className = passed ? 'go' : '';
-  $('next').textContent = passed ? (pendingUpgrade ? 'Upgrade + next' : 'Next pond') : 'Restart run';
-  $('split').hidden = !D.twin || see || castDone;
+  $('next').className = submitted ? 'go' : '';
+  $('next').textContent = submitted ? (pendingUpgrade ? 'Upgrade + next' : 'Next pond') : 'Restart run';
+  // Twin Net button now lives inside the collapsible Abilities toolbar
+  $('split').hidden = true;
   $('split').setAttribute('aria-pressed', splitOn);
-  $('split').textContent = splitOn ? 'Single net' : 'Split net';
+  $('again').hidden = mode === 4 && submitted;
+  $('again').textContent = submitted ? 'Try again' : 'Start over';
   $('show').disabled = !D.done;
-  $('show').hidden = !!D.goal && !passed;
+  $('show').hidden = !submitted;
 
   [...$('koi').children].forEach((e, i) => e.classList.toggle('on', i + 1 === t.k));
   renderRuleBar();
@@ -1097,16 +1126,64 @@ function renderRuleBar() {
   box.replaceChildren(...chips.map(c => Object.assign(document.createElement('span'), { className: 'chip ' + c.cls, textContent: c.txt })));
 }
 
+const UPG_ICON = {
+  dot: '<svg viewBox="0 0 24 24"><polygon points="6,16 12,5 18,16" stroke="#a9c6ca"/><circle cx="12" cy="5" r="2.6" fill="#ffd873" stroke="#ffd873"/><path d="M18 4v5M15.5 6.5h5" stroke="#6fe0e6"/></svg>',
+  twin: '<svg viewBox="0 0 24 24"><polygon points="3,10 7,5 11,10 7,17" stroke="#ffd873"/><polygon points="13,14 17,7 21,14 17,19" stroke="#6fe0e6"/></svg>',
+  margin: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5" stroke="#6fe0e6" stroke-dasharray="2.5 2.5"/><circle cx="12" cy="12" r="4" stroke="#ffd873"/></svg>',
+  pure: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke="#ffd873"/><path d="M8.5 12.2l2.4 2.4 4.8-5.2" stroke="#9ff0c4"/></svg>',
+  calm: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke="#ffd873" stroke-dasharray="2.5 2.5"/><path d="M7.5 12c2.5-3 6.5-3 9 0-2.5 3-6.5 3-9 0z" stroke="#ffd873"/><circle cx="13.5" cy="11.5" r="1" fill="#ffd873" stroke="none"/></svg>'
+};
+
 function renderPerks() {
   const box = $('perks');
-  if (mode < 4) { box.replaceChildren(); return; }
-  const items = [];
-  for (const [k, v] of Object.entries(runPerks)) {
-    if (!v) continue;
-    const u = PondRules.UPGRADES.find(x => x.id === k);
-    if (u) items.push(Object.assign(document.createElement('span'), { className: 'chip', textContent: v > 1 ? `${u.name} x${v}` : u.name }));
+  const entries = [];
+  const seen = new Set();
+  if (D && D.twin) {
+    const u = PondRules.UPGRADES.find(x => x.id === 'twin');
+    if (u) { entries.push({ u, v: 1, interactive: 'twin' }); seen.add('twin'); }
   }
-  box.replaceChildren(...items);
+  if (mode === 4) {
+    for (const [k, v] of Object.entries(runPerks)) {
+      if (!v || seen.has(k)) continue;
+      const u = PondRules.UPGRADES.find(x => x.id === k);
+      if (u) entries.push({ u, v, interactive: null });
+    }
+  }
+  if (!entries.length) { box.replaceChildren(); return; }
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.id = 'abilToggle';
+  toggle.className = 'abil-toggle';
+  toggle.setAttribute('aria-expanded', String(abilOpen));
+  const minis = entries.map(e => `<span class="abil-mini" aria-hidden="true">${UPG_ICON[e.u.id] || ''}</span>`).join('');
+  toggle.innerHTML = `<span class="abil-left"><span>Abilities (${entries.length})</span><span class="abil-minis">${minis}</span></span><span class="abil-chev" aria-hidden="true">&#9662;</span>`;
+  toggle.onclick = () => { abilOpen = !abilOpen; renderPerks(); };
+
+  const body = document.createElement('div');
+  body.className = 'abil-body';
+  body.hidden = !abilOpen;
+
+  for (const { u, v, interactive } of entries) {
+    if (interactive === 'twin') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'perk-card';
+      btn.setAttribute('aria-pressed', String(splitOn));
+      btn.disabled = !!(see || castDone || submitted);
+      const badge = splitOn ? 'On · tap for single' : 'Tap to split';
+      btn.innerHTML = `<div class="perk-ico" aria-hidden="true">${UPG_ICON[u.id] || ''}</div><div class="perk-txt"><b><span>${u.name}</span><span class="perk-badge">${badge}</span></b><small>${u.desc}</small></div>`;
+      btn.onclick = () => $('split').click();
+      body.append(btn);
+    } else {
+      const card = document.createElement('div');
+      card.className = 'perk-card';
+      card.innerHTML = `<div class="perk-ico" aria-hidden="true">${UPG_ICON[u.id] || ''}</div><div class="perk-txt"><b><span>${v > 1 ? `${u.name} x${v}` : u.name}</span><span class="perk-badge">Passive</span></b><small>${u.desc}</small></div>`;
+      body.append(card);
+    }
+  }
+
+  box.replaceChildren(toggle, body);
 }
 
 function changes(D, old, t, pops, T) {
@@ -1215,7 +1292,7 @@ function initSplitNets(K) {
 }
 
 function open(d, key, forceSplit) {
-  D = d; F = d.fish; see = false; castDone = false; pops = []; st = null; passed = false; pendingUpgrade = false;
+  D = d; F = d.fish; see = false; castDone = false; pops = []; st = null; passed = !!d.submitted; submitted = !!d.submitted; pendingUpgrade = false;
   D.key = key; D.testFish = [];
   D.top = Math.max(D.top || 0, mode < 4 ? getDailyTop(dayKey, mode) : 0);
   $('show').setAttribute('aria-pressed', false);
@@ -1313,7 +1390,7 @@ function openUpgradeModal() {
   $('upgGrid').replaceChildren(...choices.map(u => {
     const b = document.createElement('button');
     b.className = 'upg-btn';
-    b.innerHTML = `<b>${u.name}</b><span>${u.desc}</span>`;
+    b.innerHTML = `<div class="upg-head"><div class="perk-ico" aria-hidden="true">${UPG_ICON[u.id] || ''}</div><b>${u.name}</b></div><span>${u.desc}</span>`;
     b.onclick = () => {
       runPerks[u.id] = (runPerks[u.id] || 0) + 1;
       pendingUpgrade = false;
@@ -1329,6 +1406,49 @@ function openUpgradeModal() {
   $('upgDlg').showModal();
 }
 $('upgX').onclick = () => $('upgDlg').close();
+
+function finalizeSubmit(scoreVal) {
+  submitted = true;
+  D.submitted = true;
+  D.submittedScore = scoreVal;
+  if (mode === 4) {
+    passed = true;
+    D.top = scoreVal;
+    const s1 = prog.bankScore(D.key, D.top);
+    const s2 = prog.recordStage(round + 1);
+    const unlocked = s1.length ? s1[0] : s2.length ? s2[0] : null;
+    if ((round + 1) % 2 === 0) pendingUpgrade = true;
+    celebrate(performance.now(), false);
+    play(a => a.goal(a.now + .08));
+    if (unlocked) toast(`Unlocked: ${PondKoiArt.getSkin(unlocked).name}`);
+    else toast(`Stage ${round + 1} submitted: ${D.top}`);
+  } else {
+    if (!D.peeked) {
+      D.top = Math.max(D.top || 0, scoreVal);
+      setDailyTop(dayKey, mode, D.top);
+      const s1 = prog.bankScore(D.key, D.top);
+      if (s1.length) toast(`Unlocked: ${PondKoiArt.getSkin(s1[0]).name}`);
+      else toast(`Submitted: ${scoreVal}. Best net unlocked.`);
+    } else {
+      toast(`Practice submitted: ${scoreVal}`);
+    }
+    play(a => a.goal(a.now + .06));
+  }
+}
+
+$('submit').onclick = () => {
+  if (submitted || !st) return;
+  if (!D.goal && !D.moved) return;
+  if (D.testWave && !castDone) return;
+  if (mode === 4) {
+    if (!D.done) return;
+    const need = Math.max(4, Math.ceil(D.best * D.goal));
+    if (st.total < need) return;
+  }
+  wake();
+  finalizeSubmit(st.total);
+  say(true);
+};
 
 $('next').onclick = () => {
   if (passed) {
@@ -1350,6 +1470,7 @@ $('cast').onclick = () => {
     say(true);
     return;
   }
+  if (!D.moved) return;
   castDone = true;
   D.castCount = (D.castCount || 0) + 1;
   D.testFish = D.testWave ? E.sampleTestWave(D, D.testWave, D.castCount) : [];
@@ -1361,7 +1482,21 @@ $('cast').onclick = () => {
     }
   }
   play(a => a.cast(a.now));
-  say();
+  const postCast = tally(activeNets(), true);
+  if (mode < 4) {
+    finalizeSubmit(postCast.total);
+    say(true);
+  } else if (D.done) {
+    const need = Math.max(4, Math.ceil(D.best * D.goal));
+    if (postCast.total >= need) {
+      finalizeSubmit(postCast.total);
+      say(true);
+    } else {
+      say();
+    }
+  } else {
+    say();
+  }
 };
 
 $('split').onclick = () => {
@@ -1375,6 +1510,7 @@ $('split').onclick = () => {
     P2 = null;
     P = makeRing(50, 50, D.K, 14);
   }
+  D.moved = true;
   nets[D.key] = { P: P.map(v => v.slice()), P2: P2 ? P2.map(v => v.slice()) : null, splitOn };
   say();
 };
@@ -1475,6 +1611,18 @@ function paint(g, D, F, st, netList, W, dpr, wc, wx, wi, WN, t, o_) {
 
   const glow = o_.glow;
   g.lineJoin = 'round';
+  if (o_.ghostNets && o_.ghostNets.length) {
+    g.save();
+    for (const gn of o_.ghostNets) {
+      traceCurve(curve(gn));
+      g.strokeStyle = 'rgba(111,224,230,.82)';
+      g.lineWidth = 2.4;
+      g.setLineDash([6, 5]);
+      g.stroke();
+    }
+    g.restore();
+  }
+
   curves.forEach((o, ci) => {
     if (D.margin) {
       traceCurve(o);
@@ -1586,7 +1734,7 @@ function drawNow(t) {
   if (ripple && t - ripple.t >= 1400) ripple = null;
   paint(g, D, F, st, activeNets(), W, dpr, wc, wx, wi, WN, t, {
     dirty, glow: t - burst < 1200 ? (calm ? .6 : 1 - (t - burst) / 1200) : 0,
-    ripple, stuck: t < stuck, pops, dots: !see && !castDone, active: activeDots(), castActive: castDone
+    ripple, stuck: t < stuck, pops, dots: !see && !castDone && !submitted, active: activeDots(), castActive: castDone, ghostNets: see && submitted ? (splitOn && P2 ? [P, P2] : [P]) : null
   });
   dirty = false;
 }
@@ -1756,6 +1904,7 @@ const okayAll = (cand, netIdx) => {
 function bsearch(f, ok) { let lo = 0, hi = 1; for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; ok(f(m)) ? lo = m : hi = m; } return [lo, f(lo)]; }
 
 function moveNet(netIdx, ids, dx, dy) {
+  if (D && (dx || dy)) D.moved = true;
   const curNet = netIdx === 0 ? P : P2;
   const setNet = v => { if (netIdx === 0) P = v; else P2 = v; };
   const ok = c => okayAll(c, netIdx);
@@ -1818,7 +1967,7 @@ cv.onpointerdown = e => {
   wake();
   D.sung = D.sung || Math.max(1, D.top || 0);
   if (see) { unsee(); return; }
-  if (castDone) return;
+  if (castDone || submitted) return;
   const [x, y] = xy(e), touch = e.pointerType === 'touch';
 
   const list = activeNets();
@@ -1884,10 +2033,10 @@ cv.onkeydown = e => {
   if (k === '[' || k === ',') { sel = sel === -1 || sel === null ? totalDots - 1 : (sel + totalDots - 1) % totalDots; kbFocus = true; dirty = true; poke(); e.preventDefault(); return; }
   if (k === ']' || k === '.') { sel = sel === -1 || sel === null ? 0 : (sel + 1) % totalDots; kbFocus = true; dirty = true; poke(); e.preventDefault(); return; }
   if (k === 'a' || k === 'A' || k === '0') { sel = sel === -1 ? 0 : -1; kbFocus = true; dirty = true; poke(); e.preventDefault(); return; }
-  if (k === 'r' || k === 'R') { $('again').click(); e.preventDefault(); return; }
+  if (k === 'r' || k === 'R') { if (!$('again').hidden) $('again').click(); e.preventDefault(); return; }
   if (k === 's' || k === 'S') { if (!$('show').hidden && !$('show').disabled) $('show').click(); e.preventDefault(); return; }
   const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
-  if (!dir || castDone) return;
+  if (!dir || castDone || submitted) return;
   e.preventDefault(); wake(); D.sung = D.sung || Math.max(1, D.top || 0); if (see) unsee();
   if (sel === null) sel = 0; kbFocus = true;
   const step = e.shiftKey ? .8 : (e.altKey || e.ctrlKey) ? 6 : 2.5;
@@ -1909,8 +2058,8 @@ for (let i = 0; i < 5; i++) {
   b.onclick = () => choose(i);
   $('tabs').append(b);
 }
-$('again').onclick = () => { const p = passed; delete nets[D.key]; open(D, D.key); passed = p || passed; say(true); };
-$('show').onclick = () => { if (see) { unsee(); return; } see = true; $('show').setAttribute('aria-pressed', true); say(true); };
+$('again').onclick = () => { if (mode === 4 && submitted) return; const p = passed; D.submitted = false; D.moved = false; submitted = false; delete nets[D.key]; open(D, D.key); passed = p || passed; say(true); };
+$('show').onclick = () => { if (!submitted) return; if (see) { unsee(); return; } D.peeked = true; see = true; $('show').setAttribute('aria-pressed', true); say(true); };
 $('day').textContent = new Date(dn * 864e5).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 $('how').onclick = () => teach(['net', 'koi', 'illusion', 'shy', 'pair', 'ink']);
 const mt = () => { $('mute').textContent = mutedAudio ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', mutedAudio); };
@@ -1938,7 +2087,7 @@ if (params.get('open') === 'koi' || ((koiParam === 'all' || koiParam === 'locked
 poke();
 
 window.__POND_DEBUG = () => ({
-  mode, round, stage: round + 1, splitOn, castDone, passed, previewMode,
+  mode, round, stage: round + 1, splitOn, castDone, passed, submitted, previewMode,
   score: st ? st.total : 0, best: D ? D.best : 0, done: D ? D.done : false,
   koi: st ? st.k : 0, mul: st ? st.m : 1,
   pairsComplete: st ? st.pairsComplete : 0, inkHits: st ? st.inkHits : 0,
