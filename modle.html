@@ -1133,7 +1133,7 @@ const TEAM = {
 };
 const team = (s, id) => (s.team && s.team[id]) || 0, TEAM_MAX = 3;
 // three offers for this release: the same whenever you open the window, never someone who is at the top already
-function offers(s) { const ids = Object.keys(TEAM).filter(i => team(s, i) < TEAM_MAX && !(i === 'hype' && s.ver < 2)), o = []; let h = (s.ver * 7919 + (s.gen || 1) * 104729 + 11) >>> 0; if (s.ver === 1) return ['chip', 'arch', 'build']; while (o.length < 3 && ids.length) { h = (Math.imul(h ^ (h >>> 13), 1540483477) + 97) >>> 0; o.push(ids.splice(h % ids.length, 1)[0]); } return o; }
+function offers(s) { const ids = Object.keys(TEAM).filter(i => team(s, i) < TEAM_MAX && !(i === 'hype' && s.ver < 2)), o = []; let h = (s.ver * 7919 + (s.gen || 1) * 104729 + 11) >>> 0; if (s.ver === 1 && (s.gen || 1) === 1) return ['chip', 'arch', 'build'].filter(i => ids.includes(i)); while (o.length < 3 && ids.length) { h = (Math.imul(h ^ (h >>> 13), 1540483477) + 97) >>> 0; o.push(ids.splice(h % ids.length, 1)[0]); } return o; }
 
 // changes s into the first moment of the next version. A copy of s gives the preview. s.plan remembers the old model, so that it can be built again in a few presses
 function release(s, hire) {
