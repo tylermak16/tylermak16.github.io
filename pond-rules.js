@@ -252,7 +252,10 @@ window.PondRules = (() => {
       bestRun: load('bestRun', null),
       skin: load('skin', 'ogon'),
       mixSkins: load('mixSkins', false),
-      notes: load('notes', { boundary: 1, parity: 1 })
+      notes: (() => {
+        const n = load('notes', { boundary: 1, parity: 1 });
+        return n && typeof n === 'object' && !Array.isArray(n) ? n : { boundary: 1, parity: 1 };
+      })()
     };
 
     function isUnlocked(skinId) {
@@ -337,6 +340,12 @@ window.PondRules = (() => {
       save('mixSkins', state.mixSkins);
     }
 
+    function hasNote(noteId) {
+      if (previewMode === 'all') return true;
+      if (previewMode === 'locked') return false;
+      return !!(state.notes && typeof state.notes === 'object' && state.notes[noteId]);
+    }
+
     function discoverNote(noteId) {
       if (state.notes[noteId]) return false;
       state.notes[noteId] = 1;
@@ -373,6 +382,7 @@ window.PondRules = (() => {
       recordStage,
       setSkin,
       setMixSkins,
+      hasNote,
       discoverNote,
       discover: discoverNote,
       skinForKoi,
