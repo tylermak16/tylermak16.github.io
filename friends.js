@@ -33,7 +33,7 @@
  const style=document.createElement('style');
  style.textContent=`
   #friend .friend-actor{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .55s ease}
-  #friend i{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;background:url(${SHEET}) no-repeat;will-change:transform}
+  #friend i{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;background:url(${SHEET}) no-repeat;will-change:transform;filter:var(--friend-shade)}
   #friend u{position:absolute;left:0;top:0;border-radius:50%;border:1px solid #9ccad8;opacity:0}
   html.friend-hover{cursor:pointer}
   .friend-speech{position:absolute;left:0;top:0;display:inline-flex;align-items:center;padding:6px 11px;border:2px solid #0b1220;border-radius:12px;background:#ffffff;color:#0b1220;font:700 13px/1.15 "Segoe UI",system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;box-shadow:0 5px 14px rgba(2,8,18,.44);pointer-events:none;opacity:0;will-change:transform,opacity;transition:opacity .18s ease}
@@ -60,16 +60,18 @@
   if(about&&root.classList.contains('lift'))return clamp(1-scrollY/maxY,0,1);
   return clamp(scrollY/maxY,0,1);
  }
+ let shadeNow='';
+ function shade(v){if(v!==shadeNow)layer.style.setProperty('--friend-shade',shadeNow=v)}
  function applyLight(){
   const u=progress();
   if(!about){
-   layer.style.filter='drop-shadow(0 2px 6px rgba(2,10,20,0.45))';
+   shade('drop-shadow(0 2px 6px rgba(2,10,20,0.45))');
    return 0.98;
   }else{
    const hi=clamp((u-.22)/.68,0,1);
    const warm=Math.max(0,1-hi*1.45);
    const glow=warm>.05?`drop-shadow(0 3px 6px rgba(255,180,105,${(warm*.45).toFixed(2)}))`:`drop-shadow(0 -1px 4px rgba(155,195,255,${(hi*.32).toFixed(2)}))`;
-   layer.style.filter=glow;
+   shade(glow);
    return 0.98;
   }
  }

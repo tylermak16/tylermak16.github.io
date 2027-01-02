@@ -51,9 +51,9 @@
   // Left on last time, here or in a game: go on at once if the browser allows it, otherwise with the first tap or key.
   let on = false; try { on = localStorage.getItem('ocean_sound_enabled') === '1'; } catch {}
   if (on) addEventListener('load', () => load().then(() => {
-    const probe = new (window.AudioContext || window.webkitAudioContext)();
+    let probe; try { probe = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
     setTimeout(() => {
-      const allowed = probe.state === 'running'; probe.close();
+      const allowed = probe.state === 'running'; probe.close().catch(() => {});
       if (allowed) return S.isOn() || start();
       const go = e => { removeEventListener('pointerup', go, true); removeEventListener('keydown', go, true); if (!S.isOn() && !b.contains(e.target)) start(); };
       addEventListener('pointerup', go, true); addEventListener('keydown', go, true);

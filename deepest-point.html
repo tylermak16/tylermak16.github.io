@@ -808,7 +808,7 @@ function scheduleIdleDraw() {
 let sfxOn = true, sfxCtx = null, lastStalkerRoarAt = 0, lastLeviRoarAt = 0;
 function ensureSfxCtx() {
   if (!sfxOn) return null;
-  if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (!sfxCtx) try { sfxCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return null; }
   if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
   return sfxCtx;
 }

@@ -943,7 +943,7 @@
     if (engine) return engine;
     var AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return null;
-    engine = createEngine(new AC({ latencyHint: 'interactive' }), { masterGain: 0 });
+    try { engine = createEngine(new AC({ latencyHint: 'interactive' }), { masterGain: 0 }); } catch (e) { return null; }
     engine.setMusicEnabled(musicOn); engine.setSfxEnabled(sfxOn);
     if (doc) {
       doc.addEventListener('visibilitychange', function () {

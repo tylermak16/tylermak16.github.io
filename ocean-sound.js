@@ -589,11 +589,11 @@
   function ensure() {
     var AC = root.AudioContext || root.webkitAudioContext;
     if (engine || !AC) return engine;
-    engine = createEngine(new AC({ latencyHint: 'interactive' }), { volume: volume, takes: TAKES }); engine.masterGain.gain.value = 0;
+    try { engine = createEngine(new AC({ latencyHint: 'interactive' }), { volume: volume, takes: TAKES }); } catch (e) { return null; } engine.masterGain.gain.value = 0;
     engine.warm(['bubble', 'creature', 'shrimp']); loadPlunge();
     doc.addEventListener('visibilitychange', function () {
       if (doc.hidden) { halt(); fade(0, 0.2); rest(300, function () { return doc.hidden; }); }
-      else if (enabled) engine.ctx.resume().then(function () { fade(volume, 0.6); if (bed) { bed.skip(); run(); } });
+      else if (enabled) engine.ctx.resume().then(function () { fade(volume, 0.6); if (bed) { bed.skip(); run(); } }).catch(function () {});
     });
     return engine;
   }

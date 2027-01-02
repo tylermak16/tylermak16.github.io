@@ -635,10 +635,10 @@
   function getSfxCtx() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    if (!sfxCtx) sfxCtx = new AC();
-    if (sfxCtx.state === 'suspended') {
-      try { sfxCtx.resume(); } catch {}
-    }
+    try {
+      if (!sfxCtx) sfxCtx = new AC();
+      if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
+    } catch {}
     return sfxCtx;
   }
 
@@ -1589,17 +1589,20 @@
     let W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
     const resize = () => {
       W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1);
+      if (cv.style.display) return;
       cv.width = Math.round(W * dpr);
       cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
+    cv.style.display = 'none';
+    const wake = () => { if (cv.style.display) { cv.style.display = ''; resize(); } };
+    const rest = () => { cv.style.display = 'none'; };
     addEventListener('resize', resize);
 
     const sparks = [];
     const MAX_SPARKS = 72;
     const COLORS = ['#5bf4dc', '#8efcf2', '#a8f9ff', '#ffd87a'];
-    let raf = 0, lastT = 0, lastSpawn = 0;
+    let raf = 0, lastT = 0, lastSpawn = 0, boxes = [], boxesAt = 0;
 
     const deepStrength = () => {
       if (forceBiolum) return 1;
@@ -1635,14 +1638,16 @@
       raf = 0;
       if (document.hidden || isCalm()) {
         sparks.length = 0;
-        ctx.clearRect(0, 0, W, H);
+        rest();
         return;
       }
       const dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
       ctx.clearRect(0, 0, W, H);
 
-      const creatures = sparks.length ? getCreatureBoxes() : [];
+      // The creatures take ten steps a second, so their places are looked up as often
+      if (now - boxesAt > 95) { boxesAt = now; boxes = getCreatureBoxes(); }
+      const creatures = boxes;
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
         s.age += dt;
@@ -1677,6 +1682,7 @@
       }
       ctx.globalAlpha = 1;
       if (sparks.length) raf = requestAnimationFrame(tick);
+      else rest();
     };
 
     addEventListener('pointermove', (e) => {
@@ -1703,7 +1709,7 @@
           flare: 0
         });
       }
-      if (!raf) { lastT = now; raf = requestAnimationFrame(tick); }
+      if (!raf) { wake(); lastT = now; raf = requestAnimationFrame(tick); }
     }, { passive: true });
   }
 

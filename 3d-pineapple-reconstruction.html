@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#061529">
+<title>3D Pineapple Reconstruction from Rover Video | Tyler Mak</title>
+<meta name="description" content="A computer vision pipeline that turns farm rover video into 3D pineapples with COLMAP, Segment Anything and PI3. Award at the Farm Robotics Challenge 2025.">
+<link rel="canonical" href="https://tylermak-hi.com/3d-pineapple-reconstruction.html">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Tyler Mak">
+<meta property="og:title" content="3D Pineapple Reconstruction from Rover Video | Tyler Mak">
+<meta property="og:description" content="A computer vision pipeline that turns farm rover video into 3D pineapples with COLMAP, Segment Anything and PI3. Award at the Farm Robotics Challenge 2025.">
+<meta property="og:url" content="https://tylermak-hi.com/3d-pineapple-reconstruction.html">
+<meta property="og:image" content="https://tylermak-hi.com/art/3d-pineapple-reconstruction.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "CreativeWork", "@id": "https://tylermak-hi.com/3d-pineapple-reconstruction.html#work", "name": "3D pineapple reconstruction from rover video", "url": "https://tylermak-hi.com/3d-pineapple-reconstruction.html", "description": "A computer vision pipeline that turns farm rover video into 3D pineapples with COLMAP, Segment Anything and PI3. Award at the Farm Robotics Challenge 2025.", "image": "https://tylermak-hi.com/art/3d-pineapple-reconstruction.jpg", "contributor": {"@type": "Person", "@id": "https://tylermak-hi.com/#person", "name": "Tyler Mak", "url": "https://tylermak-hi.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Tyler Mak", "item": "https://tylermak-hi.com/"}, {"@type": "ListItem", "position": 2, "name": "3D pineapple reconstruction", "item": "https://tylermak-hi.com/3d-pineapple-reconstruction.html"}]}]}</script>
+<style>@view-transition{navigation:auto}*{box-sizing:border-box}:root{--ink:#f5fbff;--muted:#c2d3e4;--aqua:#5bf4dc;--left:8vw;color-scheme:dark}
+body{margin:0;background:#03101f;color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,sans-serif;overflow-wrap:break-word}
+a{color:inherit;text-decoration:none}a:focus-visible{outline:3px solid #ffc475;outline-offset:4px}
+svg{width:1.28em;height:1.28em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+header{position:absolute;inset:0 0 auto;z-index:2;display:flex;align-items:center;gap:clamp(20px,3vw,56px);min-height:clamp(70px,11vh,110px);padding:0 6vw;font-size:16px;font-weight:500}
+.logo{margin-right:auto;display:flex}.logo svg{width:54px;height:42px}nav a{padding:10px 0}nav{display:flex;gap:clamp(18px,3vw,56px)}nav a:hover,.next:hover{color:var(--aqua)}
+main{position:relative;min-height:100svh;display:flex;align-items:center;padding:120px 0 70px var(--left);isolation:isolate}
+.art{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:72% 50%}@media(min-width:801px){.art{height:100svh;-webkit-mask:linear-gradient(#000 86%,#0000);mask:linear-gradient(#000 86%,#0000)}}
+.copy{width:min(42vw,625px)}p{margin:0 0 1em;color:var(--muted)}strong{color:var(--ink);font-weight:600}
+.copy p>a{text-decoration:underline;text-underline-offset:3px}
+.eyebrow{font:600 13px/1.45 Consolas,"Courier New",monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--aqua);margin:0 0 18px}.eyebrow b{font-weight:400;opacity:.7}
+h1{margin:0 0 26px -.035em;font-size:clamp(38px,4vw,68px);line-height:1.06;letter-spacing:-.036em;font-weight:600;text-wrap:balance}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.links a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid #5bf4dc66;border-radius:40px;background:#0b1d3899;font-size:14px;font-weight:600;line-height:1.2}.links a:hover{border-color:var(--aqua);background:#5bf4dc1a}.links svg{width:16px;height:16px;stroke:var(--aqua);stroke-width:1.4}
+.next{display:flex;align-items:center;width:fit-content;gap:12px;min-height:44px;margin-top:24px;color:var(--aqua);font-weight:600;font-size:16px}
+.timeline,.award{margin-top:28px}.timeline div{display:grid;grid-template-columns:5fr 4fr;gap:4px}.timeline p{margin:0;font-size:15px;border-top:5px solid #ffb977;padding-top:12px}.timeline p+p{border-color:var(--aqua)}.timeline strong{display:block;font-size:18px;margin-top:5px}
+.award{border-left:2px solid var(--aqua);padding-left:24px;color:var(--muted)}.award strong{display:block;font-size:42px;letter-spacing:-.04em;line-height:1.2;color:var(--aqua);margin-bottom:6px}
+figure{margin:22px 0 26px;max-width:500px}figcaption{font-size:15px;color:var(--ink);font-weight:600;margin-bottom:8px}
+.more{padding:34px var(--left) 60px;background:#03101f;border-top:1px solid #a3d5e026}.more h2{font-size:21px;font-weight:600;margin:0 0 14px}.more ul{display:flex;flex-wrap:wrap;gap:6px 28px;list-style:none;margin:0;padding:0}.more a{display:inline-flex;align-items:center;min-height:44px;color:var(--muted)}.more a:hover{color:var(--aqua)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:800px){:root{--left:6vw}header{padding:0 var(--left);min-height:74px}header nav a:nth-child(n+3){display:none}main{display:block;min-height:0;padding:0 0 30px}.art{position:static;display:block;height:auto;aspect-ratio:1/1;object-position:var(--phone,86%) 50%}.copy{width:auto;padding:0 var(--left);margin-top:-26px}h1{font-size:34px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol><symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="M8 6 2 12l6 6M16 6l6 6-6 6"/><path d="M8 6h0M2 12h0M8 18h0M16 6h0M22 12h0M16 18h0" stroke-width="3.6"/></symbol><symbol id="i-paper" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM9 12h6M9 16h6"/><path d="M5 3h0M14 3h0M19 8h0M19 21h0M5 21h0" stroke-width="3.6"/></symbol><symbol id="i-slides" viewBox="0 0 24 24"><path d="M3 5h18v11H3zM12 16l-4 5M12 16l4 5"/><path d="M3 5h0M21 5h0M21 16h0M3 16h0M8 21h0M16 21h0" stroke-width="3.6"/></symbol><symbol id="i-award" viewBox="0 0 24 24"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/><path d="M12 2h0M22 12h0M12 22h0M2 12h0" stroke-width="3.6"/></symbol><symbol id="mark" viewBox="0 0 56 42"><path d="M2 6h25l11 13L49 6h3v24M14 6v24m12-13v10" stroke-width="4.3" stroke-linecap="square"/><path d="M2 38Q12 29 26 35T53 34" stroke="#55f4de" stroke-width="3"/></symbol></svg>
+<header><a class="logo" href="index.html" aria-label="Tyler Mak, home"><svg aria-hidden="true"><use href="#mark"/></svg></a><nav aria-label="Main"><a href="index.html#projects">All projects</a><a href="about.html">About</a><a href="experience.html">Experience</a><a href="index.html#contact">Contact</a></nav></header>
+<main>
+<img class="art" src="art/3d-pineapple-reconstruction.webp" width="1600" height="1000" alt="A pineapple made of glowing points, surrounded by camera positions">
+<div class="copy"><p class="eyebrow">Farm Robotics Challenge <b>/</b> 2025</p>
+<h1>3D pineapple reconstruction from rover video</h1>
+<p>I developed a computer vision pipeline that reconstructs pineapples in 3D from farm‑ng Amiga rover video, with the goal of estimating fruit size as a guide to ripeness at harvest. The competition version used COLMAP, a standard photogrammetry tool. I later rebuilt it with Segment Anything for segmentation and PI3 for reconstruction, which cut average reconstruction time from hours to minutes. Our team worked with Dole Plantation.</p>
+<div class="award"><strong>$10,000</strong><span>Our team won the Excellence in Productivity (Air) award. I helped present the system at FIRA 2025 in Sacramento.</span></div>
+<div class="links" role="group" aria-label="Links: 3D pineapple reconstruction"><a href="https://www.hawaii.edu/news/2025/05/13/farm-robotics-challenge-2025-winner/" target="_blank" rel="noopener noreferrer" aria-label="Award: University of Hawaiʻi News on the Farm Robotics Challenge 2025 win"><svg aria-hidden="true"><use href="#i-award"/></svg>Award</a><a href="https://hgchen.com/cirp-lab/research/frc2025/" target="_blank" rel="noopener noreferrer" aria-label="3D pineapple reconstruction, on the CIRP Lab site"><svg aria-hidden="true"><use href="#out"/></svg>Lab project page</a></div>
+<a class="next" href="nemotron-reasoning-challenge.html">Next: Nemotron challenge <svg aria-hidden="true"><use href="#out"/></svg></a>
+</div>
+</main>
+<section class="more"><h2>More of my work</h2><ul><li><a href="compositional-generalization.html">Compositional generalization</a></li><li><a href="splice-site-dna-language-model.html">Splice sites in DNA</a></li><li><a href="nlp-research-trends.html">NLP research trends</a></li><li><a href="nemotron-reasoning-challenge.html">Nemotron challenge</a></li><li><a href="palm-climbing-robot.html">Palm-climbing robot</a></li><li><a href="philadelphia-crime-map.html">Philadelphia crime map</a></li><li><a href="squat-depth-classification.html">Squat depth</a></li></ul></section>
+</body>
+</html>

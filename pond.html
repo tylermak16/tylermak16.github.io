@@ -1001,7 +1001,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('pond2:' + k)) ?? d; } catch { return d; } },
   set(k, v) { if (isPreview) return; try { localStorage.setItem('pond2:' + k, JSON.stringify(v)); } catch {} }
 };
-const prog = PondRules.createProgressStore(localStorage, previewMode);
+const prog = PondRules.createProgressStore((() => { try { return localStorage; } catch { return null; } })(), previewMode);
 
 // Read daily score with backwards compatibility for original pond2:YYYYMMDD{m} keys
 function getDailyTop(dk, m) {

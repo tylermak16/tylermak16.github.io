@@ -146,7 +146,7 @@ header{height:var(--head);gap:18px;font-size:14px;background:linear-gradient(#04
 #menu svg{width:24px;height:24px;stroke-width:1.6}
 #mainNav{display:none;position:absolute;top:calc(100% - 2px);right:5vw;padding:13px 25px;background:#071a30;border:1px solid #b6efff40;border-radius:16px;min-width:180px}
 #mainNav.show{display:grid;gap:0}
-#gauge{right:auto;left:var(--left);top:auto;bottom:14px;transform:none;flex-direction:row;gap:0;background:#031427e6;border-radius:30px;padding:0 9px}
+#gauge{right:auto;left:var(--left);top:auto;bottom:14px;transform:none;flex-direction:row;gap:0;background:#031427e6;border-radius:30px;padding:0 9px;filter:none;box-shadow:0 1px 4px #001023}
 #gauge a{width:clamp(24px,6.8vw,32px);height:40px}
 #gauge a:before{height:1px;width:100%;background:#96cce358}
 #gauge a:after{width:6px;height:6px}
@@ -331,12 +331,12 @@ figure i{width:calc(100% - 150px)}
 /* underground: the crack in the sea floor, at the contact stop */
 #crack{position:absolute;left:71.4%;bottom:44px;width:min(46vw,640px);transform:translateX(-50%);display:grid;justify-items:center;pointer-events:none}
 #crack :is(span,.mouth){pointer-events:auto}#crack:focus-visible{outline:none}#crack:focus-visible span{outline:3px solid #ffc475;outline-offset:4px}
-#crack>svg{display:block;width:100%;height:auto;overflow:visible}
+#crack{isolation:isolate}#crack>svg{display:block;width:100%;height:auto;overflow:visible}#crack>.heat{position:absolute;left:0;top:0;pointer-events:none}#crack>.heat:first-of-type{z-index:-1}
 #crack span{display:flex;align-items:center;gap:11px;min-height:46px;margin-top:-22px;padding:0 21px;border:1px solid #ffc475;border-radius:40px;background:#2a140ef0;color:#ffd9a3;font-size:16px;font-weight:600;white-space:nowrap;transition:background-color .2s,color .2s}
 #crack span svg{width:18px;height:18px}
 #crack:is(:hover,:focus-visible) span{background:#ffc475;color:#2a140e}
 #crack .heat{opacity:.8}
-@media(prefers-reduced-motion:no-preference){html:not(.still) #crack .heat{animation:heat 4.5s ease-in-out infinite}@keyframes heat{50%{opacity:.5}}}
+@media(prefers-reduced-motion:no-preference){html:not(.still) #crack.near .heat{animation:heat 4.5s ease-in-out infinite;will-change:opacity}@keyframes heat{50%{opacity:.5}}}
 @media(max-width:800px){#crack{position:static;transform:none;width:100%;margin:34px auto 0}#contact .copy{margin-bottom:0}}
 @media(min-width:801px) and (max-width:1200px){#crack{bottom:104px}}
 @media(min-width:801px) and (max-height:760px){#crack{bottom:30px;width:min(38vw,520px)}}
@@ -654,7 +654,7 @@ figure i{width:calc(100% - 150px)}
 <a href="#surface" class="next">Back to the surface <svg style="transform:rotate(180deg)" aria-hidden="true"><use href="#down"/></svg></a>
 </div>
 <!-- underground: way down -->
-<a id="crack" href="underground.html"><svg viewBox="0 0 640 186" aria-hidden="true" stroke-width="1.6"><defs><radialGradient id="c-sand"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#bfeaff"/><stop offset=".5" stop-color="#59b8ef" stop-opacity=".6"/><stop offset="1" stop-color="#2b7fd0" stop-opacity="0"/></radialGradient><radialGradient id="c-hot"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffe9c0"/><stop offset=".5" stop-color="#ffae3d" stop-opacity=".7"/><stop offset="1" stop-color="#ff7a1e" stop-opacity="0"/></radialGradient><radialGradient id="c-heat"><stop offset="0" stop-color="#ff9c3a" stop-opacity=".62"/><stop offset="1" stop-color="#ff6a1e" stop-opacity="0"/></radialGradient><linearGradient id="c-in" x2="0" y2="1"><stop offset="0" stop-color="#ffdf9e"/><stop offset=".5" stop-color="#ff9a3d"/><stop offset="1" stop-color="#a83a17"/></linearGradient></defs><ellipse class="heat" cx="311" cy="70" rx="160" ry="86" fill="url(#c-heat)" stroke="none"/><path d="M397.7 57.5h0M472.8 84.2h0M506.6 72.8h0M599.6 50.1h0M471.6 72.4h0M586.9 61h0M22.3 48.3h0M600.2 42.9h0M414.2 58.3h0M573.4 56.6h0M75.5 84.1h0M159.8 85.1h0M347.7 59h0M366.7 47.7h0M12.3 78.7h0M141 42h0M180.6 42.5h0M583.1 56.7h0M487.9 59.4h0M104.9 42.9h0M507.8 60.2h0M91.7 78.5h0M394.2 48.5h0M84.1 50.6h0M5.1 44.4h0M554.7 45.9h0M136.4 85.5h0M140.2 48.6h0M624.9 84.5h0M555.4 80.4h0M186.8 58.3h0M611.7 45.1h0M344.8 86.3h0M432.4 53.3h0M133.4 49.9h0M598.7 46.7h0M440.5 86.6h0M614.9 53.1h0M568.8 45.8h0M192.8 52.5h0M232.3 42.7h0M108.9 59.8h0M96.1 51h0M45.2 46h0M194.5 70.1h0M385.2 73.4h0M6.1 42h0M432.5 55h0M217.6 45.4h0M199.9 82.2h0M521.3 70.1h0M203.6 44.8h0M449.4 45.3h0M40 43.1h0M620.3 87h0M18.5 46h0M477.9 59h0M538 52.4h0M15.4 61.1h0M501.9 58.8h0M235.4 67.4h0M369.6 42.6h0M9.7 68.6h0M33.5 46.2h0M118.3 55.1h0M607.7 47.2h0M128.2 46.1h0M481.6 54.9h0M591.5 51.9h0M599.4 48h0M221.6 67.5h0M228.2 58.1h0M494.2 42.1h0M72.3 44.9h0M477 51.5h0M507.8 80.6h0M547.3 78.3h0M27.2 55.7h0M601.7 42h0M61.6 69.9h0M219.3 50.4h0M390 57.2h0M584.2 65.1h0M218.9 60.4h0M588.1 52.7h0M348.5 80.2h0M201.5 48.8h0M204.2 49.1h0M116.2 75.4h0M53.4 43.8h0M98.1 46h0M439.6 73.7h0M633.9 42.2h0M106.1 74.2h0M34.7 64.2h0M627.6 50.6h0M341.2 45.8h0M260.5 70h0M154 80.1h0M379.4 42.9h0M526.2 52.5h0M270.6 55.9h0M39.2 53.4h0M583 47h0M24.7 43.1h0M533.9 57.8h0M86.5 72.3h0M466.4 42.2h0M604.3 44.4h0M402.4 72.9h0M502 70.8h0M71.4 62.3h0M278.6 42h0M98.3 66h0M537.9 86.1h0M190.3 87.8h0M635.6 64.6h0M542.6 42.1h0M620.8 74.6h0M465 44.2h0M187.9 61.2h0M259.2 83.7h0M96.6 65.3h0M242.3 42.8h0M628.7 45.9h0M610.6 80.8h0M400.2 43h0M217.9 59.2h0M60.3 49.9h0M176.1 43.2h0M498.2 59.8h0M552.2 42.1h0M232.4 42.5h0M500.8 48.6h0M493.7 42.2h0M443 42.2h0M423.7 57.2h0M484.1 67.3h0M233.7 77.5h0M449.2 42.8h0M181.5 50.6h0M490.5 46.6h0M440.6 58.6h0M189.7 53h0M601.6 82.5h0M414.6 48.4h0M371 42.1h0M11.3 64.4h0M349.7 43.1h0M162.4 60.3h0M428.5 53.8h0M520.1 80.1h0M413.2 56.2h0M508.1 59.7h0M223.9 45.2h0M411 56h0M470.3 45h0M527.4 67.9h0M225.2 54.3h0M536.7 42.8h0M553.8 44.5h0M439 48.3h0M620.9 67h0M608.5 43.5h0M338.5 65.4h0M109 61.7h0M532.7 42.3h0M596.4 62.5h0M441 42.4h0M458.8 42.7h0M465.6 58.2h0M112.6 44.6h0M497.2 77.4h0M371.1 52.6h0M424.6 46.8h0M269.9 71.2h0M398.2 42h0M493.6 66.2h0M406.5 42.1h0M459.3 43h0M21.5 83.7h0M105.1 63.3h0M282.8 44.3h0M414.9 42.6h0M142.4 85.5h0M437.5 62.3h0M402.7 73h0M30.5 42.9h0M147 60h0M38.2 47.8h0M88.4 44.5h0M204.6 47.1h0M118.7 59.3h0M126.2 47.6h0M26.5 48.8h0M244.3 42.9h0M390.7 73.8h0M377 61.3h0M154.3 71.8h0M574.8 50.6h0M4.4 75.4h0M260.2 54.3h0M180 58.2h0M263.1 57.1h0M76.7 67.2h0M529.4 49.2h0M240.3 42.4h0M26.8 42.1h0M391.8 43.9h0M63.9 42.1h0M348.6 78.4h0M218.5 52.6h0" stroke="#7cc6f2" stroke-width="2" opacity=".5"/><path class="mouth" d="M292 46L306 64L299 82L316 104L306 124L317 146L309 172L309 172L325 143L317 121L330 101L318 80L320 60L330 46Z" fill="url(#c-in)" stroke="#ffe2b0"/><path d="M0 44L58 34L112 47L170 36L222 44L262 38L292 46M330 46L364 37L410 46L462 35L520 45L584 34L640 43" stroke="#9fdcff" opacity=".75"/><path class="heat" d="M311 24h0M310.5 52.5h0M298.6 23.7h0M299.5 -1.2h0M316.3 17.5h0M318.8 18.2h0M317.7 9.3h0M304.7 10.9h0M317.9 8h0M322.2 24.8h0M346.6 17.1h0M318.3 55.8h0M301.9 24.1h0M288.9 56.3h0M328.5 11.8h0M327 37.9h0M309.8 5.7h0M301.5 -6.3h0M311.8 19.3h0M317.4 58.2h0M301.9 23.8h0M321.4 11.3h0M308.2 3.1h0M285.7 8.4h0M293.1 35.9h0M277.4 21.3h0M312.8 -3.9h0M310.7 45h0M306.9 29.3h0M313.6 59.3h0M296.3 -1.6h0M309.2 -3.2h0M326 55.6h0M300 -4.3h0" stroke="#ffc475" stroke-width="2.2"/><g stroke="none"><circle cx="0" cy="44" r="7" fill="url(#c-sand)"/><circle cx="58" cy="34" r="10" fill="url(#c-sand)"/><circle cx="112" cy="47" r="6" fill="url(#c-sand)"/><circle cx="170" cy="36" r="9" fill="url(#c-sand)"/><circle cx="222" cy="44" r="6" fill="url(#c-sand)"/><circle cx="262" cy="38" r="8" fill="url(#c-sand)"/><circle cx="364" cy="37" r="7" fill="url(#c-sand)"/><circle cx="410" cy="46" r="10" fill="url(#c-sand)"/><circle cx="462" cy="35" r="6" fill="url(#c-sand)"/><circle cx="520" cy="45" r="9" fill="url(#c-sand)"/><circle cx="584" cy="34" r="6" fill="url(#c-sand)"/><circle cx="640" cy="43" r="8" fill="url(#c-sand)"/><circle cx="292" cy="46" r="13" fill="url(#c-hot)"/><circle cx="330" cy="46" r="13" fill="url(#c-hot)"/><circle cx="299" cy="82" r="6" fill="url(#c-hot)"/><circle cx="330" cy="101" r="6" fill="url(#c-hot)"/><circle cx="306" cy="124" r="5" fill="url(#c-hot)"/><circle cx="325" cy="143" r="5" fill="url(#c-hot)"/></g></svg><span>Go under the sea floor <svg aria-hidden="true"><use href="#down"/></svg></span></a>
+<a id="crack" href="underground.html"><svg class="heat" viewBox="0 0 640 186" aria-hidden="true" stroke-width="1.6"><defs><radialGradient id="c-heat"><stop offset="0" stop-color="#ff9c3a" stop-opacity=".62"/><stop offset="1" stop-color="#ff6a1e" stop-opacity="0"/></radialGradient></defs><ellipse cx="311" cy="70" rx="160" ry="86" fill="url(#c-heat)" stroke="none"/></svg><svg class="heat" viewBox="0 0 640 186" aria-hidden="true" stroke-width="1.6"><path d="M311 24h0M310.5 52.5h0M298.6 23.7h0M299.5 -1.2h0M316.3 17.5h0M318.8 18.2h0M317.7 9.3h0M304.7 10.9h0M317.9 8h0M322.2 24.8h0M346.6 17.1h0M318.3 55.8h0M301.9 24.1h0M288.9 56.3h0M328.5 11.8h0M327 37.9h0M309.8 5.7h0M301.5 -6.3h0M311.8 19.3h0M317.4 58.2h0M301.9 23.8h0M321.4 11.3h0M308.2 3.1h0M285.7 8.4h0M293.1 35.9h0M277.4 21.3h0M312.8 -3.9h0M310.7 45h0M306.9 29.3h0M313.6 59.3h0M296.3 -1.6h0M309.2 -3.2h0M326 55.6h0M300 -4.3h0" stroke="#ffc475" stroke-width="2.2"/></svg><svg viewBox="0 0 640 186" aria-hidden="true" stroke-width="1.6"><defs><radialGradient id="c-sand"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#bfeaff"/><stop offset=".5" stop-color="#59b8ef" stop-opacity=".6"/><stop offset="1" stop-color="#2b7fd0" stop-opacity="0"/></radialGradient><radialGradient id="c-hot"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffe9c0"/><stop offset=".5" stop-color="#ffae3d" stop-opacity=".7"/><stop offset="1" stop-color="#ff7a1e" stop-opacity="0"/></radialGradient><linearGradient id="c-in" x2="0" y2="1"><stop offset="0" stop-color="#ffdf9e"/><stop offset=".5" stop-color="#ff9a3d"/><stop offset="1" stop-color="#a83a17"/></linearGradient></defs><path d="M397.7 57.5h0M472.8 84.2h0M506.6 72.8h0M599.6 50.1h0M471.6 72.4h0M586.9 61h0M22.3 48.3h0M600.2 42.9h0M414.2 58.3h0M573.4 56.6h0M75.5 84.1h0M159.8 85.1h0M347.7 59h0M366.7 47.7h0M12.3 78.7h0M141 42h0M180.6 42.5h0M583.1 56.7h0M487.9 59.4h0M104.9 42.9h0M507.8 60.2h0M91.7 78.5h0M394.2 48.5h0M84.1 50.6h0M5.1 44.4h0M554.7 45.9h0M136.4 85.5h0M140.2 48.6h0M624.9 84.5h0M555.4 80.4h0M186.8 58.3h0M611.7 45.1h0M344.8 86.3h0M432.4 53.3h0M133.4 49.9h0M598.7 46.7h0M440.5 86.6h0M614.9 53.1h0M568.8 45.8h0M192.8 52.5h0M232.3 42.7h0M108.9 59.8h0M96.1 51h0M45.2 46h0M194.5 70.1h0M385.2 73.4h0M6.1 42h0M432.5 55h0M217.6 45.4h0M199.9 82.2h0M521.3 70.1h0M203.6 44.8h0M449.4 45.3h0M40 43.1h0M620.3 87h0M18.5 46h0M477.9 59h0M538 52.4h0M15.4 61.1h0M501.9 58.8h0M235.4 67.4h0M369.6 42.6h0M9.7 68.6h0M33.5 46.2h0M118.3 55.1h0M607.7 47.2h0M128.2 46.1h0M481.6 54.9h0M591.5 51.9h0M599.4 48h0M221.6 67.5h0M228.2 58.1h0M494.2 42.1h0M72.3 44.9h0M477 51.5h0M507.8 80.6h0M547.3 78.3h0M27.2 55.7h0M601.7 42h0M61.6 69.9h0M219.3 50.4h0M390 57.2h0M584.2 65.1h0M218.9 60.4h0M588.1 52.7h0M348.5 80.2h0M201.5 48.8h0M204.2 49.1h0M116.2 75.4h0M53.4 43.8h0M98.1 46h0M439.6 73.7h0M633.9 42.2h0M106.1 74.2h0M34.7 64.2h0M627.6 50.6h0M341.2 45.8h0M260.5 70h0M154 80.1h0M379.4 42.9h0M526.2 52.5h0M270.6 55.9h0M39.2 53.4h0M583 47h0M24.7 43.1h0M533.9 57.8h0M86.5 72.3h0M466.4 42.2h0M604.3 44.4h0M402.4 72.9h0M502 70.8h0M71.4 62.3h0M278.6 42h0M98.3 66h0M537.9 86.1h0M190.3 87.8h0M635.6 64.6h0M542.6 42.1h0M620.8 74.6h0M465 44.2h0M187.9 61.2h0M259.2 83.7h0M96.6 65.3h0M242.3 42.8h0M628.7 45.9h0M610.6 80.8h0M400.2 43h0M217.9 59.2h0M60.3 49.9h0M176.1 43.2h0M498.2 59.8h0M552.2 42.1h0M232.4 42.5h0M500.8 48.6h0M493.7 42.2h0M443 42.2h0M423.7 57.2h0M484.1 67.3h0M233.7 77.5h0M449.2 42.8h0M181.5 50.6h0M490.5 46.6h0M440.6 58.6h0M189.7 53h0M601.6 82.5h0M414.6 48.4h0M371 42.1h0M11.3 64.4h0M349.7 43.1h0M162.4 60.3h0M428.5 53.8h0M520.1 80.1h0M413.2 56.2h0M508.1 59.7h0M223.9 45.2h0M411 56h0M470.3 45h0M527.4 67.9h0M225.2 54.3h0M536.7 42.8h0M553.8 44.5h0M439 48.3h0M620.9 67h0M608.5 43.5h0M338.5 65.4h0M109 61.7h0M532.7 42.3h0M596.4 62.5h0M441 42.4h0M458.8 42.7h0M465.6 58.2h0M112.6 44.6h0M497.2 77.4h0M371.1 52.6h0M424.6 46.8h0M269.9 71.2h0M398.2 42h0M493.6 66.2h0M406.5 42.1h0M459.3 43h0M21.5 83.7h0M105.1 63.3h0M282.8 44.3h0M414.9 42.6h0M142.4 85.5h0M437.5 62.3h0M402.7 73h0M30.5 42.9h0M147 60h0M38.2 47.8h0M88.4 44.5h0M204.6 47.1h0M118.7 59.3h0M126.2 47.6h0M26.5 48.8h0M244.3 42.9h0M390.7 73.8h0M377 61.3h0M154.3 71.8h0M574.8 50.6h0M4.4 75.4h0M260.2 54.3h0M180 58.2h0M263.1 57.1h0M76.7 67.2h0M529.4 49.2h0M240.3 42.4h0M26.8 42.1h0M391.8 43.9h0M63.9 42.1h0M348.6 78.4h0M218.5 52.6h0" stroke="#7cc6f2" stroke-width="2" opacity=".5"/><path class="mouth" d="M292 46L306 64L299 82L316 104L306 124L317 146L309 172L309 172L325 143L317 121L330 101L318 80L320 60L330 46Z" fill="url(#c-in)" stroke="#ffe2b0"/><path d="M0 44L58 34L112 47L170 36L222 44L262 38L292 46M330 46L364 37L410 46L462 35L520 45L584 34L640 43" stroke="#9fdcff" opacity=".75"/><g stroke="none"><circle cx="0" cy="44" r="7" fill="url(#c-sand)"/><circle cx="58" cy="34" r="10" fill="url(#c-sand)"/><circle cx="112" cy="47" r="6" fill="url(#c-sand)"/><circle cx="170" cy="36" r="9" fill="url(#c-sand)"/><circle cx="222" cy="44" r="6" fill="url(#c-sand)"/><circle cx="262" cy="38" r="8" fill="url(#c-sand)"/><circle cx="364" cy="37" r="7" fill="url(#c-sand)"/><circle cx="410" cy="46" r="10" fill="url(#c-sand)"/><circle cx="462" cy="35" r="6" fill="url(#c-sand)"/><circle cx="520" cy="45" r="9" fill="url(#c-sand)"/><circle cx="584" cy="34" r="6" fill="url(#c-sand)"/><circle cx="640" cy="43" r="8" fill="url(#c-sand)"/><circle cx="292" cy="46" r="13" fill="url(#c-hot)"/><circle cx="330" cy="46" r="13" fill="url(#c-hot)"/><circle cx="299" cy="82" r="6" fill="url(#c-hot)"/><circle cx="330" cy="101" r="6" fill="url(#c-hot)"/><circle cx="306" cy="124" r="5" fill="url(#c-hot)"/><circle cx="325" cy="143" r="5" fill="url(#c-hot)"/></g></svg><span>Go under the sea floor <svg aria-hidden="true"><use href="#down"/></svg></span></a>
 </div></section>
 </main>
 <div id="overview" tabindex="-1" aria-labelledby="shortTitle">
@@ -664,9 +664,9 @@ figure i{width:calc(100% - 150px)}
 <h2 id="shortTitle">Tyler Mak<span>.</span></h2>
 <p class="role">M.S. student in computer science at UH Mānoa, expected May 2028. Looking for summer 2027 internships in research or machine learning, and paid research or teaching work at UH.</p>
 <h3>Research and projects</h3>
-<div class="row"><b><a href="#research">Compositional generalization in Transformers</a></b><i><a href="papers/compositional-generalization.pdf" target="_blank" rel="noopener noreferrer" aria-label="Paper: compositional generalization in Transformers (PDF)">Paper</a><a href="https://github.com/tylermak16/ICS-691C-Final-Project" target="_blank" rel="noopener noreferrer" aria-label="Code: compositional generalization in Transformers, on GitHub">Code</a></i><span>Step-by-step supervision learned with 55% fewer updates but generalized poorly to longer chains.</span></div>
-<div class="row"><b><a href="#splice">Splice sites in a DNA language model</a></b><i><a href="papers/splice-donor-probing.pdf" target="_blank" rel="noopener noreferrer" aria-label="Paper: splice site recognition in a DNA language model (PDF)">Paper</a><a href="https://github.com/tylermak16/ICS-691G-Final-Project" target="_blank" rel="noopener noreferrer" aria-label="Code: splice site recognition in a DNA language model, on GitHub">Code</a></i><span>Probes on frozen Caduceus-Ph layers, 100,000 splice donors and matched decoys.</span></div>
-<div class="row"><b><a href="#projects">3D pineapple reconstruction</a></b><i>2025</i><span>Rover video to 3D. Our team won a $10,000 award at the Farm Robotics Challenge.</span></div>
+<div class="row"><b><a href="compositional-generalization.html">Compositional generalization in Transformers</a></b><i><a href="papers/compositional-generalization.pdf" target="_blank" rel="noopener noreferrer" aria-label="Paper: compositional generalization in Transformers (PDF)">Paper</a><a href="https://github.com/tylermak16/ICS-691C-Final-Project" target="_blank" rel="noopener noreferrer" aria-label="Code: compositional generalization in Transformers, on GitHub">Code</a></i><span>Step-by-step supervision learned with 55% fewer updates but generalized poorly to longer chains.</span></div>
+<div class="row"><b><a href="splice-site-dna-language-model.html">Splice sites in a DNA language model</a></b><i><a href="papers/splice-donor-probing.pdf" target="_blank" rel="noopener noreferrer" aria-label="Paper: splice site recognition in a DNA language model (PDF)">Paper</a><a href="https://github.com/tylermak16/ICS-691G-Final-Project" target="_blank" rel="noopener noreferrer" aria-label="Code: splice site recognition in a DNA language model, on GitHub">Code</a></i><span>Probes on frozen Caduceus-Ph layers, 100,000 splice donors and matched decoys.</span></div>
+<div class="row"><b><a href="3d-pineapple-reconstruction.html">3D pineapple reconstruction</a></b><i>2025</i><span>Rover video to 3D. Our team won a $10,000 award at the Farm Robotics Challenge.</span></div>
 <div class="row onPhone"><b>More code</b><i><a href="https://github.com/tylermak16" target="_blank" rel="noopener noreferrer" aria-label="Tyler Mak on GitHub">GitHub</a><a href="https://www.kaggle.com/tylerm16" target="_blank" rel="noopener noreferrer" aria-label="Tyler Mak on Kaggle">Kaggle</a></i></div>
 <h3>Work</h3>
 <div class="row"><b>Alu, AI tutor at UH Mānoa</b><i>Aug 2026 – Present</i><span>Volunteer Research Collaborator. Model and prompt evaluation, AI agent safety.</span></div>
@@ -783,7 +783,7 @@ function dawn(){
    if(bright>.975&&rand()<.8)glitter.push([x,yy,r,color,rand()*tau]);
   }
  }
- g.globalAlpha=1;
+ g.globalAlpha=1;glitter.sort((a,b)=>a[3]<b[3]?-1:a[3]>b[3]?1:0);
  // Ripples directly under the fruit.
  for(let j=0;j<8;j++){
   const radius=(.18+j*.078)*S;
@@ -1381,6 +1381,11 @@ function ready(until=1e9){
 }
 const early=()=>{if(!ready(performance.now()+5))setTimeout(early,24)};
 addEventListener('load',()=>{if(!window.whalePiece)setTimeout(early,1800)});
+// On a phone so is the crime map: first its program, then the map itself, each while nothing scrolls.
+addEventListener('load',()=>{
+ const rest=f=>{if(document.hidden||performance.now()-moved<250)setTimeout(rest,200,f);else f()};
+ setTimeout(rest,2600,()=>{if(!small||bay.tried)return;bay.tried=true;bayWire();
+  setTimeout(rest,300,()=>{if(small&&!bay.key)layBay(min(.128*H,W*.31)*scale[7],true)})})});
 // So are the crime map's program and its letters.
 addEventListener('load',()=>{setTimeout(()=>{if(!small&&!bay.tried){bay.tried=true;bayWire()}},2600);
  ['650 17','500 14.5','600 14.5','600 25','650 14','500 13'].forEach((f,i)=>setTimeout(()=>{if(small)return;c.save();c.font=f+'px "Segoe UI",system-ui,sans-serif';for(const x of ['District 9, most records 17,328','Philadelphia'])c.measureText(x);c.restore()},2700+90*i))});
@@ -1542,7 +1547,7 @@ const aim={x:0,y:0,r:0,a:0,on:0,ink:''};
 // Where point i is headed (aim.x, aim.y), how far it is on its way (aim.on), and how much of it is left once the thing it turns into is there (aim.a).
 function flight(i,t){
  const b=trip.body,g=trip.g,p=flock[i%FLOCK],on=aim.on=part(p.go,p.at,g),M=b.m;let x,y;
- aim.ink=p.ink;
+ aim.ink=p.ink;if(on<=0){aim.x=aim.y=aim.r=0;aim.a=1;return}
  if(p.kind===3){const f=b.fish[p.n],c=cos(f.a),s=sin(f.a),l=p.x*f.len*.95,h=p.y*f.len*.16;x=f.x+l*c-h*s;y=f.y+l*s+h*c;aim.a=1-wp.fishIn(p.n);aim.r=.62}
  else{x=M[0]*p.x+M[2]*p.y+M[4];y=M[1]*p.x+M[3]*p.y+M[5];
   if(p.kind===0){aim.a=(1-clip(wp.nodeIn(p.u,clip((g-.42)/.38))/.24))*(.35+.65*p.r);aim.r=mix(.9,1.3,p.r)}
@@ -1709,12 +1714,21 @@ function bayReach(a,b,side,keep){
  for(let i=1;i<rimX.length;i++)if(!keep||keep(i)){see(rimX[i],rimY[i],rimX[i-1],rimY[i-1]);if(side>0&&bay.q>.02)see(bayX[F+i],bayY[F+i],bayX[F+i-1],bayY[F+i-1])}
  return m*side
 }
+const softs={};
+// The dark glow behind a line of text, as a picture of its own.
+function soft(text,x,y){
+ const key=[c.font,c.textAlign,D,text].join();let s=softs[key];
+ if(!s){const w=c.measureText(text).width,e=document.createElement('canvas'),g=e.getContext('2d');e.width=ceil(w*D)+40;e.height=ceil(34*D)+40;
+  s=softs[key]={e,x:20/D+(c.textAlign==='right'?w:c.textAlign==='center'?w/2:0),y:20/D+24};
+  g.font=c.font;g.setTransform(D,0,0,D,20-9999,20+24*D);g.shadowColor='#021022';g.shadowBlur=9;g.shadowOffsetX=9999;g.fillText(text,0,0)}
+ c.drawImage(s.e,x-s.x,y-s.y,s.e.width/D,s.e.height/D)
+}
 function paintBay(cx,cy,size,fade){
  layBay(size,true);c.save();c.globalAlpha=fade;c.shadowBlur=0;
  // Under the points, so they stay bright
  c.globalCompositeOperation='destination-over';c.drawImage(bayLayer,cx-BAYHALF*size,cy-BAYHALF*size,2*BAYHALF*size,2*BAYHALF*size);c.globalCompositeOperation='source-over';
  const tight=small||W<1180,big=small?14:17,low=small?13:14.5,face=(s,w)=>c.font=w+' '+s+'px "Segoe UI",system-ui,sans-serif',wideOf=(text,s,w)=>{face(s,w);return c.measureText(text).width};
- const say=(text,x,y,s,w,ink,a=1,al='left')=>{if(a<=.02)return;face(s,w);c.globalAlpha=fade*a;c.textAlign=al;c.shadowColor='#021022';c.shadowBlur=9;c.fillStyle=ink;c.fillText(text,x,y);c.shadowBlur=0};
+ const say=(text,x,y,s,w,ink,a=1,al='left')=>{if(a<=.02)return;face(s,w);c.globalAlpha=fade*a;c.textAlign=al;soft(text,x,y);c.fillStyle=ink;c.fillText(text,x,y)};
  // Labels glide to a clear spot and never jump.
  const glide=(k,x,y)=>{const s=bay.spots[k];if(!s||!bay.moving&&!bay.settling||paused)return bay.spots[k]={x,y};s.x+=(x-s.x)*.22;s.y+=(y-s.y)*.22;if(hypot(x-s.x,y-s.y)>.4)bay.unsettled=true;return s};
  bay.unsettled=false;
@@ -1932,13 +1946,13 @@ const travelled=x=>{x=clip(x);return mix(ease(x),x-sin(2*tau*x)/(2*tau),.42)};
 function measure(){
  document.documentElement.classList.toggle('dive',!mode.matches);
  for(const h of holds)h.style.setProperty('--pin',min(0,innerHeight-h.offsetHeight)+'px');
- stops=sections.map(el=>el.offsetTop);ends=holds.map((h,k)=>stops[k]+h.offsetHeight)
+ stops=sections.map(el=>el.offsetTop);ends=holds.map((h,k)=>stops[k]+h.offsetHeight);aboutTop=$('#about').getBoundingClientRect().top+scrollY
 }
 function layout(){
  // F is the whole picture: on a phone it also covers the strip the browser's bar leaves when it slides away.
  small=innerWidth<=800;W=innerWidth;H=freeze();F=small?sea.clientHeight:H;
  if(!gl||wire.small!==small)wire();
- D=min(devicePixelRatio||1,small?1.7:1.4,Math.sqrt(3000000/(W*F)));
+ D=min(devicePixelRatio||1,small?1.7:1.4,Math.sqrt(3000000/(W*F)),tired?1.25:9);
  for(const el of [sea,light]){el.width=round(W*D);el.height=round(F*D)}
  ctx.setTransform(D,0,0,D,0,0);c.setTransform(D,0,0,D,0,0);
  frameH=small?max(778,H):H;
@@ -1960,8 +1974,8 @@ function position(){
  let f=i===LAST?0:dive?travelled((y-end+len*(i?small?1.65:1.55:small?1.3:1.2))/(len*(i?small?1.53:1.48:small?1.18:1.13))):ease((y-end+len*.96)/(len*.9));
  if(small)holds.forEach((h,k)=>{
   // On a phone the words cover the drawing as they leave, so they fade and let the journey show.
-  const out=dive&&k===i&&k<LAST?clip((y-ends[k]+H*.76)/(H*.42)):0,a=out?(1-ease(out)).toFixed(3):'';if(h.style.opacity!==a){h.style.opacity=a;h.style.willChange=a&&'opacity'}
- });else if(holds[0].style.opacity||holds[1].style.opacity)holds.forEach(h=>h.style.opacity='');
+  const out=dive&&k===i&&k<LAST?clip((y-ends[k]+H*.76)/(H*.42)):0,a=out?(1-ease(out)).toFixed(3):'';if(h.style.opacity!==a)h.style.opacity=a;const own=dive&&abs(k-i)<2?'opacity':'';if(h.style.willChange!==own)h.style.willChange=own
+ });else if(holds[0].style.willChange||holds[1].style.willChange)holds.forEach(h=>h.style.opacity=h.style.willChange='');
  pos=i+f;
  const now=round(pos);
  if(active!==now){
@@ -1975,8 +1989,8 @@ function position(){
 }
 function surface(t,c){
  c.save();c.globalCompositeOperation='lighter';
- for(const [x,y,r,col,a] of glitter){
-  c.fillStyle=col;c.globalAlpha=.28+.26*sin(t*1.9+a);
+ let ink;for(const [x,y,r,col,a] of glitter){
+  if(col!==ink)c.fillStyle=ink=col;c.globalAlpha=.28+.26*sin(t*1.9+a);
   c.fillRect(x+sin(t+a)*4,y+cos(a+t)*2,r*1.55,r*.81)
  }
  c.restore()
@@ -1995,10 +2009,10 @@ function background(){
   ctx.globalAlpha=1
  }
 }
-let seatKey='';
+let seatKey='',aboutTop=0;
 // Keep the real buttons on top of the drawn chains.
 function seat(on,x,y,u){
- $('#play').classList.toggle('under',small&&on&&$('#about').getBoundingClientRect().top<y+1.3*u+64);
+ $('#play').classList.toggle('under',small&&on&&aboutTop-scrollY<y+1.3*u+64);
  const key=on?[x,y,u].map(v=>v.toFixed(1)).join():'';if(key===seatKey)return;seatKey=key;
  const b=$('#board');b.classList.toggle('here',on);if(!on)return;
  b.style.setProperty('--x',x.toFixed(1)+'px');b.style.setProperty('--y',y.toFixed(1)+'px');b.style.setProperty('--u',u.toFixed(1)+'px')
@@ -2012,7 +2026,7 @@ function aroundTrunk(A,B,p,q){
  return a<b?[[p,a],[b,q]]:[[p,q]]
 }
 // Each point's own drift, worked out once.
-const [sway1,sway2,sway3]=[1.3,18.51,27.19].map(k=>Float64Array.from({length:5500},(_,i)=>sin(i*k)));
+const [sway1,sway2,sway3,sinA,sinC]=[1.3,18.51,27.19,.07,2.1].map(k=>Float64Array.from({length:5500},(_,i)=>sin(i*k))),[cosA,cosB,cosC,cosD]=[.07,1.3,2.1,1].map(k=>Float64Array.from({length:5500},(_,i)=>cos(i*k))),turnOfPoint=Float64Array.from({length:5500},(_,i)=>(i*71)%113);
 // A point that has settled on the whale no longer shies from the pointer.
 const far01=on=>1-on;
 function render(t){
@@ -2070,8 +2084,9 @@ function render(t){
   c.fillStyle=stage?'#00223ba6':'#4e2108cd';c.fill();c.restore()
  }
  c.globalCompositeOperation='source-over';
+ const sf=sin(f*6),cf=cos(f*6),s42=sin(t*.42),c42=cos(t*.42),s36=sin(t*.36),c36=cos(t*.36),most=share*113;
  for(let i=0;i<N;i++){
-  if((i*71)%113>share*113)continue;
+  if(turnOfPoint[i]>most)continue;
   if(fly){
    if(whole&&!whale.drifts(i))continue;
    fly(i,t);const q=whale.aim,on=q.on;let u=q.x,v=q.y,r=q.r*rad*8,ink=q.ink,A=q.a;
@@ -2082,8 +2097,8 @@ function render(t){
     }else pose(other,scenes[other][i%scenes[other].length],stage===5?to:at);
     const xx=ox*ca+oz*sa,zz=oz*ca-ox*sa,s=size*(1+.11*zz),far=sin(PI*on),lane=sway3[i];
     // One stream with some width: it leaves in a curve and thins out as it nears the whale
-    u=mix(cx+s*(xx*ct-oy*st),u,on)+far*size*(.2*sway2[i]+.07*sin(t*.42+i*1.3));
-    v=mix(cy+s*(xx*st+oy*ct),v,on)+far*size*(.2*lane+.3*(stage===5?-1:1)*(1-on)+.07*cos(t*.36+i*2.1));
+    u=mix(cx+s*(xx*ct-oy*st),u,on)+far*size*(.2*sway2[i]+.07*(sway1[i]*c42+cosB[i]*s42));
+    v=mix(cy+s*(xx*st+oy*ct),v,on)+far*size*(.2*lane+.3*(stage===5?-1:1)*(1-on)+.07*(cosC[i]*c36-sinC[i]*s36));
     r=mix(rad*or*(1+.36*zz)*8,r,on);if(on<((i*71)%113)/113)ink=oc
    }
    if(flow>.01){const dx=u-mx,dy=v-my,d=dx*dx+dy*dy;if(d<14400){const push=flow*far01(on)*(1-d/14400)**3;u+=push*(dx*.8+dy*.41);v+=push*(dy*.8-dx*.41)}}
@@ -2098,10 +2113,10 @@ function render(t){
    pose(next,q,to);
    k=clip(f+spray*.225*sway1[i]);const drift=spray*spray;
    const wave=sway2[i];
-   x=mix(x,ox,k)+spray*(wave*.36+.27*sin(i*.07+f*6))+drift*.09*sin(t*.42+i*1.3);
-   y=mix(y,oy,k)+spray*(sway3[i]*.45+.16*cos(x*6))+drift*.08*cos(t*.36+i*2.1);
-   z=mix(z,oz,k)+spray*.3*cos(i);
-   size1=mix(size1,or,k);if(k>((i*71)%113)/113)ink=oc
+   x=mix(x,ox,k)+spray*(wave*.36+.27*(sinA[i]*cf+cosA[i]*sf))+drift*.09*(sway1[i]*c42+cosB[i]*s42);
+   y=mix(y,oy,k)+spray*(sway3[i]*.45+.16*cos(x*6))+drift*.08*(cosC[i]*c36-sinC[i]*s36);
+   z=mix(z,oz,k)+spray*.3*cosD[i];
+   size1=mix(size1,or,k);if(k>turnOfPoint[i]/113)ink=oc
   }
   const xx=x*ca+z*sa,zz=z*ca-x*sa;
   const s=size*(1+.11*zz);
@@ -2133,11 +2148,22 @@ function render(t){
  if(f<.12)caption(stage,cx,cy,size,at,1-f/.12);else if(f>.88)caption(next,cx,cy,size,to,(f-.88)/.12);
 }
 function request(){if(!loop&&!document.hidden)loop=requestAnimationFrame(tick)}
+// While a phone scrolls, every drawing gets every other refresh of a 120 Hz screen (each one at 60 Hz). A phone that can't keep that up gets an even half of it.
+// ?meter in the address shows how well that goes, to read on a real phone.
+let shown=0,late=0,tired=false;
+const meter=/[?&]meter(?=&|$)/.test(location.search)&&document.body.appendChild(document.createElement('output')),seenGaps=[];if(meter)meter.style.cssText='position:fixed;z-index:70;left:14px;top:70px;padding:3px 9px;border-radius:8px;background:#000c;color:#fff;font:13px/1.4 monospace';
+function pace(time){
+ const gap=time-shown,now=performance.now();shown=time;if(!small)return false;
+ if(now>4000&&now-moved<300&&gap<200){late+=((gap>24?1:0)-late)*.05;if(late>.3)tired=true}
+ if(meter&&now-moved<300&&gap<400){seenGaps.push(gap);if(seenGaps.length>240)seenGaps.shift();if(seenGaps.length%20===0){const G=seenGaps,sum=G.reduce((a,b)=>a+b);meter.textContent=round(1000*G.length/sum)+'/s, '+round(100*G.filter(g=>g>24).length/G.length)+'% late, worst '+round(max(...G))+' ms'+(tired?', half pace':'')}}
+ if(tired===true&&now-moved>500){tired=1;resize=dirty=true}
+ return moved&&now-moved<1200
+}
 function tick(time){
  loop=0;if(document.hidden)return;
- let dt=min(60,time-last);
+ let dt=min(60,time-last);const rolling=pace(time);
  const live=bay.moving||bay.settling||bay.kick||pinata.live()||dt>13&&whale.live();bay.kick=false;
- if(!paused&&(!dirty&&!live&&dt<31||small&&dt<11)){if(live)bay.kick=true;request();return}
+ if(!paused&&((rolling?tired:!dirty&&!live)&&dt<31||small&&dt<11)){if(live)bay.kick=true;request();return}
  const redo=resize,was=pos;
  if(resize)layout();
  if(dirty){
@@ -2147,7 +2173,7 @@ function tick(time){
   if(calm&&!paused&&!redo&&performance.now()-moved<150){pos=was;dirty=true;last=time;request();return}
   if(redo||!small||pos!==drawn)background();
   // Only the words moved, and the browser moves those itself.
-  else if(!live&&!paused&&pos>=1&&dt<31&&root.classList.contains('dive')){request();return}
+  else if(!live&&!rolling&&!paused&&pos>=1&&dt<31&&root.classList.contains('dive')){request();return}
  }
  last=time;
  if(!paused){localTime+=dt*.001;flow*=.96}
@@ -2176,6 +2202,7 @@ function motion(){
  $('#pause path').setAttribute('d',paused?'M8 6l10 6-10 6Z':'M9 7v10m6-10v10');
  document.documentElement.classList.toggle('still',paused);whale.pause(paused);flow=0;update()
 }
+new IntersectionObserver(l=>$('#crack').classList.toggle('near',l[l.length-1].isIntersecting)).observe($('#crack'));
 $('#controls').hidden=false;$('#pause').onclick=()=>{paused=!paused;motion()};
 mode.onchange=()=>{paused=mode.matches;motion()};
 motion();

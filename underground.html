@@ -83,7 +83,7 @@ header{gap:18px;font-size:14px;background:linear-gradient(#090c10e0,transparent)
 .logo svg{width:42px;height:34px}.contactButton{padding:7px 15px;gap:8px}.contactButton svg{width:15px}
 .mobile:not([hidden]){display:grid!important;place-items:center;width:44px;height:44px;margin:0 -10px}#menu svg{width:24px;height:24px}
 #mainNav{display:none;position:absolute;top:calc(100% - 2px);right:5vw;padding:13px 25px;background:#0d1014;border:1px solid var(--line);border-radius:12px;min-width:180px}#mainNav.show{display:grid;gap:0}
-#gauge{right:auto;left:4vw;top:auto;bottom:14px;transform:none;flex-direction:row}
+#gauge{right:auto;left:4vw;top:auto;bottom:14px;transform:none;flex-direction:row;filter:none}#gauge .depth{text-shadow:0 1px 4px #0a0605}#gauge a:not([aria-current]):after{box-shadow:0 1px 4px #0a0605}
 #gauge a{width:clamp(28px,9vw,44px);height:44px}#gauge a:before{height:10px;width:100%;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#ffe9cb80 calc(25% - 1px) 25%);background-size:100% 6px;background-repeat:no-repeat;background-position:center}
 #gauge a span{font-size:12px;bottom:105%;right:auto;left:0}
 .depth{font-size:14px;min-width:74px;text-align:left}.scale{display:none}.phone{display:block;font-size:14px;margin:18px 0 0;color:var(--muted)}
@@ -369,8 +369,11 @@ function draw(t){
  if(!small)for(const l of layers){if(!seen(l))continue;const a=max(0,scrollY-l.top),h=min(l.h-a,H);if(h>0)g.drawImage(l.el,0,a*D,l.el.width,h*D,0,l.top+a-scrollY,W,h)}
  float(t);for(const a of arts){const r=a.el.getBoundingClientRect();if(r.bottom>-80&&r.top<innerHeight+80){fire(a);burn(a,t)}}
 }
+// While a phone scrolls, the lights are drawn on every refresh at 60 Hz, unless it can't keep that up.
+let shown=0,late=0;
+function pace(time){const gap=time-shown,now=performance.now();shown=time;if(small&&now>4000&&now-moved<300&&gap<200)late+=((gap>24?1:0)-late)*.05;return small&&moved&&now-moved<1200&&late<.3?11:31}
 function tick(time){
- loop=0;if(document.hidden)return;if(!paused&&((small||!dirty)&&time-last<31||calm&&!stale&&performance.now()-moved<150)){ask();return}
+ loop=0;if(document.hidden)return;const wait=pace(time);if(!paused&&((small||!dirty)&&time-last<wait||calm&&!stale&&performance.now()-moved<150)){ask();return}
  const dt=min(60,time-last);last=time;if(stale){layout();stale=false}if(dirty){gauge();dirty=false}
  if(!paused)clock+=dt*.001;draw(clock);if(!paused)ask()
 }
