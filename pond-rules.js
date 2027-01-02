@@ -383,6 +383,7 @@ window.PondRules = (() => {
       setSkin,
       setMixSkins,
       hasNote,
+      setMix: setMixSkins,
       discoverNote,
       discover: discoverNote,
       skinForKoi,
